@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { FLAG_HOIST, FLAG_RISE, flagMatrix, flagPose } from "./flag";
+import { FLAG_HOIST, FLAG_RISE, flagMatrix, flagPose, waitingSwing } from "./flag";
 
 /** Moments all the way through a flag's climb, from Milo's first pull to just after it flies. */
 const moments = Array.from({ length: 121 }, (_, k) => (k / 100) * FLAG_RISE.climb);
@@ -11,11 +11,12 @@ describe("how a race flag goes up its pole", () => {
     expect(flagPose(0)).toEqual({ lift: 0, droop: FLAG_RISE.droop, out: FLAG_RISE.furled });
     // It hangs just so for as long as nobody has pulled: a moment that has not come yet is the start too.
     for (const age of [-0.5, -30]) expect(flagPose(age), `at ${age} s`).toEqual(flagPose(0));
-    // Limp: its free end hangs more down than out. Furled: not much of its length shows.
-    expect(FLAG_RISE.droop).toBeGreaterThan(Math.PI / 4);
+    // Limp: its free end hangs well down. Furled: not all of its length shows. Yet a good half of it stands out from
+    // the pole, for a pole with a thread of colour at its foot tells nobody that there is a flag to pull up.
+    expect(FLAG_RISE.droop).toBeGreaterThan(Math.PI / 6);
     expect(FLAG_RISE.droop).toBeLessThan(Math.PI / 2);
-    expect(FLAG_RISE.furled).toBeGreaterThan(0.3);
     expect(FLAG_RISE.furled).toBeLessThan(0.7);
+    expect(FLAG_RISE.furled * Math.cos(FLAG_RISE.droop)).toBeGreaterThan(0.5);
   });
 
   it("goes up hand over hand, pull after pull, and never slips back", () => {
@@ -120,6 +121,36 @@ describe("where a race flag is drawn", () => {
       expect(sideways).toBeCloseTo(0, 9);
       expect(hoist.y - end.y).toBeCloseTo(FLAG_RISE.furled * Math.sin(FLAG_RISE.droop), 9);
       expect(end.distanceTo(hoist)).toBeCloseTo(FLAG_RISE.furled, 9);
+    }
+  });
+
+  it("hangs the way it waited, and swings round into the breeze the short way as it rises", () => {
+    const bearing = (age: number, flies: number, waited: number) => {
+      const hoist = point(0, 0).applyMatrix4(flagMatrix(matrix, spot, flies, age, waited));
+      const end = point(0, 1).applyMatrix4(flagMatrix(matrix, spot, flies, age, waited));
+      return Math.atan2(end.x - hoist.x, end.z - hoist.z);
+    };
+    const between = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    for (const [flies, waited] of [[2.3, 0.4], [3, -3], [-2.9, 2.8], [1, 1]]) {
+      expect(between(bearing(0, flies, waited), waited)).toBeLessThan(1e-9);
+      expect(between(bearing(Infinity, flies, waited), flies)).toBeLessThan(1e-9);
+      let last = between(flies, waited);
+      for (const age of climbing) {
+        const left = between(bearing(age, flies, waited), flies);
+        expect(left, `at ${age.toFixed(2)} s`).toBeLessThanOrEqual(last + 1e-9);
+        last = left;
+      }
+    }
+  });
+
+  it("turns slowly to and fro while it waits, so nobody sees it from its edge for long", () => {
+    for (let index = 0; index < 6; index++) {
+      const turned = Array.from({ length: 200 }, (_, k) => waitingSwing(k * 0.05, index));
+      expect(Math.max(...turned)).toBeGreaterThan(0.6);
+      expect(Math.min(...turned)).toBeLessThan(-0.6);
+      for (let k = 1; k < turned.length; k++) expect(Math.abs(turned[k] - turned[k - 1]) / 0.05).toBeLessThan(0.8);
+      // From wherever one looks, a third of its cloth and more is to be seen within three seconds.
+      for (let from = 0; from < Math.PI; from += 0.2) expect(Math.max(...turned.slice(0, 100).map((turn) => Math.abs(Math.sin(from - turn))))).toBeGreaterThan(0.6);
     }
   });
 

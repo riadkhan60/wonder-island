@@ -714,7 +714,8 @@ export interface JobSpotSpec {
   /**
    * Which way what waits at the place faces, as a turn (it faces sin, cos),
    * where that matters: a new door lies pointing at the house it is for.
-   * Without one, each place is turned its own way.
+   * Without one, each place is turned its own way. Where a breeze blows, it is
+   * the way it faces only until Milo has helped (a race flag hangs that way).
    */
   turn?: number;
 }

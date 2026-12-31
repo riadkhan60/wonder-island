@@ -128,7 +128,8 @@ export const FRIEND_SPOTS = {
   clyde: { x: -41, z: -40 },
   gilbert: { x: -25.5, z: 26.5 },
   pippa: { x: -25, z: 14 },
-  angus: { x: 25, z: 28.5 },
+  // Clear of the signal box as Milo sees him coming from the station: a brown moose before brown bricks is hard to find.
+  angus: { x: 23, z: 29.5 },
 } as const;
 
 /** Footpaths: from Milo's door over the crossing to the station and up the middle, and out to the ferns and the music corner. */

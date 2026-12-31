@@ -96,13 +96,18 @@ export function stanceOf(kind: JobKind, spot: JobSpotSpec, turn: number, ground:
   return stance.quaternion;
 }
 
+/** Which way what waits at a job's place is turned until Milo helps: a race flag hangs its own way, and flies the way of the breeze. */
+export function waitingTurn(job: JobSpec, index: number): number {
+  return job.spots[index].turn ?? placeTurn(job, index);
+}
+
 /**
  * The colour each of a job's places takes, each of the six its own: for its
  * flag, its bird, its rocket and the star the rocket becomes, its kite, its
  * race flag, its door's new paint.
  */
-export function placeColour(index: number): string {
-  return GEM_RAINBOW[(index * 3) % GEM_RAINBOW.length];
+export function placeColour(index: number, kind?: JobKind): string {
+  return kind === "raise" ? RACE_FLAG.colours[index % RACE_FLAG.colours.length] : GEM_RAINBOW[(index * 3) % GEM_RAINBOW.length];
 }
 
 /**
@@ -1360,13 +1365,15 @@ export const RACE_FLAG = {
   tyre: TRACK.rubber,
   concrete: "#b9b2a6",
   /** The flag: how long its edge along the pole is, and how far it flies out from it. */
-  hoist: 0.6,
-  fly: 0.9,
+  hoist: 0.8,
+  fly: 1.2,
   /** Its chequers: how many along it and how many up it. Every other one takes its place's own colour; the rest are white. */
   across: 6,
   up: 4,
   check: "#ffffff",
   white: "#fffdf6",
+  /** The colours of the six: none of them orange or pink, which are lost against the canyon's sand. */
+  colours: ["#d22f45", "#8a63f0", "#14a8ac", "#3f8cf0", "#2447b8", "#2fa866"],
   /** How far its folds stand out to either side at most, and how far its free end flutters to and fro in the breeze. */
   ripple: 0.07,
   flutter: 0.12,

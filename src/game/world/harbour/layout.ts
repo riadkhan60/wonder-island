@@ -352,7 +352,7 @@ export const NETS: readonly JobSpotSpec[] = [
   net("quay", -21, 39.5, 0.2, "By the wharf, near Winnie the Manatee."),
   net("clock", 14, 45.5, -0.45, "Between the clock tower and the balloon."),
   net("office", 57, 8, -1.3, "Near the harbor office."),
-  net("floats", 56.5, -51, -2, "Just past the singing glass floats."),
+  net("floats", 56.5, -51, -0.43, "Just past the singing glass floats."),
   net("north-east", 26, -73, Math.PI, "On the grass, across the drawbridge."),
   net("north-west", -31, -73.5, 2.45, "By the sea, behind the jetty across from Puffin Rock."),
 ];

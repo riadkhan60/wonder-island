@@ -141,6 +141,8 @@ function flowerCover(x: number, z: number, seed: number): number {
 }
 
 const FLOWER_COUNT = 64;
+/** Every third flower is a young one, its head no higher than a child looks: colour beside Milo, and not only over him. */
+const YOUNG = { every: 3, size: 0.42, height: { from: 1.7, to: 3 } } as const;
 
 function growFlowers(rng: Rng, seed: number, zones: readonly ClearZone[], placed: Round[]): FlowerInstance[] {
   const flowers: FlowerInstance[] = [];
@@ -157,7 +159,12 @@ function growFlowers(rng: Rng, seed: number, zones: readonly ClearZone[], placed
     // Two heads never grow into each other.
     if (flowers.some((f) => apart(f, { x, z }) < (FLOWER_SIZE[f.kind].reach * f.scale + size.reach * scale) * 0.9)) continue;
     placed.push({ x, z, reach: size.stem * scale });
-    flowers.push({ x, y: terrainHeight(x, z), z, yaw: rng() * Math.PI * 2, scale, kind, height: randRange(rng, 6.8, 10.5), tint: randInt(rng, 0, FLOWER_TINTS - 1) });
+    // A young one keeps the room of a grown one round it, so nothing else moves for its sake.
+    const young = flowers.length % YOUNG.every === 0;
+    const yaw = rng() * Math.PI * 2;
+    const tall = rng();
+    const height = young ? YOUNG.height.from + (YOUNG.height.to - YOUNG.height.from) * tall : 6.8 + (10.5 - 6.8) * tall;
+    flowers.push({ x, y: terrainHeight(x, z), z, yaw, scale: young ? scale * YOUNG.size : scale, kind, height, tint: randInt(rng, 0, FLOWER_TINTS - 1) });
   }
   return flowers;
 }

@@ -81,7 +81,7 @@ describe("the soft animals of the fair", () => {
     expect(coloured(models.before)).toBeGreaterThan(0.6);
     expect(coloured(models.after)).toBeGreaterThan(0.6);
     expect(coloured(models.base)).toBe(0);
-    expect(new Set([0, 1, 2, 3, 4, 5].map(placeColour)).size).toBe(6);
+    expect(new Set([0, 1, 2, 3, 4, 5].map((i) => placeColour(i))).size).toBe(6);
   });
 
   it("have a foot pump standing beside them all along, with a hose that ends inside them", () => {

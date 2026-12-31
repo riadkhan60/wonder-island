@@ -6,6 +6,7 @@ import { JOB_KINDS, WORLD_IDS } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { GEM_RAINBOW } from "../lib/palette";
 import { HOUSE_SIZE } from "../worlds/town/landmarks";
+import { GROUND as CANYON_GROUND } from "../worlds/canyon/palette";
 import { FLAG_HOIST, FLAG_RISE, flagMatrix } from "./flag";
 import {
   BELL_STAND,
@@ -20,6 +21,7 @@ import {
   LIES_WIDE,
   placeTurn,
   stanceOf,
+  waitingTurn,
   POOL,
   RACE_FLAG,
   SEEDLING,
@@ -59,10 +61,10 @@ describe.each(JOB_KINDS.map((kind) => [kind] as const))("the %s job's models", (
       // downwind, on a line down to its peg. The kites' own tests below say where it may be.
       if (kind === "fly" && name === "after") continue;
       const box = bounds(geometry);
-      expect(Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z), name).toBeLessThan(1);
+      expect(Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z), name).toBeLessThan(kind === "raise" ? 1.25 : 1);
       // A race flag's pole, and the flag at the top of it, are meant to be seen from a kart: the flags' own tests below say how tall they may be.
       // A big pinwheel is seen from the air, and its wheel goes round over Milo's ears: its own tests (pinwheelModel) say how high.
-      if (kind !== "spin" && !(kind === "raise" && name !== "before")) expect(box.max.y, name).toBeLessThan(1.25);
+      if (kind !== "spin" && kind !== "raise") expect(box.max.y, name).toBeLessThan(1.25);
       expect(box.min.y, name).toBeGreaterThan(-0.4);
     }
   });
@@ -1135,8 +1137,8 @@ describe("the race flags of the canyon", () => {
     expect(Math.max(...edge.map((corner) => corner.y))).toBeCloseTo(bottom + hoist, 6);
     // It is longer than it is tall, and big enough to see from a kart.
     expect(fly).toBeGreaterThan(hoist);
-    expect(fly).toBeGreaterThan(0.8);
-    expect(fly).toBeLessThan(1);
+    expect(fly).toBeGreaterThan(1);
+    expect(fly).toBeLessThan(1.3);
   });
 
   it("make each flag a chequered race flag: squares of its place's colour and of white by turns, along it and up it, on both sides", () => {
@@ -1232,9 +1234,11 @@ describe("the race flags of the canyon", () => {
     const box = new THREE.Box3().setFromPoints(limp);
     // Low enough to reach, clear of the sand and the tyre, and close to the pole.
     expect(box.max.y).toBeCloseTo(FLAG_HOIST.low + hoist / 2, 5);
-    expect(box.max.y).toBeLessThan(1.25);
+    expect(box.max.y).toBeLessThan(1.65);
     expect(box.min.y).toBeGreaterThan(0.3);
-    expect(Math.max(...limp.map(out))).toBeLessThan(0.3);
+    expect(Math.max(...limp.map(out))).toBeLessThan(fly * 0.7);
+    // And open enough to be seen to be a flag from across the road.
+    expect(Math.max(...limp.map(out))).toBeGreaterThan(0.6);
     expect(box.min.z).toBeGreaterThan(-1e-6);
     // The sparkle when Milo helps is where the flag is then.
     expect(job.focus).toBeGreaterThan(box.min.y);
@@ -1291,6 +1295,26 @@ describe("which way each place of a helping job is turned, and the colour it tak
     }
   });
 
+  it("hangs each race flag that waits with its flat side to where Milo comes from, and turns everything else that waits the way its place is turned", () => {
+    const { job, spawn } = getWorld("canyon");
+    job.spots.forEach((spot, i) => {
+      const way = Math.atan2(spawn.x - spot.x, spawn.z - spot.z);
+      expect(Math.abs(Math.sin(waitingTurn(job, i) - way)), spot.id).toBeGreaterThan(0.9);
+    });
+    for (const id of WORLD_IDS) if (id !== "canyon") getWorld(id).job.spots.forEach((_, i) => expect(waitingTurn(getWorld(id).job, i), id).toBe(placeTurn(getWorld(id).job, i)));
+  });
+
+  it("flies no race flag in a colour that is lost against the sand", () => {
+    const colours = [0, 1, 2, 3, 4, 5].map((i) => placeColour(i, "raise"));
+    expect(new Set(colours).size).toBe(6);
+    const [a, b] = [new THREE.Color(), new THREE.Color()];
+    for (const colour of colours) for (const sand of [CANYON_GROUND.sand, CANYON_GROUND.sandLight, CANYON_GROUND.sandDeep]) {
+      a.set(colour).convertLinearToSRGB();
+      b.set(sand).convertLinearToSRGB();
+      expect(Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b), `${colour} on ${sand}`).toBeGreaterThan(0.33);
+    }
+  });
+
   it("lays each new door of the town pointing straight at the house it is for, along its porch", () => {
     const job = getWorld("town").job;
     expect(job.breeze).toBeUndefined();
@@ -1305,13 +1329,15 @@ describe("which way each place of a helping job is turned, and the colour it tak
       const job = getWorld(id).job;
       // The pinwheels of the airfield all look to where Milo comes from (see its layout's tests).
       if (job.breeze !== undefined || id === "town" || id === "airfield") continue;
-      const turns = job.spots.map((_, i) => placeTurn(job, i));
+      // A bell of the railway and a net of the harbour look at the way Milo comes instead (see their layouts' tests): from their ends they are posts.
+      const turns = job.spots.map((_, i) => placeTurn(job, i)).filter((_, i) => !["railway-bell-3", "harbour-net-floats"].includes(job.spots[i].id));
+      expect(turns.length, id).toBeGreaterThanOrEqual(5);
       for (const [i, turn] of turns.entries()) for (const other of turns.slice(i + 1)) expect(between(turn, other), id).toBeGreaterThan(0.5);
     }
   });
 
   it("gives the six places of a job six colours of their own, from the gems' rainbow", () => {
-    const colours = [0, 1, 2, 3, 4, 5].map(placeColour);
+    const colours = [0, 1, 2, 3, 4, 5].map((i) => placeColour(i));
     expect(new Set(colours).size).toBe(6);
     for (const colour of colours) expect(GEM_RAINBOW).toContain(colour);
   });
@@ -1382,7 +1408,7 @@ describe("the new doors of the town", () => {
     expect(new THREE.Color(NEW_DOOR.coat).getHexString()).toBe("ffffff");
     expect((new THREE.Color(NEW_DOOR.groove).r + new THREE.Color(NEW_DOOR.groove).g + new THREE.Color(NEW_DOOR.groove).b) / 3).toBeGreaterThan(0.6);
     // Six doors, six colours.
-    expect(new Set([0, 1, 2, 3, 4, 5].map(placeColour)).size).toBe(6);
+    expect(new Set([0, 1, 2, 3, 4, 5].map((i) => placeColour(i))).size).toBe(6);
   });
 
   it("panel each door like a door: four panels in grooves, a knob on one side and two hinges on the other", () => {

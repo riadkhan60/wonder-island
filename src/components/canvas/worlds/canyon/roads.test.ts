@@ -332,7 +332,7 @@ describe("the roads of Turbo Canyon, all in one piece", () => {
   });
 
   it("is painted only in the road's own colours, each triangle in one", () => {
-    const own = new Set<string>([ROAD.tarmac, ROAD.line, ROAD.kerbRed, ROAD.kerbWhite, ROAD.dash, ROAD.dark, ROAD.pit, ROAD.bay, ...ROAD.pads]);
+    const own = new Set<string>([ROAD.tarmac, ROAD.line, ROAD.grid, ROAD.kerbRed, ROAD.kerbWhite, ROAD.dash, ROAD.dark, ROAD.pit, ROAD.bay, ...ROAD.pads]);
     const colours = roads.attributes.color;
     for (let i = 0; i < colours.count; i += 3) {
       for (const k of [1, 2]) {
@@ -530,19 +530,21 @@ describe("the circuit", () => {
     expect(gridHalf).toBeGreaterThanOrEqual(0.4);
     expect(gridArm).toBeGreaterThanOrEqual(0.6);
     expect(gridArm).toBeLessThan(gridAhead);
-    for (const slot of GRID) {
+    for (const [i, slot] of GRID.entries()) {
+      // The front two rows in full white; the other hundred half as bright, so the start line and the arrows stay the brightest things there.
+      const white = i < 10 ? ROAD.line : ROAD.grid;
       expect(at(slot.along, slot.side), "where the kart stands").toBe(ROAD.tarmac);
-      for (const across of [-0.4, 0, 0.4]) expect(at(slot.along + gridAhead, slot.side + across), "in front of the kart").toBe(ROAD.line);
+      for (const across of [-0.4, 0, 0.4]) expect(at(slot.along + gridAhead, slot.side + across), "in front of the kart").toBe(white);
       for (const side of [-1, 1]) {
-        expect(at(slot.along + gridAhead - gridArm / 2, slot.side + side * gridHalf), "an arm").toBe(ROAD.line);
+        expect(at(slot.along + gridAhead - gridArm / 2, slot.side + side * gridHalf), "an arm").toBe(white);
         expect(at(slot.along + gridAhead - gridArm - 0.15, slot.side + side * gridHalf), "behind an arm").toBe(ROAD.tarmac);
       }
       // Open behind the bar, where the kart's nose comes.
       expect(at(slot.along + gridAhead - gridArm / 2, slot.side), "between the arms").toBe(ROAD.tarmac);
       // Lines bold enough to see from the driving seat.
       for (const off of [-0.07, 0.07]) {
-        expect(at(slot.along + gridAhead + off, slot.side), "the bar").toBe(ROAD.line);
-        for (const side of [-1, 1]) expect(at(slot.along + gridAhead - gridArm / 2, slot.side + side * gridHalf + off), "an arm, across").toBe(ROAD.line);
+        expect(at(slot.along + gridAhead + off, slot.side), "the bar").toBe(white);
+        for (const side of [-1, 1]) expect(at(slot.along + gridAhead - gridArm / 2, slot.side + side * gridHalf + off), "an arm, across").toBe(white);
       }
       // Clear of the chequers, and of the lines and the kerbs along the edges.
       expect(slot.along + gridAhead).toBeLessThan(-ROAD_MARKS.chequer - 0.5);
@@ -553,6 +555,14 @@ describe("the circuit", () => {
       const bar = GRID.some((slot) => slot.side === 0 && Math.abs(slot.along + gridAhead - s) < 0.12);
       if (!bar) expect(at(s, 0), `down the middle at ${s.toFixed(1)}`).toBe(ROAD.tarmac);
     }
+  });
+});
+
+describe("the paint of the places on the starting grid", () => {
+  it("is half-way between the white of the lines and the road under it", () => {
+    const [line, road, grid] = [ROAD.line, ROAD.tarmac, ROAD.grid].map((hex) => new THREE.Color(hex).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace).l);
+    expect(grid).toBeGreaterThan(road + (line - road) * 0.35);
+    expect(grid).toBeLessThan(road + (line - road) * 0.6);
   });
 });
 

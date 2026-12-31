@@ -86,6 +86,17 @@ export const FLYERS = { shimmer: "#c768e8", glint: "#ffbd2e", twizzle: "#ff7352"
 /** The rings of bent reed over the pond: resting, next, and lit up to help. */
 export const RINGS = { rest: "#d8efc4", next: "#ffd23f", lit: "#ff9a3c", bow: "#ff86b3" } as const;
 
+/** Anton's cabbages, green and red, and his carrots, on ridges a little darker than the ground of his patch. */
+export const VEGETABLES = {
+  cabbage: { heart: "#d9efa6", leaf: "#a3d077", outer: "#6cab5b" },
+  redCabbage: { heart: "#dba3d6", leaf: "#b26fb5", outer: "#7f4f96" },
+  carrot: "#ff8b33",
+  carrotLeaf: "#3f9a48",
+  carrotLeafLight: "#6cc257",
+  ridge: "#5f402b",
+  ridgeTop: "#7b563a",
+} as const;
+
 /** What the games are played with. */
 export const PLAY = {
   furrow: "#6f4c33",
@@ -98,6 +109,7 @@ export const PLAY = {
   dewLeaf: "#5fbf62",
   dewLeafRim: "#3f9a52",
   dewLeafVein: "#a6e08e",
+  dewStalk: "#b7dd80",
   board: "#fff6e3",
   boardRim: "#a9764a",
   butterfly: "#5b4a78",

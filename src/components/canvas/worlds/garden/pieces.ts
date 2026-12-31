@@ -8,9 +8,9 @@
 import * as THREE from "three";
 import { LAPS } from "@/game/logic/pondLaps";
 import { PLANTING } from "@/game/logic/seedRows";
-import { at, ball, box, capsule, cone, cylinder, dome, extrude, merge, paint, paintGradient, part, rod, softBox, torus, tube, turned, type Vec3 } from "../../lib/geometry";
+import { at, ball, box, capsule, cone, cylinder, disc, dome, extrude, merge, paint, paintGradient, part, rod, softBox, torus, tube, turned, type Vec3 } from "../../lib/geometry";
 import { blade } from "./models";
-import { DEW, FLOWER, PLAY, RINGS, ROCKS, SILK, TWIG } from "./palette";
+import { DEW, FLOWER, PAINTS, PLAY, RINGS, ROCKS, SILK, TWIG } from "./palette";
 import { BOARD, CAKE, DEW_LEAF, SEED_GAP, SQUARE, type CakePart, type Corner } from "./play";
 import { THING_HEIGHT } from "./solids";
 
@@ -75,9 +75,10 @@ export function buildDewLeaves(): THREE.BufferGeometry {
       ...leaf(side).map((g) => paint(g, PLAY.dewLeaf)),
       part(torus(reach + 0.06, 0.09, 32, 5), PLAY.dewLeafRim, { p: [side * out, high + 0.07, 0], r: [Math.PI / 2, 0, 0] }),
       ...[0.5, 1.4, 2.4, 3.6, 4.6, 5.7].map((a) => part(rod([side * out, high + 0.01, 0], [side * out + Math.cos(a) * reach * 0.92, high + 0.03, Math.sin(a) * reach * 0.92], 0.028, 4), PLAY.dewLeafVein)),
-      part(tube([{ p: [side * 0.1, 0.2, 0], r: 0.24 }, { p: [side * 1.4, 0.3, 0], r: 0.2 }, { p: [side * out, high - 0.3, 0], r: 0.22 }], 8, 4), FLOWER.stem),
+      // Each on a stout pale stalk of its own that bends up out of the ground, with a small leaf at its foot: so nobody takes the two for plates in the air.
+      part(tube([{ p: [side * (out - 1.5), -0.15, 1.5], r: 0.46 }, { p: [side * (out - 1.35), 0.22, 1.25], r: 0.36 }, { p: [side * (out - 0.6), 0.5, 0.5], r: 0.3 }, { p: [side * out, high - 0.28, 0], r: 0.42 }], 8, 6), PLAY.dewStalk),
+      ...[0.4, 2.2].map((turn, i) => at(paint(blade([[0.2, 0, 0.12], [0.6, 0.24, 0.36], [1.05, 0.3, 0.32], [1.45, 0.16, 0]], 0.18), i ? PLAY.dewLeaf : PLAY.dewLeafRim), { p: [side * (out - 1.5), 0.02, 1.55], r: [0, side * turn, 0] })),
     ]),
-    part(cylinder(0.4, 0.5, 0.6, 10), FLOWER.stemFoot, { p: [0, 0.15, 0] }),
   ]);
 }
 
@@ -91,6 +92,26 @@ export function buildDrop(): THREE.BufferGeometry {
 
 // --- Matching Wings ----------------------------------------------------------
 
+/** What is painted on the back of Bert's board, flat round its middle and looking along +z: a wing in two halves with its spots, a body, and splashes. */
+function boardBack(): THREE.BufferGeometry[] {
+  const [yellow, red, blue] = PAINTS;
+  const spot = (x: number, y: number, r: number, colour: string, out: number, wide = 1, turn = 0) => part(disc(r, 14), colour, { p: [x, y, out], r: [Math.PI / 2, turn, 0], s: [wide, 1, 1] });
+  const splash = (x: number, y: number, r: number, colour: string) => [spot(x, y, r, colour, 0.008), ...[0.4, 1.7, 2.9, 4.3, 5.4].map((a, i) => spot(x + Math.cos(a) * r * (1.3 + (i % 3) * 0.18), y + Math.sin(a) * r * (1.3 + (i % 3) * 0.18), r * (0.2 + (i % 2) * 0.12), colour, 0.008))];
+  return [
+    part(box(BOARD.halfWide * 2 - 0.25, BOARD.halfHigh * 2 - 0.25, 0.01), PLAY.board),
+    spot(1.12, 0.62, 0.86, red, 0.012, 1.25, 0.55),
+    spot(0.92, -0.72, 0.62, yellow, 0.012, 1.25, -0.6),
+    spot(1.32, 0.76, 0.36, yellow, 0.018, 1.2, 0.55),
+    spot(1.0, -0.78, 0.26, blue, 0.018, 1.2, -0.6),
+    part(capsule(0.16, 1.9, 8, 2), PLAY.butterfly, { p: [0, -0.05, 0.02], s: [1, 1, 0.3] }),
+    spot(0, 1.2, 0.24, PLAY.butterfly, 0.02),
+    ...[-1, 1].map((side) => part(rod([side * 0.06, 1.35, 0.02], [side * 0.36, 1.68, 0.02], 0.03, 4), PLAY.butterfly)),
+    ...splash(-1.75, 0.85, 0.42, blue),
+    ...splash(-1.05, -0.95, 0.36, yellow),
+    ...splash(-2.35, -0.75, 0.27, red),
+  ];
+}
+
 /** Bert's board between two twigs, a sheet of paper on it, and his pots of paint below. */
 export function buildBoard(): THREE.BufferGeometry {
   const { halfWide: w, halfHigh: h, face } = BOARD;
@@ -100,6 +121,8 @@ export function buildBoard(): THREE.BufferGeometry {
     part(softBox(w * 2 + 0.1, h * 2 + 0.1, 0.14, 0.05), PLAY.boardRim, { p: [0, middle, 0] }),
     part(box(w * 2 - 0.25, h * 2 - 0.25, 0.02), PLAY.board, { p: [0, middle, face - 0.05] }),
     part(softBox(w * 1.5, 0.12, 0.5, 0.04), TWIG.light, { p: [0, middle - h - 0.12, 0.25] }),
+    // Its back, which the path looks at: half a butterfly somebody has begun there, and splashes of paint.
+    ...boardBack().map((piece) => at(piece, { p: [0, middle, -0.075], r: [0, Math.PI, 0] })),
   ]);
 }
 

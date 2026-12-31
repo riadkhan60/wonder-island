@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { getScenery } from "@/game/world/railway/scenery";
 import { BoulderColliders, SolidBodies } from "../../world/Colliders";
+import { Flock } from "../../world/Flock";
 import type { WorldView } from "../types";
 import { Decor } from "./Decor";
 import { Engines } from "./Engines";
@@ -19,6 +20,7 @@ function Scenery() {
     <>
       <Trackway />
       <Decor />
+      <Flock over="railway" />
       <Engines />
       <GamePieces />
     </>

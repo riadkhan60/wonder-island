@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { MEADOW_THINGS } from "@/game/world/castle/layout";
 import { BUSH_SIZE, TREE_SIZE, getScenery } from "@/game/world/castle/scenery";
 import { terrainHeight } from "@/game/world/castle/terrain";
-import { corners, out, ready, triangles } from "@/test/models";
+import { bounds, corners, out, paintedIn, ready, triangles } from "@/test/models";
 import { buildBush, buildFlower, buildPebble, buildRock, buildTree, buildTuft } from "./models";
+import { FRUIT } from "./palette";
 import { groupScenery, placeBush, placeFlower, placeRock, placeTree, placeTuft } from "./placing";
 import { castOnly, showAll } from "./shade";
 
@@ -51,6 +52,30 @@ describe("what grows in the castle's park", () => {
         const from = face.getMidpoint(new THREE.Vector3()).addScaledVector(way, -0.02);
         expect(new THREE.Raycaster(from, way).intersectObject(mesh), `${what} ${i / 3}`).not.toHaveLength(0);
       }
+    }
+  });
+
+  it("hangs every apple on the leaves: half in them and half out, none in the air beside its tree", () => {
+    const { reach, height } = TREE_SIZE.apple;
+    const tree = buildTree("apple");
+    // The four rounds of leaves of its crown, as wide and as high as they are drawn.
+    const rounds = [
+      { x: 0, y: height - 1.1, z: 0, wide: 1.12 * 1.05, high: 1.12 * 0.98 },
+      ...[0.2, 2.3, 4.4].map((angle) => ({ x: Math.cos(angle) * (reach - 0.86), y: 2.2, z: Math.sin(angle) * (reach - 0.86), wide: 0.86, high: 0.86 * 0.85 })),
+    ];
+    // Twelve corners to an apple, one apple after another.
+    const each = 12;
+    const apples = [FRUIT.apple, FRUIT.appleDark].flatMap((colour) => {
+      const own = paintedIn(tree, colour);
+      return Array.from({ length: own.length / each }, (_, i) => bounds(own.slice(i * each, (i + 1) * each)));
+    });
+    expect(apples.length).toBeGreaterThan(8);
+    for (const { min, max } of apples) {
+      const [x, y, z] = [(min.x + max.x) / 2, (min.y + max.y) / 2, (min.z + max.z) / 2];
+      const depths = rounds.map((round) => (Math.hypot((x - round.x) / round.wide, (y - round.y) / round.high, (z - round.z) / round.wide) - 1) * round.wide);
+      // On the skin of the leaves, and deep inside none, where nobody would see it.
+      expect(Math.min(...depths)).toBeGreaterThan(-0.1);
+      expect(Math.min(...depths)).toBeLessThan(0.05);
     }
   });
 

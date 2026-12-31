@@ -41,17 +41,21 @@ export function buildTree(kind: TreeKind): THREE.BufferGeometry {
     );
   }
   if (kind === "apple") {
-    const apples = Array.from({ length: 11 }, (_, i) => {
-      const angle = i * 2.4;
-      const up = 0.5 - (i / 11) * 0.85;
+    // The crown is four rounds of leaves, one on top of three.
+    const top = { radius: 1.12, p: [0, height - 1.1, 0], s: [1.05, 0.98, 1.05] } as const;
+    const low = [0.2, 2.3, 4.4].map((angle) => ({ angle, radius: 0.86, p: [Math.cos(angle) * (reach - 0.86), 2.2, Math.sin(angle) * (reach - 0.86)], s: [1, 0.85, 1] }) as const);
+    // Every apple hangs on one of them, half in its leaves: two on the outside of the top one between two others, and three on each of the rest.
+    const hang = (round: { radius: number; p: readonly [number, number, number]; s: readonly [number, number, number] }, angle: number, up: number, i: number) => {
+      const out = round.radius - 0.02;
       const flat = Math.sqrt(1 - up * up);
-      return part(ball(0.13, 0), i % 3 ? FRUIT.apple : FRUIT.appleDark, { p: [Math.cos(angle) * flat * (reach - 0.12), 2.45 + up * 1.12, Math.sin(angle) * flat * (reach - 0.12)] });
-    });
+      return part(ball(0.13, 0), i % 3 ? FRUIT.apple : FRUIT.appleDark, { p: [round.p[0] + Math.cos(angle) * flat * out * round.s[0], round.p[1] + up * out * round.s[1], round.p[2] + Math.sin(angle) * flat * out * round.s[2]] });
+    };
+    const apples = [
+      ...[1.25, 5.4].map((angle, i) => hang(top, angle, 0.12, i)),
+      ...low.flatMap((round, k) => [[-0.75, 0.05], [0.1, -0.4], [0.8, 0.2]].map(([turn, up], i) => hang(round, round.angle + turn, up, k + i))),
+    ];
     return tree(
-      (detail) => [
-        leaves(1.12, detail, [0, height - 1.1, 0], [1.05, 0.98, 1.05]),
-        ...[0.2, 2.3, 4.4].map((angle) => leaves(0.86, detail, [Math.cos(angle) * (reach - 0.86), 2.2, Math.sin(angle) * (reach - 0.86)], [1, 0.85, 1])),
-      ],
+      (detail) => [leaves(top.radius, detail, [...top.p], [...top.s]), ...low.map((round) => leaves(round.radius, detail, [...round.p], [...round.s]))],
       () => trunkOf(trunk * 0.6, trunk, 1.7),
       [...[0.5, 2.7, 4.7].map((angle) => paint(rod([0, 1.2, 0], [Math.cos(angle) * 0.6, 2, Math.sin(angle) * 0.6], 0.09, 5), WOOD.trunk)), ...apples],
     );

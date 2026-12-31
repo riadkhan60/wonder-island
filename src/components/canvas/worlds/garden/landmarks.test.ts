@@ -2,9 +2,12 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { bridgeDeckHeight } from "@/game/world/props";
 import { APPLE, BRIDGES, DEWDROPS, HOME, LANDING_LEAVES, LANDING_POTS, LEAF_HOUSE, LILY_PADS, POT_HOUSES, STAIR_POTS, STARS, GEMS, NPCS, WATERING_CAN } from "@/game/world/garden/layout";
+import { PLANTING } from "@/game/logic/seedRows";
+import { CABBAGE, CABBAGES, CARROTS, PATCH } from "@/game/world/garden/sites";
 import { bounds, corners, paintedIn, triangles } from "@/test/models";
-import { buildApple, buildGiantDewdrop, buildLandingLeaf, buildLandmarks, buildLeafHouse, buildLilyPad, buildPotHouse, buildPotStep, buildSilkBridge, buildTeapot, buildWateringCan } from "./landmarks";
-import { CHINA, DOOR, GROUND, LANDING, PAD, POT, SILK } from "./palette";
+import { buildApple, buildCabbage, buildCarrot, buildGiantDewdrop, buildLandingLeaf, buildLandmarks, buildLeafHouse, buildLilyPad, buildPotHouse, buildPotStep, buildSilkBridge, buildTeapot, buildVegetables, buildWateringCan } from "./landmarks";
+import { CHINA, DOOR, GROUND, LANDING, PAD, POT, SILK, VEGETABLES } from "./palette";
+import { seedSpot, STAND } from "./play";
 import { buildSolids } from "./solids";
 
 const box = (geometry: THREE.BufferGeometry) => bounds(corners(geometry));
@@ -163,10 +166,10 @@ describe("the landmarks of Dewdrop Garden", () => {
     }
   });
 
-  it("are drawn in one go, for less than 25,000 triangles together", () => {
+  it("are drawn in one go, for less than 27,000 triangles together", () => {
     const all = buildLandmarks();
     expect(all.attributes.color).toBeDefined();
-    expect(triangles(all)).toBeLessThan(25000);
+    expect(triangles(all)).toBeLessThan(27000);
   });
 });
 
@@ -259,5 +262,38 @@ describe("what stops Milo in Dewdrop Garden", () => {
   it("stands something solid at each house, the watering can, the apple and each game's thing", () => {
     const names = solids.map((s) => s.of);
     for (const of of ["teapot", "leaf-house", "pot-house-1", "pot-house-2", "pot-house-3", "watering-can", "apple", "painting-board", "cake-table", "dew-stalk", "leaf-drum"]) expect(names).toContain(of);
+  });
+});
+
+describe("what Anton has grown", () => {
+  it("stands along the edges of his patch, on the dug earth, and leaves the seeds of the game, Milo and the way in their room", () => {
+    const { west, east, north, south } = PATCH.ground;
+    const all = [...CABBAGES, ...CARROTS];
+    const full = [seedSpot(PLANTING.mostRows, PLANTING.mostEach, 0, 0), seedSpot(PLANTING.mostRows, PLANTING.mostEach, PLANTING.mostRows - 1, PLANTING.mostEach - 1)];
+    for (const { x, z } of all) {
+      expect(x - CABBAGE.reach).toBeGreaterThan(west);
+      expect(x + CABBAGE.reach).toBeLessThan(east);
+      expect(z - CABBAGE.reach).toBeGreaterThan(north);
+      expect(z + CABBAGE.reach).toBeLessThan(south);
+      const clear = x < full[0].x - 1.5 || x > full[1].x + 1.5 || z < full[0].z - 1.5 || z > full[1].z + 1.5;
+      expect(clear, `${x}, ${z}`).toBe(true);
+      expect(Math.hypot(x - STAND.planting.x, z - STAND.planting.z)).toBeGreaterThan(2.5);
+    }
+    // Enough of it that the patch is no bare field.
+    expect(all.length).toBeGreaterThan(28);
+  });
+
+  it("is a cabbage with a heart in open leaves, and a carrot with orange shoulders under green", () => {
+    for (const red of [false, true]) {
+      const box = bounds(corners(buildCabbage(red)));
+      expect(box.max.x).toBeLessThanOrEqual(CABBAGE.reach + 0.02);
+      expect(box.max.y).toBeCloseTo(CABBAGE.height, 1);
+    }
+    const carrot = buildCarrot();
+    const orange = bounds(paintedIn(carrot, VEGETABLES.carrot));
+    expect(orange.min.y).toBeLessThan(0);
+    expect(orange.max.y).toBeGreaterThan(0.2);
+    expect(bounds(corners(carrot)).max.y).toBeGreaterThan(1);
+    expect(triangles(buildVegetables())).toBeLessThan(6000);
   });
 });

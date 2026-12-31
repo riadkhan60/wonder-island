@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { getScenery } from "@/game/world/canyon/scenery";
 import { BoulderColliders, SolidBodies } from "../../world/Colliders";
+import { Flock } from "../../world/Flock";
 import type { WorldView } from "../types";
 import { Decor } from "./Decor";
 import { DrivingGames } from "./DrivingGames";
@@ -19,6 +20,7 @@ function Scenery() {
     <>
       <Roadway />
       <Decor />
+      <Flock over="canyon" />
       <RaceKarts />
       <KartDust />
       <GamePieces />

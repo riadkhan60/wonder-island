@@ -8,12 +8,12 @@
 import * as THREE from "three";
 import { bridgeDeckHeight, BRIDGE_RAIL_INSET } from "@/game/world/props";
 import { APPLE, BUGLET_BEDS, FLUFF_NEST, HOME, LEAF_HOUSE, POT_HOUSES, WATERING_CAN } from "@/game/world/garden/layout";
-import { PATCH } from "@/game/world/garden/sites";
+import { CABBAGE, CABBAGES, CARROTS, PATCH } from "@/game/world/garden/sites";
 import { terrainHeight } from "@/game/world/garden/terrain";
 import type { BouncerSpec, BridgeSpec, Point3, StepSpec } from "@/game/world/types";
 import { at, ball, capsule, circleShape, cone, cylinder, dome, extrude, faceted, insideOut, merge, paint, paintGradient, part, rod, sheet, skin, softBox, torus, tube, turned, type Vec3 } from "../../lib/geometry";
 import { blade, dewdrop } from "./models";
-import { APPLE_PAINT, CAN, CHINA, CLOVER, DEW, DOOR, FLOWER, FLUFF, GROUND, LANDING, LEAFY, PAD, POT, POT_TRIMS, SILK, TWIG } from "./palette";
+import { APPLE_PAINT, CAN, CHINA, CLOVER, DEW, DOOR, FLOWER, FLUFF, GROUND, LANDING, LEAFY, PAD, POT, POT_TRIMS, SILK, TWIG, VEGETABLES } from "./palette";
 
 const standing = (geometry: THREE.BufferGeometry, place: Point3 & { yaw: number }) => at(geometry, { p: [place.x, place.y, place.z], r: [0, place.yaw, 0] });
 
@@ -358,6 +358,47 @@ function buildPatchEdge(): THREE.BufferGeometry {
   return merge(parts);
 }
 
+/** A cabbage: a firm heart in two rings of leaves that open round it. Every third is a red one. */
+export function buildCabbage(red: boolean): THREE.BufferGeometry {
+  const { heart, height, reach } = CABBAGE;
+  const colours = red ? VEGETABLES.redCabbage : VEGETABLES.cabbage;
+  const ring = (count: number, out: number, up: number, wide: number, turn: number, colour: string) =>
+    Array.from({ length: count }, (_, i) => {
+      const leaf = blade([[0.2, 0.06, 0.14], [out * 0.8, up * 0.5, wide], [out, up, wide * 0.55]], 0.3);
+      return at(paint(leaf, colour), { r: [0, turn + (i / count) * Math.PI * 2, 0] });
+    });
+  return merge([
+    paintGradient(at(ball(heart, 1), { p: [0, height - heart * 0.93, 0], s: [1, 0.93, 1] }), colours.leaf, colours.heart),
+    ...ring(5, heart * 1.22, height * 0.82, 0.46, 0.5, colours.leaf),
+    ...ring(5, reach - 0.1, height * 0.5, 0.62, 0, colours.outer),
+  ]);
+}
+
+/** A carrot in the ground: its orange shoulders, and a plume of leaves. */
+export function buildCarrot(): THREE.BufferGeometry {
+  return merge([
+    part(turned([[0.36, -0.1], [0.37, 0.12], [0.26, 0.27], [0, 0.3]], 7), VEGETABLES.carrot),
+    ...[0, 1, 2, 3, 4, 5].map((i) => {
+      const out = i % 2 ? 0.62 : 0.34;
+      const high = i % 2 ? 1.05 : 1.4;
+      return at(paint(blade([[0.04, 0.24, 0.05], [out * 0.55, high * 0.75, 0.2], [out, high, 0.03]]), i % 2 ? VEGETABLES.carrotLeaf : VEGETABLES.carrotLeafLight), { r: [0, i * 1.05, 0] });
+    }),
+  ]);
+}
+
+/** What grows along the edges of Anton's patch, each row on a low ridge of dug earth. */
+export function buildVegetables(): THREE.BufferGeometry {
+  const ridge = (row: readonly { x: number; z: number }[]) => {
+    const [a, b] = [row[0], row[row.length - 1]];
+    const long = Math.hypot(b.x - a.x, b.z - a.z) + 1.8;
+    const [x, z] = [(a.x + b.x) / 2, (a.z + b.z) / 2];
+    return paintGradient(at(at(cylinder(0.85, 0.85, long, 8), { r: [0, 0, Math.PI / 2], s: [0.2, 1, 1] }), { p: [x, terrainHeight(x, z), z], r: [0, a.x === b.x ? Math.PI / 2 : 0, 0] }), VEGETABLES.ridge, VEGETABLES.ridgeTop);
+  };
+  const rows = [CABBAGES.slice(0, 8), CABBAGES.slice(8), CARROTS.slice(0, 9), CARROTS.slice(9)];
+  const planted = (geometry: THREE.BufferGeometry, { x, z }: { x: number; z: number }, i: number) => at(geometry, { p: [x, terrainHeight(x, z) + 0.1, z], r: [0, i * 1.7, 0], s: [1, 1, 1].map(() => 0.88 + ((i * 5) % 7) * 0.035) as Vec3 });
+  return merge([...rows.map(ridge), ...CABBAGES.map((spot, i) => planted(buildCabbage(i % 3 === 1), spot, i)), ...CARROTS.map((spot, i) => planted(buildCarrot(), spot, i))]);
+}
+
 /** Everything still and solid, built where it stands, in one geometry. */
 export function buildLandmarks(): THREE.BufferGeometry {
   return merge([
@@ -368,6 +409,7 @@ export function buildLandmarks(): THREE.BufferGeometry {
     standing(buildWateringCan(), WATERING_CAN),
     standing(buildApple(), APPLE),
     buildPatchEdge(),
+    buildVegetables(),
   ]);
 }
 

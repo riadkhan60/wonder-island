@@ -800,8 +800,8 @@ In every world:
   lanes all the way round, pointing the way the races go. Around it are a pit lane, a winners'
   podium, a garage, a car park, a jump strip with a ramp, a lane of skittles behind hay bales, two
   big tires to bounce on, dunes, mesas and the fennec foxes' den, and a post office with eight
-  houses spread round the island, one at each point of the compass from it. Milo's house is a
-  round caravan.
+  houses spread round the island, one at each point of the compass from it. Two big birds sail
+  slowly between the mesas. Milo's house is a round caravan.
 - **Milo's own kart** waits in its bay beside the garage. Standing next to it, Milo can hop in, and
   from then on it is the child's to drive wherever they like at its full pace: hold Go to go, hold
   Brake to slow down and then back up, and steer with the wheel. Hopping out is allowed at any
@@ -814,8 +814,8 @@ In every world:
   the kart, one over the middle of the oasis pool, one on top of the winners' podium, one on top
   of the canyon wall, two high above the big tires and three on the race track itself.
 - **A rescue**: the five kits of Juno the fennec fox, Dash, Scoot, Rally, Bolt and Whizz, have run
-  off to watch the karts, all round the island. Find them, they follow Milo home, and they curl up
-  in their den.
+  off to watch the karts, all round the island. They wear turquoise caps and scarves, so that they
+  are easy to spot on the sand. Find them, they follow Milo home, and they curl up in their den.
 - **Six games**, three rounds each, all driven in the kart:
   - **The Canyon Cup**, with Zola the cheetah. Every friend from all nineteen worlds races Milo,
     Zola and Juno among them, with the canyon's own racers, Skip the jackrabbit, Pepper the
@@ -889,14 +889,14 @@ In every world:
 
 - **A green island where a new town is going up**, for the same slightly older children as the
   canyon, and a little bigger than the mountain. Milo's site hut, the digger shed and the balloon
-  are in the south. The main street runs north from them, across a cross street with six
-  half-built houses along it, to the town square and its fountain. The sand quarry and its sand
-  hill are in the west, a barrel ramp in the south-west, a weighbridge with a big balance in the
-  south-east, a tower crane on its building plot in the east, and a new road with three ditches
-  across it runs north along the east side. In the north Bea's pond, with her lodge beside it,
-  spills into a stream that runs east to the sea, and a footbridge and a road bridge cross the
-  stream to the corner where the pipes sing. There are brick stacks to hop up and a big cushion
-  to bounce on. Milo's house is the builders' site hut.
+  are in the south. The main street runs north from them, across a cross street with six half-built
+  houses along it, to the town square and its fountain. The sand quarry and its sand hill are in the
+  west, a barrel ramp in the south-west, a weighbridge with a big balance in the south-east, a tower
+  crane on its building plot in the east, and a new road with three ditches across it runs north
+  along the east side. In the north Bea's pond, with her lodge beside it, spills into a stream that
+  runs east to the sea, and a footbridge and a road bridge cross the stream to the corner where the
+  pipes sing. There are brick stacks to hop up and a big cushion to bounce on. Pigeons fly round
+  over the roofs. Milo's house is the builders' site hut.
 - **Milo's own digger** waits in its bay beside the shed. Standing next to it, Milo can hop in, and
   from then on it is the child's to drive anywhere in the town, with the same Go, Brake and wheel as
   the kart. It is a steady machine, a good deal slower than the kart, with a low hum of its own.
@@ -976,9 +976,10 @@ In every world:
   round the island, over a viaduct above a stream and through a tunnel in a hill. Inside them are
   the station, a level crossing, a clock tower, an engine shed with a turntable, a goods yard, a
   signal box, and a branch line that forks and forks again to seven little halts. The numbers from 0
-  to 100 stand along the line in the north. There is a heather hill to walk up, a heap of soft
-  mailbags to bounce on and a stack of travelling trunks to hop up. Milo's home is a railway
-  carriage.
+  to 100 stand along the line in the north. There is a hill to walk up, purple with heather, a heap
+  of soft mailbags to bounce on and a stack of travelling trunks to hop up. Swallows fly over it,
+  and like the birds of the other islands they keep out of the picture while a game is on. Milo's
+  home is a railway carriage.
 - **Milo's own steam engine**, small, heavy and apple green, waits at the station. Standing next to
   it, Milo can hop in. Go sets it rolling, slowly at first, and it rolls on a good way once Go is
   let go; Brake stops it, and backs it up once it stands; and the whistle is a child's to blow
@@ -1042,7 +1043,7 @@ In every world:
   south-west; the harbour office and the boatyard are in the east and the chart room in the west. In
   the north a drawbridge crosses the harbour mouth, and a footbridge leads from the west shore to
   Puffin Rock, out in the bay. There are stacks of crates to hop up and a big life-ring to bounce
-  on. Milo's house is an upside-down boat.
+  on. Gulls circle overhead. Milo's house is an upside-down boat.
 - **The boat, the *Bobbin***, lies at the harbour jetty, with the same Go, Brake and wheel as the
   kart. A boat gathers way slowly, glides a long way once Go is let go, and turns in wide curves.
   Shore, quays and drawbridge keep it in the bay, and every bump is soft. Milo cannot get out in
@@ -1088,6 +1089,7 @@ In every world:
     time, fish-shaped biscuits, shells and seaweed, and Milo makes a mark for each beside its
     picture, every fifth mark across the four before it. Then the tallies turn into a picture chart,
     and Flora asks two things about it: which there are most of, which fewest, or how many more.
+    While nobody plays, the board shows its three pictures and a few marks.
 - **Eight hidden gems**, part of the harbour from the start: behind Milo's boat house, the fish
   market, the harbour office, the boatyard and Marnie's burrow, on Puffin Rock, at the foot of the
   hill and across the drawbridge.
@@ -1099,10 +1101,10 @@ In every world:
 
 - **A garden in the early morning, seen from a bug's height**, everything hung with dew. Giant
   paving stones lead north from Milo's teapot house to a pond with lily pads to hop across. A
-  vegetable patch lies west of them and a village of flowerpots east, with a watering can as big as
-  a house; beside the pond lie a fallen apple and a ring of toadstools under a mossy hill, and over
-  the stream hangs a bridge of spider silk, strung with dew. There are pots to climb and a giant
-  dewdrop to bounce on.
+  vegetable patch with cabbages and carrots along its edges lies west of them and a village of
+  flowerpots east, with a watering can as big as a house; beside the pond lie a fallen apple and a
+  ring of toadstools under a mossy hill, and over the stream hangs a bridge of spider silk, strung
+  with dew. There are pots to climb and a giant dewdrop to bounce on.
 - **Shimmer**, a big gentle dragonfly, carries Milo about: forward, turning, and up and down. Let go
   of everything and she comes level and hovers, so there is nothing to keep up and no way to fall.
   Stems and petals are only brushed, and the sky has a soft top and soft edges. When Milo hops off
@@ -1214,8 +1216,8 @@ In every world:
   never a fortress. Inside its moat lie a courtyard with a well, a great hall open at the front, a
   library that climbs a whole tower, a kitchen garden and a stair of giant books to hop up. Round it
   is a park down to the sea, with a riding meadow and stables, a hedge maze low enough to see over,
-  an orchard on a hill and the den of Esme the dragon with its bubble pool. Milo's house is a big
-  book stood open like a tent.
+  an orchard full of red apples on a hill and the den of Esme the dragon with its bubble pool.
+  Milo's house is a big book stood open like a tent.
 - **Domino**, a black and white pony, carries Milo about. Go asks her on through walk, trot, canter
   and gallop, Whoa slows her, and Jump gives one long floating leap. The faster she goes, the wider
   she turns. She is asked with a word and never pulled or kicked; a jump that is asked for too late
@@ -1264,6 +1266,7 @@ In every world:
   hoops, a shell stage, painted wagons and stalls, where nothing is sold and nothing is won or lost
   by luck. The sky is violet and peach and the ground as light as by day, so everything is as easy
   to see as anywhere else, and the lanterns throw warm pools of light on the grass and the paths.
+  Flowers grow on both sides of the path where Milo lands.
 - **Milo's ball**, big and clear, with Milo running along inside it. It is quicker down a slope and
   slower up one, and it is free to roll anywhere on the grass and round the marble run, a smooth
   lilac channel 431 meters round that dips and climbs over the hills. He can hop out at any moment.
@@ -1310,7 +1313,8 @@ In every world:
   doors stand open at both ends so that a plane can fly through, a terminal with a terrace, a
   windmill on its hill, a wood of pines, a beach with a pier and a lighthouse on a rock of its own.
   From the air it is another island: a tent is a striped square, the flower beds are a heart, and
-  the fields are sewn together like a quilt.
+  the fields are sewn together like a quilt. Flowers grow on both sides of the path where Milo
+  lands.
 - **The World Garden**, a shallow lagoon in the north with the seven continents as lawns in it,
   north at the top. They are big enough to be read from the air and to be walked about on, and each
   has an animal that lives there clipped out of a hedge.

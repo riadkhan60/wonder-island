@@ -461,7 +461,15 @@ export const GEMS: readonly TreasureSpec[] = [
 // The helping job
 // ---------------------------------------------------------------------------
 
-const flag = (id: string, x: number, z: number, hint: string) => jobSpot(terrainHeight, `canyon-flag-${id}`, x, z, hint);
+/**
+ * A flag that has slid down shows its flat side to where Milo comes from, out
+ * of the south by the garage: seen from its edge it would be a bare pole.
+ */
+const MILO_COMES_FROM: Point2 = { x: 0, z: 72 };
+const flag = (id: string, x: number, z: number, hint: string): JobSpotSpec => {
+  const across = Math.atan2(MILO_COMES_FROM.x - x, MILO_COMES_FROM.z - z) + Math.PI / 2;
+  return { ...jobSpot(terrainHeight, `canyon-flag-${id}`, x, z, hint), turn: across };
+};
 
 /**
  * The breeze over the canyon blows out of the south-west, towards the

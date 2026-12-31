@@ -32,6 +32,16 @@ import { pathDistance, shoreDistance, terrainHeight } from "./terrain";
 const apart = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
 describe("what is put by hand in Puffin Harbour", () => {
+  it("turns the net past the glass floats to the shore road, for a child who comes up it from the quay", () => {
+    const net = NETS.find(({ id }) => id === "harbour-net-floats")!;
+    // A net looks a quarter turn round from its rack.
+    const looks = net.turn! - Math.PI / 2;
+    for (const from of [{ x: 51, z: -36 }, { x: 51, z: -42 }]) {
+      const way = Math.atan2(from.x - net.x, from.z - net.z);
+      expect(Math.abs(Math.cos(looks - way))).toBeGreaterThan(0.85);
+    }
+  });
+
   it("has as much of everything as a big world has", () => {
     expect(STARS).toHaveLength(20);
     expect(GEMS).toHaveLength(8);

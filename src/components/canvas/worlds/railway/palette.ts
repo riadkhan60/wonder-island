@@ -95,8 +95,8 @@ export const BUSHES = { greens: ["#4d9a44", "#3d8854", "#74953c"], flowers: ["#c
 /** Grey stones, each a shade of its own between these two. */
 export const ROCKS = { light: "#c0bbb2", dark: "#989389" } as const;
 
-/** Tufts of long grass, and of heather. */
-export const TUFTS = ["#84c353", "#6fb24c", "#a983cf"] as const;
+/** Tufts of long grass, and of heather in three purples: the first of them grows among the grass too, the others only on the heather hill. */
+export const TUFTS = ["#84c353", "#6fb24c", "#a983cf", "#d79be0", "#7f4fa6"] as const;
 
 /** A milk churn, a crate of apples and a stack of old sleepers. */
 export const CHURN = { body: "#d5dbe3", band: "#aab3bf", lid: "#bcc4cf" } as const;

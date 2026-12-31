@@ -12,6 +12,7 @@ import { sceneryMaterial } from "../../lib/materials";
 import { boatPress, sharingOut } from "../boards";
 import { buildBoatLength } from "./boats";
 import { buildCatch, buildCoin, buildCoinTray, buildEndPole, buildLine, buildMark, buildPointer, buildPriceBoard, buildUnit, buildWare, COIN_VALUES, standingText } from "./gamePieces";
+import { buildBoardAtRest } from "./idleBoard";
 import { PAINT } from "./palette";
 import { isQuayGame, mostOf, quayThings, SHARE_WATER, type Thing, type ThingKind } from "./quayKit";
 
@@ -61,11 +62,15 @@ const tint = new THREE.Color();
  * Everything the four games on the quay are played with. Where each thing
  * belongs is worked out from the game (see `quayThings`); here each one glides
  * there from where it was, and every kind is drawn in one go. Nothing is
- * drawn, and nothing costs anything, while no such game is on.
+ * drawn, and nothing costs anything, while no such game is on, but for a few
+ * pictures and marks on Flora's board, which would be a bare wall without them.
  */
 export function QuayPieces() {
   const kinds = useMemo(() => MODELS.map(([kind, build]) => ({ kind, geometry: build(), most: mostOf(kind) })), []);
   useEffect(() => () => kinds.forEach(({ geometry }) => geometry.dispose()), [kinds]);
+  const atRest = useMemo(() => buildBoardAtRest(), []);
+  useEffect(() => () => atRest.dispose(), [atRest]);
+  const resting = useRef<THREE.Mesh>(null);
   const group = useRef<THREE.Group>(null);
   const meshes = useRef(new Map<ThingKind, THREE.InstancedMesh>());
   const held = useRef({ shown: new Map<string, Shown>(), things: [] as Thing[], of: null as unknown, frame: 0, id: "" });
@@ -76,6 +81,7 @@ export function QuayPieces() {
     const game = useGameStore.getState().activity?.game;
     const quay = game && isQuayGame(game) ? game : null;
     group.current.visible = quay !== null;
+    if (resting.current) resting.current.visible = quay?.id !== "tallying";
     if (!quay) {
       h.shown.clear();
       h.of = null;
@@ -122,36 +128,39 @@ export function QuayPieces() {
   });
 
   return (
-    <group ref={group} visible={false}>
-      {kinds.map(({ kind, geometry, most }) => (
-        <instancedMesh
-          key={kind}
-          name={`the quay's ${kind}`}
-          ref={(mesh) => {
-            if (mesh) meshes.current.set(kind, mesh);
-            else meshes.current.delete(kind);
+    <>
+      <mesh ref={resting} name="Flora's board at rest" geometry={atRest} material={sceneryMaterial} />
+      <group ref={group} visible={false}>
+        {kinds.map(({ kind, geometry, most }) => (
+          <instancedMesh
+            key={kind}
+            name={`the quay's ${kind}`}
+            ref={(mesh) => {
+              if (mesh) meshes.current.set(kind, mesh);
+              else meshes.current.delete(kind);
+            }}
+            args={[geometry, sceneryMaterial, most]}
+            frustumCulled={false}
+            castShadow
+            receiveShadow
+          />
+        ))}
+        <mesh
+          name="where the boats are tapped"
+          position={[SHARE_WATER.x, SHARE_WATER.y, SHARE_WATER.z]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          visible={false}
+          {...boatPress}
+          onPointerOver={() => {
+            if (sharing()) document.body.style.cursor = "pointer";
           }}
-          args={[geometry, sceneryMaterial, most]}
-          frustumCulled={false}
-          castShadow
-          receiveShadow
-        />
-      ))}
-      <mesh
-        name="where the boats are tapped"
-        position={[SHARE_WATER.x, SHARE_WATER.y, SHARE_WATER.z]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        visible={false}
-        {...boatPress}
-        onPointerOver={() => {
-          if (sharing()) document.body.style.cursor = "pointer";
-        }}
-        onPointerOut={() => {
-          document.body.style.cursor = "";
-        }}
-      >
-        <planeGeometry args={[SHARE_WATER.width, SHARE_WATER.depth]} />
-      </mesh>
-    </group>
+          onPointerOut={() => {
+            document.body.style.cursor = "";
+          }}
+        >
+          <planeGeometry args={[SHARE_WATER.width, SHARE_WATER.depth]} />
+        </mesh>
+      </group>
+    </>
   );
 }

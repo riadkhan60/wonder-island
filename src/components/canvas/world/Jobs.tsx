@@ -13,8 +13,8 @@ import { spawnBurst } from "../effects/particleBus";
 import { getGlowTexture, sceneryMaterial } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
-import { FLAG_HOIST, FLAG_RISE, flagMatrix } from "./flag";
-import { buildJobModels, JOB_REACH, JOB_SOLIDS, placeColour, placeTurn, RACE_FLAG, stanceOf } from "./jobModels";
+import { FLAG_HOIST, FLAG_RISE, flagMatrix, waitingSwing } from "./flag";
+import { buildJobModels, JOB_REACH, JOB_SOLIDS, placeColour, placeTurn, RACE_FLAG, stanceOf, waitingTurn } from "./jobModels";
 import { KITE_LINE, KITE_RISE, placeKite } from "./kite";
 import { LAUNCH, launchLift, launchTremble, rocketShown, starGlow } from "./launch";
 import { PINWHEEL, PINWHEEL_SPIN, pinwheelAngle, pinwheelMatrix } from "./pinwheel";
@@ -185,8 +185,8 @@ export function Jobs() {
       dummy.scale.setScalar(1);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
-      if (kind !== "light") grown.setColorAt(i, tint.set(placeColour(i)));
-      if (colouredBefore) waiting.setColorAt(i, tint.set(placeColour(i)));
+      if (kind !== "light") grown.setColorAt(i, tint.set(placeColour(i, kind)));
+      if (colouredBefore) waiting.setColorAt(i, tint.set(placeColour(i, kind)));
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (grown.instanceColor) grown.instanceColor.needsUpdate = true;
@@ -269,6 +269,7 @@ export function Jobs() {
     }
 
     // --- Draw ---
+    const still = lessMotion?.matches ?? false;
     for (let i = 0; i < spots.length; i++) {
       const spot = spots[i];
       const helped = done.includes(spot.id);
@@ -297,14 +298,16 @@ export function Jobs() {
           hide(old, i, spot);
           // Where it stops, it turns into a star with a little burst, once.
           if (trailAt.current.delete(spot.id)) {
-            spawnBurst({ x: spot.x, y: spot.y + LAUNCH.height, z: spot.z, count: 14, colors: [placeColour(i), "#ffffff", "#fff6c2"], speed: 2.4, lift: 0.4, gravity: 0.8, life: 1, size: 0.3 });
+            spawnBurst({ x: spot.x, y: spot.y + LAUNCH.height, z: spot.z, count: 14, colors: [placeColour(i, kind), "#ffffff", "#fff6c2"], speed: 2.4, lift: 0.4, gravity: 0.8, life: 1, size: 0.3 });
           }
         }
       } else if (oldSize <= 0 || ((flags || robots) && helped)) hide(old, i, spot);
       else {
         const tall = oldSize * (helped ? 1 + (1 - going) * 0.4 : 1);
         dummy.position.set(spot.x, spot.y + pivot * (1 - tall), spot.z);
-        dummy.quaternion.copy(stances[i]);
+        // A flag that waits hangs its own way and turns to and fro on its pole.
+        if (flags) dummy.rotation.set(0, waitingTurn(job, i) + (still ? 0 : waitingSwing(t, i)), 0);
+        else dummy.quaternion.copy(stances[i]);
         dummy.scale.set(oldSize, tall, oldSize);
         dummy.updateMatrix();
         old.setMatrixAt(i, dummy.matrix);
@@ -314,10 +317,10 @@ export function Jobs() {
       const growing = age === Infinity ? 1 : pop((age - (flies ? FLAG_DELAY : GROW_DELAY)) / GROW_SECONDS);
       if (wheels) {
         // A pinwheel is there before he helps as well, held fast, and starts to go round when he frees it.
-        grown.setMatrixAt(i, pinwheelMatrix(dummy.matrix, spot, turnAt(i), pinwheelAngle(helped ? age : null, t, i, lessMotion?.matches ?? false)));
+        grown.setMatrixAt(i, pinwheelMatrix(dummy.matrix, spot, turnAt(i), pinwheelAngle(helped ? age : null, t, i, still)));
         // Once it is going well, it sparkles in its own colour, once.
         if (helped && age >= PINWHEEL_SPIN.gather && rising.current.delete(spot.id)) {
-          spawnBurst({ x: spot.x, y: spot.y + PINWHEEL.axle, z: spot.z, count: 14, colors: [placeColour(i), "#ffffff", "#fff6c2"], speed: 2.4, lift: 0.4, gravity: 0.6, life: 1, size: 0.28 });
+          spawnBurst({ x: spot.x, y: spot.y + PINWHEEL.axle, z: spot.z, count: 14, colors: [placeColour(i, kind), "#ffffff", "#fff6c2"], speed: 2.4, lift: 0.4, gravity: 0.6, life: 1, size: 0.28 });
         }
       } else if (helped && kites) {
         // A kite does not grow: from the moment Milo tosses it, it climbs on its line into the breeze.
@@ -332,7 +335,7 @@ export function Jobs() {
             y: spot.y + KITE_LINE.knot + Math.sin(KITE_LINE.rise) * KITE_LINE.length,
             z: spot.z + Math.cos(turnAt(i)) * out,
             count: 14,
-            colors: [placeColour(i), "#ffffff", "#fff6c2"],
+            colors: [placeColour(i, kind), "#ffffff", "#fff6c2"],
             speed: 2,
             lift: 0.5,
             gravity: 0.6,
@@ -342,7 +345,7 @@ export function Jobs() {
         }
       } else if (helped && flags) {
         // Nor does a race flag grow: from Milo's first pull, it goes up its pole and opens out in the breeze.
-        grown.setMatrixAt(i, flagMatrix(dummy.matrix, spot, turnAt(i), age));
+        grown.setMatrixAt(i, flagMatrix(dummy.matrix, spot, turnAt(i), age, waitingTurn(job, i) + (still || age === Infinity ? 0 : waitingSwing(t - age, i))));
         // At the top, it sparkles in its own colour, once.
         if (age >= FLAG_RISE.climb && rising.current.delete(spot.id)) {
           spawnBurst({
@@ -350,7 +353,7 @@ export function Jobs() {
             y: spot.y + FLAG_HOIST.high,
             z: spot.z + (Math.cos(turnAt(i)) * RACE_FLAG.fly) / 2,
             count: 14,
-            colors: [placeColour(i), "#ffffff", "#fff6c2"],
+            colors: [placeColour(i, kind), "#ffffff", "#fff6c2"],
             speed: 2,
             lift: 0.5,
             gravity: 0.6,
@@ -399,7 +402,7 @@ export function Jobs() {
         dummy.scale.setScalar((2.6 + Math.sin(t * 3.1 + i * 2) * 0.35 + Math.sin(t * 7.3 + i) * 0.15) * starGlow(age));
         dummy.updateMatrix();
         glint.setMatrixAt(i, dummy.matrix);
-        glint.setColorAt(i, tint.set(placeColour(i)));
+        glint.setColorAt(i, tint.set(placeColour(i, kind)));
       } else {
         hide(glint, i, spot);
       }

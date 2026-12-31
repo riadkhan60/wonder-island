@@ -6,7 +6,7 @@
  * equal groups, doubles, matching halves, fair shares and the beat of a drum.
  */
 import { GARDEN_GAMES, type WorldDef } from "../types";
-import { WORLD } from "./config";
+import { CAMERA_PITCH, WORLD } from "./config";
 import { BALLOON, BRIDGES, BUGLETS, BUGLET_BEDS, CHIMES, DEWDROPS, GEMS, HOME, MUSIC_BOX, NPCS, SEEDLINGS, SIGNPOST, STARS, STEPS } from "./layout";
 import { SPAWN } from "./sites";
 import { coastRadius, pathDistance, terrainHeight } from "./terrain";
@@ -38,6 +38,7 @@ export const GARDEN: WorldDef = {
   home: HOME,
   signpost: SIGNPOST,
   balloon: BALLOON,
+  cameraPitch: CAMERA_PITCH,
   // The title screen flies round the south shore, with the pond behind and the flowers either side.
   menuFocus: { x: 0, y: 3, z: 4 },
   menuHeight: 20,

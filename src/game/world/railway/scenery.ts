@@ -27,7 +27,7 @@ import {
   STEPS,
   buildClearZones,
 } from "./layout";
-import { OPEN_VIEWS, STREAM } from "./sites";
+import { HEATHER_HILL, OPEN_VIEWS, STREAM, TUNNEL } from "./sites";
 import { coastRadius, outsideRect, pathDistance, terrainHeight, terrainSlopeDegrees } from "./terrain";
 import { RAIL_CLEAR, trackDistance } from "./tracks";
 
@@ -40,6 +40,8 @@ export type ClutterKind = "churn" | "crate" | "stack";
 export const TREE_TINTS = 3;
 export const BUSH_TINTS = 3;
 export const TUFT_TINTS = 3;
+/** The purples of the heather on its hill: the colours after the last of the grasses, which is heather itself. */
+export const HEATHER_TINTS = 3;
 
 interface Placed {
   x: number;
@@ -287,6 +289,46 @@ function growTufts(rng: Rng, seed: number, placed: readonly Round[]): TuftInstan
   return tufts;
 }
 
+const HEATHER_COUNT = 130;
+
+/** Heather all over the heather hill, thick enough to run through, with the grass left short round the star on its top. */
+function growHeather(rng: Rng): TuftInstance[] {
+  const { x: hillX, z: hillZ, radius } = HEATHER_HILL;
+  const heather: TuftInstance[] = [];
+  for (let attempt = 0; attempt < 4000 && heather.length < HEATHER_COUNT; attempt++) {
+    const angle = spin(rng);
+    const far = radius * 0.95 * Math.sqrt(rng());
+    const x = hillX + Math.cos(angle) * far;
+    const z = hillZ + Math.sin(angle) * far;
+    if (far < 1.5 || heather.some((t) => Math.hypot(t.x - x, t.z - z) < 1)) continue;
+    heather.push({ x, y: terrainHeight(x, z), z, yaw: spin(rng), scale: randRange(rng, 1.1, 1.7), tint: TUFT_TINTS - 1 + randInt(rng, 0, HEATHER_TINTS - 1) });
+  }
+  return heather;
+}
+
+/**
+ * A hedge along the foot of the hill over the tunnel, on either side of it.
+ * Its slope is too steep to climb: the hedge says so before Milo runs on the
+ * spot against it.
+ */
+function plantHedge(rng: Rng): BushInstance[] {
+  const hedge: BushInstance[] = [];
+  const each = 7;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < each; i++) {
+      const along = (i / (each - 1)) * 2 - 1;
+      const x = TUNNEL.x + side * (TUNNEL.halfWidth - 0.25 - Math.abs(along) * 0.45);
+      const z = TUNNEL.z + along * (TUNNEL.halfLength - 2.4);
+      hedge.push({ x, y: terrainHeight(x, z), z, yaw: spin(rng), scale: randRange(rng, 0.85, 1.1), tint: i % BUSH_TINTS, flowers: i % 2 === 1 });
+    }
+  }
+  return hedge;
+}
+
+/** How far a tree's leaves keep from what there is to climb or to bounce on, so that nobody misses it behind them. */
+const IN_SIGHT = 3.6;
+const inSight = (tree: TreeInstance) => [...STEPS, ...MAILBAGS].every((thing) => Math.hypot(tree.x - thing.x, tree.z - thing.z) - TREE_SIZE[tree.kind].reach * tree.scale > IN_SIGHT);
+
 /** Generates all scenery for the railway. Same seed, same railway. */
 export function generateScenery(seed: number = WORLD.seed): RailwayScenery {
   const rng = createRng(seed);
@@ -300,12 +342,15 @@ export function generateScenery(seed: number = WORLD.seed): RailwayScenery {
   const tufts = growTufts(rng, seed, placed);
   const music = leavesRoomForMusic(MUSIC_BOX, CHIMES);
   const free = standsFree("railway");
+  // These two have a dice of their own, so that everything else stands where it always stood.
+  const hills = createRng(seed + 61);
   return {
-    trees: trees.filter((t) => music.big(TREE_SIZE[t.kind].reach)(t) && free(t)),
-    bushes: bushes.filter(music.big(BUSH_SIZE.reach)),
+    trees: trees.filter((t) => music.big(TREE_SIZE[t.kind].reach)(t) && inSight(t) && free(t)),
+    bushes: [...bushes.filter(music.big(BUSH_SIZE.reach)), ...plantHedge(hills)],
     rocks: rocks.filter((r) => (r.solid ? music.big(1)(r) : music.small(r))),
     clutter: clutter.filter((c) => music.big(CLUTTER_SIZE[c.kind])(c)),
-    tufts: tufts.filter(music.small),
+    // Heather first: where a phone draws only some of the tufts, it leaves out the last of them.
+    tufts: [...growHeather(hills), ...tufts.filter(music.small)],
   };
 }
 

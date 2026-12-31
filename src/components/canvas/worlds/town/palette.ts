@@ -106,9 +106,9 @@ export const BRICKS = ["#b9574a", SITE.brick, "#9c3a2a"] as const;
 /**
  * The half-built houses: a dark hole where each door will hang, boarded across in new pale
  * timber (paler than the scaffold planks, so the two never read as one), concrete lintels and
- * slabs, and a timber porch.
+ * slabs, a timber porch, and here and there a paler brick in the walls.
  */
-export const BRICKWORK = { hole: "#3b342e", board: "#e6c591", lintel: CONCRETE.light, slab: CONCRETE.dark, porch: TIMBER.dark } as const;
+export const BRICKWORK = { hole: "#3b342e", board: "#e6c591", lintel: CONCRETE.light, slab: CONCRETE.dark, porch: TIMBER.dark, pale: "#cf7362" } as const;
 
 /** Scaffolding: grey steel tubes and timber planks. */
 export const SCAFFOLD = { pole: "#9aa3ad", plank: TIMBER.light } as const;

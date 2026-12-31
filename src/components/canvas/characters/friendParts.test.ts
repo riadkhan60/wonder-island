@@ -9,6 +9,7 @@ import { simplified, simplifierReady, welded } from "../lib/simplify";
 import { buildNest } from "../worlds/peaks/models";
 import { buildDriver, KART_HANDS, KART_SEAT } from "../worlds/canyon/karts";
 import { buildAnimal } from "../worlds/airfield/hedges";
+import { GROUND as CANYON_GROUND } from "../worlds/canyon/palette";
 import { HEDGE } from "../worlds/airfield/palette";
 import { FAR_DETAIL } from "./farShapes";
 import { getFriendModel, getLittleOneGeometry, inOnePiece, restingArm } from "./friendParts";
@@ -2890,7 +2891,7 @@ describe("the parts of these friends that hung loose, stopped in the air or were
   /** Tubes that end in a tip of another colour: whose, the two colours, from where it is looked at, and where the border lies. */
   const TIPPED: readonly (readonly [string, () => THREE.BufferGeometry, readonly [string, string], "front" | "side", readonly [number, number], readonly [number, number]])[] = [
     ["Nell's beak", () => getFriendModel("pelican").body, [FRIENDS.pelican.beak, FRIENDS.pelican.beakTip], "front", [-0.08, 0.08], [0.84, 0.96]],
-    ["a fennec kit's tail", () => getLittleOneGeometry("kit"), [FRIENDS.kit.tail, FRIENDS.kit.tailTip], "side", [-0.52, -0.36], [0.3, 0.42]],
+    ["a fennec kit's tail", () => getLittleOneGeometry("kit"), [FRIENDS.kit.tail, FRIENDS.kit.tailTip], "side", [-0.58, -0.4], [0.33, 0.47]],
   ];
   it.each(TIPPED)("ends the tip of %s in one line, with no teeth along it", (_, model, colors, from, [left, right], [low, high]) => {
     const geometry = model();
@@ -3125,6 +3126,44 @@ describe("the little ones", () => {
     const tip = painted(kit, c.tailTip);
     expect(tip.length).toBeGreaterThan(5);
     for (const corner of tip) expect(corner.z).toBeLessThan(-0.12);
+  });
+
+  it("gives a fennec kit a racing cap and a scarf in a colour the canyon's sand never has, seen from every side and from above", () => {
+    const kit = getLittleOneGeometry("kit");
+    const { cap, capPeak, scarf } = FRIENDS.kit;
+    const [found, sand] = [new THREE.Color(), new THREE.Color()];
+    for (const worn of [cap, scarf]) {
+      for (const ground of [CANYON_GROUND.sand, CANYON_GROUND.sandLight, CANYON_GROUND.sandDeep]) {
+        found.set(worn);
+        sand.set(ground);
+        // Sand is red before it is blue; these are the other way round, by a long way.
+        expect(found.b - found.r, worn).toBeGreaterThan(0.25);
+        expect(sand.r - sand.b, ground).toBeGreaterThan(0.25);
+      }
+    }
+    // Looked at as Milo's camera does, from above and any side, a good part of what is seen is cap or scarf.
+    const mesh = new THREE.Mesh(kit, new THREE.MeshBasicMaterial({ vertexColors: true }));
+    const colours = kit.attributes.color;
+    for (let side = 0; side < 8; side++) {
+      const turn = (side * Math.PI) / 4;
+      const along = new THREE.Vector3(Math.sin(turn) * Math.cos(0.4), -Math.sin(0.4), Math.cos(turn) * Math.cos(0.4));
+      const across = new THREE.Vector3(Math.cos(turn), 0, -Math.sin(turn));
+      const up = new THREE.Vector3().crossVectors(along, across).normalize();
+      let all = 0;
+      let bright = 0;
+      for (let x = -0.4; x <= 0.4; x += 0.02) for (let y = -0.4; y <= 0.4; y += 0.02) {
+        const from = new THREE.Vector3(0, 0.3, 0).addScaledVector(along, -3).addScaledVector(across, x).addScaledVector(up, y);
+        const hit = new THREE.Raycaster(from, along).intersectObject(mesh)[0];
+        if (!hit) continue;
+        all++;
+        const colour = new THREE.Color().fromBufferAttribute(colours, hit.face!.a);
+        if ([cap, capPeak, scarf].some((worn) => sameColor(colour, worn))) bright++;
+      }
+      expect(bright / all, `turned by ${side * 45} degrees`).toBeGreaterThan(0.2);
+    }
+    // Its face stays free: the cap ends over its eyes.
+    const eyes = painted(kit, MILO.eye).filter((corner) => corner.z > 0.1);
+    for (const eye of eyes) expect(sameColor(seenFromTheFront(kit, eye.x, eye.y)!.color, cap)).toBe(false);
   });
 
   it("gives a red panda cub a white face, ears that are white inside, and a ringed tail behind it", () => {

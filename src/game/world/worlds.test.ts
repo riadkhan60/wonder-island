@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { PLAYER } from "@/game/config/player";
+import { CAMERA, PLAYER } from "@/game/config/player";
 import { CUP_FIELD, racerName } from "@/game/logic/cupField";
 import { BOAT_NAMES } from "@/game/logic/harbourWords";
 import { bounceHeightIn, jumpHeightIn, tuningIn } from "@/game/logic/locomotion";
@@ -288,7 +288,8 @@ describe("the worlds", () => {
     for (const world of ALL_WORLDS) {
       if (world.id === "moon" || world.id === "reef") continue;
       expect(world.gravity, world.id).toBeUndefined();
-      expect(world.cameraPitch, world.id).toBeUndefined();
+      // In the garden the camera looks up a little more too, at the heads of the giant flowers.
+      if (world.id !== "garden") expect(world.cameraPitch, world.id).toBeUndefined();
       expect(jumpHeightIn(world), world.id).toBeCloseTo((PLAYER.jumpSpeed * PLAYER.jumpSpeed) / (2 * PLAYER.gravity), 9);
     }
     const moon = getWorld("moon");
@@ -297,6 +298,9 @@ describe("the worlds", () => {
     // The camera looks up a little more there, at the stars and the Earth, but still down at Milo.
     expect(moon.cameraPitch).toBeGreaterThan(0.2);
     expect(moon.cameraPitch).toBeLessThan(0.4);
+    const garden = getWorld("garden");
+    expect(garden.cameraPitch).toBeGreaterThan(CAMERA.minPitch);
+    expect(garden.cameraPitch).toBeLessThan(0.3);
     // Water holds Milo up as the moon's weak pull does: the same slow, floaty jump.
     const reef = getWorld("reef");
     expect(reef.gravity).toBe(0.5);

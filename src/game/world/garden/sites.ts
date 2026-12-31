@@ -124,6 +124,14 @@ export const PATCH = {
   middle: { x: -39, z: 26 },
 } as const;
 
+const inRow = (count: number, x0: number, z0: number, x1: number, z1: number): Point2[] => Array.from({ length: count }, (_, i) => ({ x: x0 + ((x1 - x0) * i) / (count - 1), z: z0 + ((z1 - z0) * i) / (count - 1) }));
+
+/** What Anton has grown already, along the edges of his patch where the game with the seeds leaves room: cabbages as big as Milo, and carrots of which only the shoulders and the leaves show. */
+export const CABBAGES: readonly Point2[] = [...inRow(8, -49.4, 15.7, -28.4, 15.7), ...inRow(5, -50.4, 20.4, -50.4, 32.4)];
+export const CARROTS: readonly Point2[] = [...inRow(9, -48.6, 18, -28.6, 18), ...inRow(10, -50.4, 36.2, -28.8, 36.2)];
+/** How far a cabbage reaches from its middle with its outermost leaves, and how big its firm heart is. */
+export const CABBAGE = { reach: 1.05, heart: 0.62, height: 1.15 } as const;
+
 /** Where the paper butterfly is painted, in the flowerpot village. It faces south. */
 export const PAINTING = { x: 32, z: 38, radius: 7 } as const;
 

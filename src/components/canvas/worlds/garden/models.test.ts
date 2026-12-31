@@ -63,8 +63,8 @@ describe("the flowers of Dewdrop Garden", () => {
     }
   });
 
-  it("keep their leaves above Milo's ears", () => {
-    const lowest = Math.min(...getScenery().flowers.map((f) => f.height));
+  it("keep the leaves of the grown ones above Milo's ears", () => {
+    const lowest = Math.min(...getScenery().flowers.map((f) => f.height).filter((height) => height > 4));
     const leaves = corners(buildStem()).filter((p) => Math.hypot(p.x, p.z) > 0.6);
     expect(Math.min(...leaves.map((p) => p.y)) * lowest).toBeGreaterThan(2.2);
   });

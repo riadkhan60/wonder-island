@@ -9,10 +9,11 @@ import { fbm2D } from "@/game/core/noise";
 import { createRng, randInt, randRange, type Rng } from "@/game/core/rng";
 import { leavesRoomForMusic } from "../music";
 import type { ClearZone } from "../types";
+import { growWelcome } from "../welcome";
 import { WORLD } from "./config";
 import { BALLOON, BRIDGES, CHIMES, HOME, JUMPING_CLOTHS, MUSIC_BOX, NPCS, SHOW_DRUMS, SOFT_ANIMALS, STANDING, buildClearZones } from "./layout";
 import { nearestOnRun, runHalf } from "./run";
-import { GOLF_SITE, LAKE, PATH_HALF, STAGE_SITE } from "./sites";
+import { GOLF_SITE, LAKE, PATH_HALF, SPAWN, STAGE_SITE } from "./sites";
 import { coastRadius, pathDistance, terrainHeight, terrainSlopeDegrees } from "./terrain";
 
 /** The trees: a lime with a round crown, a tall slim poplar, and a low tree in blossom. */
@@ -236,7 +237,8 @@ export function generateScenery(seed: number = WORLD.seed): FairScenery {
   const tufts = growSmall(rng, seed, placed, 260, 5, 0.8, TUFT_TINTS);
   const flowers = growSmall(rng, seed, placed, 170, 17, 0.55, FLOWER_TINTS);
   const music = leavesRoomForMusic(MUSIC_BOX, CHIMES);
-  return { trees, bushes, rocks, tufts: tufts.filter(music.small), flowers: flowers.filter(music.small) };
+  const welcome = growWelcome(SPAWN, seed, FLOWER_TINTS, terrainHeight, (x, z) => lyingRoom(x, z) && placed.every((big) => apart(big, { x, z }) > big.reach + 0.3));
+  return { trees, bushes, rocks, tufts: tufts.filter(music.small), flowers: [...welcome, ...flowers].filter(music.small) };
 }
 
 let sharedScenery: FairScenery | null = null;

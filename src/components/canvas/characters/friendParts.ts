@@ -5791,12 +5791,13 @@ function buildCub(): THREE.BufferGeometry {
   ]);
 }
 
-/** A fennec kit: pale sand, with ears nearly as big as its head and a dark-tipped tail. */
+/** A fennec kit: pale sand, with ears nearly as big as its head, a dark-tipped tail, and a racing cap and scarf to be found by. */
 function buildKit(): THREE.BufferGeometry {
   const c = FRIENDS.kit;
   const head: Egg = { centre: [0, 0.38, 0.13], radii: [0.13, 0.115, 0.12] };
   const muzzle: Egg = { centre: [0, 0.34, 0.23], radii: [0.065, 0.05, 0.06] };
   const leg = (x: number, z: number) => softLeg(x, z, 0.22, 0.04, c.fur, { foot: 0.045 });
+  const capped = (piece: THREE.BufferGeometry) => at(piece, { p: [0, 0.425, 0.12], r: [-0.12, 0, 0], s: [0.142, 0.115, 0.13] });
   const ear = (side: number): THREE.BufferGeometry[] => [
     part(cone(0.065, 0.2, 8), c.ear, { p: [side * 0.105, 0.53, 0.1], r: [0, 0, -side * 0.35], s: [1, 1, 0.45] }),
     part(cone(0.045, 0.15, 8), c.earInside, { p: [side * 0.104, 0.52, 0.116], r: [0, 0, -side * 0.35], s: [1, 1, 0.4] }),
@@ -5827,9 +5828,15 @@ function buildKit(): THREE.BufferGeometry {
     ...ear(-1),
     ...ear(1),
     ...littleEyes(0.055, 0.4, skinZ(head, 0.055, 0.4) - 0.004, 0.024),
+    // Its cap, tipped back between the ears, with a pale peak at the front.
+    part(capped(dome(1, 12, 4)), c.cap),
+    part(cylinder(1, 1, 0.014, 10), c.capPeak, { p: [0, 0.452, 0.225], r: [0.25, 0, 0], s: [0.085, 1, 0.075] }),
+    // Its scarf, wound round once, with one end flying out behind.
+    part(torus(0.115, 0.042, 11, 5), c.scarf, { p: [0, 0.3, 0.075], r: [Math.PI / 2 - 0.45, 0, 0], s: [1.05, 1, 1] }),
+    part(box(0.095, 0.022, 0.2), c.scarf, { p: [0.03, 0.39, -0.11], r: [0.06, -0.2, -0.12] }),
     lyingOn(head, -0.095, 0.35, 0.026, c.cheek, { rings: 2, thick: 0.15, proud: 0.003 }),
     lyingOn(head, 0.095, 0.35, 0.026, c.cheek, { rings: 2, thick: 0.15, proud: 0.003 }),
-  ]);
+  ]).scale(1.12, 1.12, 1.12);
 }
 
 /** A beaver kit: Bea in little, with small round ears, two front teeth and a flat tail on the ground. */

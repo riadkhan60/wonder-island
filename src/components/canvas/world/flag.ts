@@ -16,17 +16,17 @@ import type * as THREE from "three";
  * down to, in reach of Milo's hands and clear of the old tyre the pole stands
  * in, and where it flies, well over his head.
  */
-export const FLAG_HOIST = { low: 0.93, high: 2.55 } as const;
+export const FLAG_HOIST = { low: 1.17, high: 2.55 } as const;
 
 export const FLAG_RISE = {
   /** Seconds from Milo's first pull to flying at the top. */
   climb: 1.8,
   /** How many pulls take it up: it rises with each, and hangs still for a moment between two. */
   pulls: 3,
-  /** How far below level its free end hangs before the breeze takes it (radians). */
-  droop: 1.05,
+  /** How far below level its free end hangs before the breeze takes it (radians): limp, yet open enough to be seen to be a flag. */
+  droop: 0.6,
   /** How much of its length shows while it hangs half furled. */
-  furled: 0.4,
+  furled: 0.68,
 } as const;
 
 /** How a flag is drawn at one moment: `lift` of the way up its pole, its free end hanging `droop` below level (radians), `out` of its length showing. */
@@ -35,6 +35,12 @@ export interface FlagPose {
   droop: number;
   out: number;
 }
+
+/** How far a flag that waits turns to and fro on its pole (radians), and how quickly: from its edge a flag is a bare pole, and so it shows its flat side to everybody by turns. */
+const SWING = { far: 0.9, pace: 0.8 } as const;
+
+/** How far to one side a waiting flag has turned at a moment: each of the six in its own time. */
+export const waitingSwing = (t: number, index: number) => SWING.far * Math.sin(t * SWING.pace + index * 1.9);
 
 /** Slow to start, slow to stop. */
 const eased = (k: number) => k * k * (3 - 2 * k);
@@ -54,14 +60,18 @@ export function flagPose(age: number): FlagPose {
 
 /**
  * Sets `matrix` to draw a flying flag at its place `age` seconds after
- * Milo's first pull, flying out the way `turn` points (towards sin, cos). The
+ * Milo's first pull, flying out the way `flies` points (towards sin, cos). The
  * flag is made flying along +z from the top of its pole, which stands up
  * through the origin. It is slid down the pole and its length is leant down
  * and drawn in, never turned: so its edge along the pole stays on the pole
  * and upright all the way up, while its free end hangs, lifts and opens out.
+ * A flag that `waited` pointing another way swings round into the breeze, the
+ * short way, as it rises.
  */
-export function flagMatrix(matrix: THREE.Matrix4, spot: { x: number; y: number; z: number }, turn: number, age: number): THREE.Matrix4 {
+export function flagMatrix(matrix: THREE.Matrix4, spot: { x: number; y: number; z: number }, flies: number, age: number, waited = flies): THREE.Matrix4 {
   const { lift, droop, out } = flagPose(age);
+  const swing = Math.atan2(Math.sin(waited - flies), Math.cos(waited - flies));
+  const turn = flies + swing * (1 - lift);
   // One metre along the flag as it is made: this far out from the pole now, and this far down.
   const along = out * Math.cos(droop);
   const fall = out * Math.sin(droop);

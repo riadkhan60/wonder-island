@@ -5,7 +5,7 @@ import { BRIDGES, CRANE, CUSHIONS, DIGGER_SHED, DOORS, FOUNTAIN, HOME, HOUSES, K
 import { HOUSE_RADIUS, SPAWN, STREAM } from "@/game/world/town/sites";
 import { terrainHeight } from "@/game/world/town/terrain";
 import { FENCE_REACH } from "@/game/world/clearance";
-import { bounds, corners, out, paintedBetween, paintedIn, reach, ready, standingAt, triangles } from "@/test/models";
+import { bounds, corners, facesOf, out, paintedBetween, paintedIn, reach, ready, standingAt, triangles } from "@/test/models";
 import { topAt } from "../../lib/geometry";
 import {
   BOLLARD_SIZE,
@@ -31,6 +31,7 @@ import {
   HOUSE_SIZE,
   LODGE_SIZE,
   SHED_SIZE,
+  WALL_BRICK,
 } from "./landmarks";
 import { BARRIER, BASIN, BRICKS, BRICKWORK, CABIN, DECK, PADDING, SCAFFOLD, SHED, SITE, STICKS, TIMBER } from "./palette";
 import { buildCraneMast, buildRampFrame, buildRampRun, buildScaleFrame, buildTrenchEdge } from "./works";
@@ -49,7 +50,7 @@ const DOOR_OUT = Math.hypot(DOORS[0].x - HOUSES[0].x, DOORS[0].z - HOUSES[0].z);
 
 /** Every landmark that stands at a place of its own, and what it may cost to draw. */
 const PLACED: { name: string; build: () => THREE.BufferGeometry; budget: number; places: readonly Place[] }[] = [
-  { name: "a house", build: buildHouse, budget: 900, places: HOUSES },
+  { name: "a house", build: buildHouse, budget: 1150, places: HOUSES },
   { name: "the site hut", build: buildCabin, budget: 700, places: [HOME] },
   { name: "the digger's shed", build: buildShed, budget: 700, places: [DIGGER_SHED] },
   { name: "Bea's lodge", build: buildLodge, budget: 700, places: [LODGE] },
@@ -149,6 +150,26 @@ describe("the half-built houses", () => {
     expect(back).toBeLessThan(front - 0.3);
     // No brick reaches out past the walls.
     for (const p of bricks) expect(Math.max(Math.abs(p.x), Math.abs(p.z))).toBeLessThanOrEqual(half + 0.01);
+  });
+
+  it("shows bricks in every wall, each a brick's size, on the wall and clear of the holes, so that brick is what it is seen to be of", () => {
+    const bricks = facesOf(house).filter((face) => face.is(BRICKWORK.pale) || (face.is(BRICKS[0]) && face.corners.some((p) => Math.max(Math.abs(p.x), Math.abs(p.z)) > half)));
+    for (const [side, looks] of [["front", [0, 1]], ["back", [0, -1]], ["right", [1, 0]], ["left", [-1, 0]]] as const) {
+      const here = bricks.filter((face) => face.looks.x * looks[0] + face.looks.z * looks[1] > 0.99);
+      // Two triangles to a brick.
+      expect(here.length / 2, side).toBeGreaterThan(17);
+      for (const { corners: at } of here) {
+        for (const p of at) {
+          const [out, along] = looks[0] ? [p.x * looks[0], p.z] : [p.z * looks[1], p.x];
+          expect(out).toBeCloseTo(half + WALL_BRICK.proud, 4);
+          expect(Math.abs(along)).toBeLessThan(half);
+          expect(p.y).toBeLessThan(front);
+          if (side === "front") expect(Math.abs(along) > door.half + 0.15 || p.y > door.height).toBe(true);
+        }
+      }
+    }
+    // Both the lighter and the darker red are among them.
+    expect(bricks.some((face) => face.is(BRICKWORK.pale)) && bricks.some((face) => face.is(BRICKS[0]))).toBe(true);
   });
 
   it("leaves a dark door hole in the middle of the front wall, wide and tall enough for a door, boarded across", () => {

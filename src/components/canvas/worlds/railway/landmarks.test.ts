@@ -109,6 +109,35 @@ describe("the platform, the tunnel and the viaduct", () => {
     expect(triangles(tunnel)).toBeLessThan(3200);
   });
 
+  it("covers the hill in soft patches without an edge: wherever two pieces of it meet they have the same colour and look the same way", () => {
+    const tunnel = buildTunnel();
+    const { position, normal, color } = tunnel.attributes;
+    const seen = new Map<string, number>();
+    const colours = new Set<string>();
+    let [met, heather] = [0, 0];
+    for (let i = 0; i < position.count; i++) {
+      const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
+      // The turf of the hill itself: well away from its walls, and on top of the vault.
+      if (Math.abs(z) > TUNNEL.halfLength * 0.5 || y < 1 || Math.abs(y - hillHeight(x, z)) > 0.25 || normal.getY(i) < 0.05) continue;
+      const key = [x, y, z].map((n) => n.toFixed(4)).join(" ");
+      const before = seen.get(key);
+      if (before === undefined) seen.set(key, i);
+      else {
+        met++;
+        for (const kind of [normal, color]) for (const part of ["getX", "getY", "getZ"] as const) expect(kind[part](i)).toBeCloseTo(kind[part](before), 5);
+      }
+      colours.add(new THREE.Color().fromBufferAttribute(color as THREE.BufferAttribute, i).getHexString());
+      // More blue than green is heather: over the top, and nowhere low down.
+      if (color.getZ(i) > color.getY(i)) {
+        heather++;
+        expect(y).toBeGreaterThan(3.5);
+      }
+    }
+    expect(met).toBeGreaterThan(500);
+    expect(heather).toBeGreaterThan(40);
+    expect(colours.size).toBeGreaterThan(40);
+  });
+
   it("slopes the hill down to the ground all round", () => {
     expect(hillHeight(0, 0)).toBeCloseTo(TUNNEL.height, 5);
     for (const [x, z] of [[TUNNEL.halfWidth, 0], [-TUNNEL.halfWidth, 3], [TUNNEL.halfWidth, -8]]) expect(hillHeight(x, z)).toBeLessThan(0.05);

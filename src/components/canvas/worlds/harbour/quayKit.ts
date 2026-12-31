@@ -8,7 +8,7 @@ import type { ActivityGame } from "@/game/logic/activities";
 import { sharesHelp, type ShareState } from "@/game/logic/fairShares";
 import { shopHelp, type Coin, type ShopState, type Ware } from "@/game/logic/harbourShop";
 import { berthHelp, BERTHS, type BerthState } from "@/game/logic/measureBerth";
-import { CATCH, onTable, type Catch, type TallyState } from "@/game/logic/tallyCatch";
+import { CATCH, onTable, startTally, type Catch, type TallyState } from "@/game/logic/tallyCatch";
 import type { ShotRuntime } from "@/game/state/runtime";
 import { supportHeight, SHOP, WHARF_EAST, WHARF_WEST } from "@/game/world/harbour/layout";
 import { terrainHeight } from "@/game/world/harbour/terrain";
@@ -273,6 +273,15 @@ function tallyThings(state: TallyState): Thing[] {
     things.push({ key: `item-${state.marked}`, kind: item, ...spot, yaw: NORTH, size: 1, from: { ...spot, x: spot.x - 1.8 } });
   }
   return things;
+}
+
+/**
+ * What stands on Flora's board while nobody plays there: the three pictures
+ * and a few marks beside each, just as the game writes them, so that a board
+ * nobody has touched yet says what it is for.
+ */
+export function boardAtRest(): Thing[] {
+  return tallyThings({ ...startTally(1, 1, 0), marks: [6, 3, 4] }).filter(({ key }) => key.startsWith("row-") || key.startsWith("mark-"));
 }
 
 /** Everything a quay game is played with, where it stands this moment. */

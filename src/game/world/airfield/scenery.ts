@@ -11,10 +11,11 @@ import { leavesRoomForMusic } from "../music";
 import { standsFree } from "../standsFree";
 import { nearestOnTrack, poseAt } from "../track";
 import type { ClearZone } from "../types";
+import { growWelcome } from "../welcome";
 import { WORLD } from "./config";
 import { COURSES } from "./courses";
 import { BALLOON, BIG_FAN, BRIDGES, CHIMES, CUSHIONS, GLIDER_NESTS, HAT_BOXES, HOME, MUSIC_BOX, NPCS, STANDING, STARS, buildClearZones } from "./layout";
-import { APRON, CARGO_SITE, HANGAR, HANGARS, HEART_BED, NEST_TREE_SITE, PATCHWORK, PATCHWORKS, PATH_HALF, RUNWAY, SPIRAL, STAR_BED, TERMINAL_SITE } from "./sites";
+import { APRON, CARGO_SITE, HANGAR, HANGARS, HEART_BED, NEST_TREE_SITE, PATCHWORK, PATCHWORKS, PATH_HALF, RUNWAY, SPIRAL, SPAWN, STAR_BED, TERMINAL_SITE } from "./sites";
 import { coastRadius, pathDistance, terrainHeight, terrainSlopeDegrees } from "./terrain";
 
 /** The trees: a tall dark pine, a round oak and a slim light birch. */
@@ -278,7 +279,8 @@ export function generateScenery(seed: number = WORLD.seed): AirfieldScenery {
   const tufts = growSmall(rng, seed, placed, 260, 5, 0.8, TUFT_TINTS);
   const flowers = growSmall(rng, seed, placed, 170, 17, 0.55, FLOWER_TINTS);
   const music = leavesRoomForMusic(MUSIC_BOX, CHIMES);
-  return { trees: trees.filter(standsFree("airfield")), bushes, rocks, tufts: tufts.filter(music.small), flowers: flowers.filter(music.small) };
+  const welcome = growWelcome(SPAWN, seed, FLOWER_TINTS, terrainHeight, (x, z) => lyingRoom(x, z) && placed.every((big) => apart(big, { x, z }) > big.reach + 0.3));
+  return { trees: trees.filter(standsFree("airfield")), bushes, rocks, tufts: tufts.filter(music.small), flowers: [...welcome, ...flowers].filter(music.small) };
 }
 
 let sharedScenery: AirfieldScenery | null = null;

@@ -306,7 +306,8 @@ const bell = (n: number, x: number, z: number, hint: string) => jobSpot(terrainH
 export const BELLS: readonly JobSpotSpec[] = [
   bell(1, 7.5, 47, "Where the path crosses the train tracks."),
   bell(2, -9.5, 24, "Beside the station house."),
-  bell(3, -44, -5.5, "Between the tunnel and the turntable."),
+  // Its broad side to the turntable, where Milo comes from: seen from its end, a bell's stand is a post.
+  { ...bell(3, -44, -5.5, "Between the tunnel and the turntable."), turn: facing({ x: -44, z: -5.5 }, TURNTABLE) },
   bell(4, 47, 14, "Past the singing sleepers."),
   bell(5, 47, -36, "Near the pond, by the big bend."),
   bell(6, -17, -30, "Between the first two halts."),

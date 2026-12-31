@@ -1,6 +1,7 @@
 /** What stops Milo in Dewdrop Garden: stems, clumps, reeds and landmarks, each as wide as it is drawn. */
 import { APPLE, GAME_THINGS, HOME, LEAF_HOUSE, POT_HOUSES, WATERING_CAN } from "@/game/world/garden/layout";
 import { FLOWER_SIZE, getScenery, GRASS_SIZE, REED_SIZE } from "@/game/world/garden/scenery";
+import { CABBAGE, CABBAGES } from "@/game/world/garden/sites";
 import { terrainHeight } from "@/game/world/garden/terrain";
 import { beside, block, drum, rooted, type Solid } from "../../lib/solids";
 import { CAN_BODY } from "./landmarks";
@@ -34,6 +35,7 @@ export function buildSolids(): Solid[] {
     block("painting-board", { ...onGround(GAME_THINGS.board), yaw: 0 }, 0, -0.3, 2.9, 0.25, THING_HEIGHT.board),
     drum("cake-table", onGround(GAME_THINGS.table), GAME_THINGS.table.radius, THING_HEIGHT.table),
     drum("dew-stalk", onGround(GAME_THINGS.dew), 0.45, THING_HEIGHT.dew),
+    ...CABBAGES.map((spot, i) => drum(`cabbage-${i}`, onGround({ ...spot, radius: CABBAGE.heart }), CABBAGE.heart, CABBAGE.height * 0.9)),
     drum("leaf-drum", onGround(GAME_THINGS.drum), GAME_THINGS.drum.radius, THING_HEIGHT.drum),
   ];
 }

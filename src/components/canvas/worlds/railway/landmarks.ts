@@ -20,6 +20,7 @@ import {
   WATER_TOWER,
 } from "@/game/world/railway/layout";
 import { lerp, smoothstep } from "@/game/core/math";
+import { fbm2D } from "@/game/core/noise";
 import { PLATFORM, TUNNEL } from "@/game/world/railway/sites";
 import { BASE_HEIGHT, terrainHeight } from "@/game/world/railway/terrain";
 import type { BouncerSpec, BridgeSpec, Point3, StepSpec } from "@/game/world/types";
@@ -533,7 +534,7 @@ function layMouth(m: Mason, end: number, line: ReturnType<typeof vault>): void {
 export function buildTunnel(): Piece {
   const { halfWidth, halfLength } = TUNNEL;
   const m = new Mason();
-  // The mound, as a quilt of small faces: finer at its ends, where it rounds off.
+  // The mound, finer at its ends, where it rounds off.
   const xs = Array.from({ length: 27 }, (_, i) => -halfWidth + (i / 26) * 2 * halfWidth);
   const ts = [-1, -0.97, -0.92, -0.85, -0.72, -0.5, -0.25, 0, 0.25, 0.5, 0.72, 0.85, 0.92, 0.97, 1];
   const lumpy = (x: number, z: number) => (Math.sin(x * 1.3 + z * 0.7) + Math.cos(z * 1.1 - x * 0.4)) * 0.09;
@@ -542,14 +543,27 @@ export function buildTunnel(): Piece {
     const h = hillHeight(x, z);
     return [x, h < 0.15 ? h - 0.12 : h + lumpy(x, z) * Math.min(1, h / 2), z];
   };
+  const [grass, grassDeep, heather, heatherDeep] = [TURF[0], GROUND.grassDeep, GROUND.heather, GROUND.heatherDeep].map((hex) => new THREE.Color(hex));
+  const [toEast, toSouth] = [new THREE.Vector3(), new THREE.Vector3()];
+  /** What grows at a point of the hill, and which way the hill looks there: soft patches of grass, and heather over the top of it. */
+  const growing = ([x, y, z]: Vec3, normal: THREE.Vector3, colour: THREE.Color): void => {
+    const step = 0.4;
+    toEast.set(2 * step, hillHeight(x + step, z) - hillHeight(x - step, z), 0);
+    toSouth.set(0, hillHeight(x, z + step) - hillHeight(x, z - step), 2 * step);
+    normal.crossVectors(toSouth, toEast).normalize();
+    const patch = fbm2D(x * 0.3 + 11, z * 0.3 - 4, 7, 2);
+    colour.copy(grass).lerp(grassDeep, smoothstep(0.35, 0.7, patch));
+    // A little darker at its foot, where the hedge stands.
+    colour.multiplyScalar(lerp(0.82, 1, smoothstep(0, 1.8, y)));
+    const bloom = fbm2D(x * 0.45 - 6, z * 0.45 + 9, 23, 2);
+    colour.lerp(patch > 0.5 ? heather : heatherDeep, smoothstep(5, 6.6, y + (bloom - 0.5) * 3.4) * 0.9);
+  };
   for (let i = 0; i + 1 < xs.length; i++) {
     for (let k = 0; k + 1 < ts.length; k++) {
       const across = (xs[i] + xs[i + 1]) / 2;
       const middle = hillHeight(across, ((ts[k] + ts[k + 1]) / 2) * hillReach(across));
       if (middle < 0.02) continue;
-      const pick = (i * 7 + k * 5) % 11;
-      const colour = middle > 6.2 && pick < 6 ? (pick % 2 ? GROUND.heather : GROUND.heatherDeep) : TURF[pick % 4];
-      m.face(p(xs[i], ts[k + 1]), p(xs[i + 1], ts[k + 1]), p(xs[i + 1], ts[k]), p(xs[i], ts[k]), colour);
+      m.turf([p(xs[i], ts[k + 1]), p(xs[i + 1], ts[k + 1]), p(xs[i + 1], ts[k]), p(xs[i], ts[k])], growing);
     }
   }
   // Inside: the vault, seen from within, in bands of pale stone, out to the stones round its mouths.

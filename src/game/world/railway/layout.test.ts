@@ -29,8 +29,8 @@ import {
   propHeight,
   supportHeight,
 } from "./layout";
-import { TREE_SIZE, generateScenery, getScenery } from "./scenery";
-import { GOODS_YARD, NUMBER_LINE, PATHS, PLATFORM, SPAWN, TUNNEL, TURNTABLE, VIADUCT, type LevelRect } from "./sites";
+import { BUSH_SIZE, TREE_SIZE, TUFT_TINTS, generateScenery, getScenery } from "./scenery";
+import { GOODS_YARD, HEATHER_HILL, NUMBER_LINE, PATHS, PLATFORM, SPAWN, TUNNEL, TURNTABLE, VIADUCT, type LevelRect } from "./sites";
 import { BASE_HEIGHT, outsideRect, terrainHeight } from "./terrain";
 import { BRANCH_EDGES, INNER_LOOP, LOOP, OUTER_LOOP, RAIL_CLEAR, trackDistance } from "./tracks";
 import { poseAt } from "../track";
@@ -230,10 +230,10 @@ describe("the scenery of Whistle Junction", () => {
       expect(n, what).toBeLessThanOrEqual(most);
     };
     count(scenery.trees.length, 70, 100, "trees");
-    count(scenery.bushes.length, 40, 70, "bushes");
+    count(scenery.bushes.length, 40, 85, "bushes");
     count(scenery.rocks.filter((r) => r.solid).length, 14, 30, "boulders");
     count(scenery.clutter.length, 30, 45, "clutter");
-    count(scenery.tufts.length, 150, 280, "tufts");
+    count(scenery.tufts.length, 250, 380, "tufts");
     for (const kind of ["oak", "poplar"]) expect(scenery.trees.filter((t) => t.kind === kind).length, kind).toBeGreaterThan(20);
     for (const kind of ["churn", "crate", "stack"]) expect(scenery.clutter.filter((c) => c.kind === kind).length, kind).toBeGreaterThan(6);
   });
@@ -245,5 +245,47 @@ describe("the scenery of Whistle Junction", () => {
       expect(outsideRect(NUMBER_LINE.ground, thing.x, thing.z)).toBeGreaterThan(0.5);
       expect(trackDistance(thing.x, thing.z)).toBeGreaterThan(1.9);
     }
+  });
+
+  it("grows heather all over the heather hill, but not where the star is, and first of all, so that a phone that draws less keeps it", () => {
+    const heather = scenery.tufts.slice(0, 100);
+    for (const tuft of heather) {
+      expect(Math.hypot(tuft.x - HEATHER_HILL.x, tuft.z - HEATHER_HILL.z)).toBeLessThan(HEATHER_HILL.radius);
+      expect(tuft.tint).toBeGreaterThanOrEqual(TUFT_TINTS - 1);
+      expect(Math.hypot(tuft.x - HEATHER_HILL.x, tuft.z - HEATHER_HILL.z)).toBeGreaterThan(1.4);
+    }
+    // On every side of it, low down and high up.
+    for (let side = 0; side < 6; side++) for (const [low, high] of [[2, 7], [7, 12]]) {
+      const here = heather.filter((tuft) => {
+        const [dx, dz] = [tuft.x - HEATHER_HILL.x, tuft.z - HEATHER_HILL.z];
+        const far = Math.hypot(dx, dz);
+        return far >= low && far < high && Math.floor(((Math.atan2(dz, dx) + Math.PI) / (2 * Math.PI)) * 6) % 6 === side;
+      });
+      expect(here.length, `side ${side}, ${low} to ${high} m from the top`).toBeGreaterThan(1);
+    }
+  });
+
+  it("grows a hedge along the foot of the tunnel's hill on both sides, with no gap for Milo to walk up to its slope", () => {
+    for (const side of [-1, 1]) {
+      const hedge = scenery.bushes.filter((bush) => Math.abs(bush.x - (TUNNEL.x + side * TUNNEL.halfWidth)) < 1 && Math.abs(bush.z - TUNNEL.z) < TUNNEL.halfLength).sort((a, b) => a.z - b.z);
+      expect(hedge.length).toBeGreaterThan(4);
+      const reach = (bush: (typeof hedge)[number]) => BUSH_SIZE.reach * bush.scale;
+      expect(hedge[0].z - reach(hedge[0])).toBeLessThan(TUNNEL.z - TUNNEL.halfLength * 0.7);
+      expect(hedge[hedge.length - 1].z + reach(hedge[hedge.length - 1])).toBeGreaterThan(TUNNEL.z + TUNNEL.halfLength * 0.7);
+      for (let i = 1; i < hedge.length; i++) expect(hedge[i].z - reach(hedge[i]) - hedge[i - 1].z - reach(hedge[i - 1])).toBeLessThan(0.7);
+      // The gem behind the hill stays easy to pick up.
+      for (const bush of hedge) for (const gem of GEMS) expect(Math.hypot(gem.x - bush.x, gem.z - bush.z)).toBeGreaterThan(reach(bush) + 0.6);
+    }
+  });
+
+  it("lets no tree hide the trunks to climb or the mailbag to bounce on", () => {
+    for (const thing of [...STEPS, ...MAILBAGS]) {
+      for (const tree of scenery.trees) expect(Math.hypot(tree.x - thing.x, tree.z - thing.z) - TREE_SIZE[tree.kind].reach * tree.scale, `${thing.id}, a tree at ${tree.x.toFixed(1)}, ${tree.z.toFixed(1)}`).toBeGreaterThan(3.5);
+    }
+  });
+
+  it("turns the broad side of the bell between the tunnel and the turntable to the turntable, where Milo comes from", () => {
+    const spot = BELLS[2];
+    expect(Math.cos((spot.turn ?? 0) - Math.atan2(TURNTABLE.x - spot.x, TURNTABLE.z - spot.z))).toBeGreaterThan(0.95);
   });
 });

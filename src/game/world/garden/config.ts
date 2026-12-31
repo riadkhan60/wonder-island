@@ -14,3 +14,9 @@ export const WORLD = {
   // The morning its first dewdrop fell.
   seed: 20261222,
 } as const satisfies WorldConfig;
+
+/**
+ * The camera looks up more than on the other islands: the heads of the
+ * flowers, and not only their stems, are in the picture as Milo walks.
+ */
+export const CAMERA_PITCH = 0.2;

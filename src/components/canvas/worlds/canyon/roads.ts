@@ -124,6 +124,8 @@ export const CIRCUIT_ARROWS = {
 const KERB_BEND = 0.02;
 /** How wide the lines of a place on the grid are. */
 const GRID_LINE = 0.18;
+/** How many places at the front of the grid have lines in full white: two rows of five. */
+const GRID_BRIGHT = 10;
 
 /** Which block of the lap a distance round it falls in. */
 const blockAt = (along: number) => Math.floor(wrapAlong(CIRCUIT_TRACK, along) / ROAD_MARKS.block);
@@ -210,12 +212,14 @@ function paintCircuit(brush: Brush): void {
   for (const tip of CIRCUIT_ARROWS.along) for (const side of [-1, 1]) roadArrow(brush, tip, side * CIRCUIT_ARROWS.lane);
 
   // The places of the starting grid: a bar across the front of each, and a short arm back from either end, open behind for the kart.
-  for (const slot of GRID) {
+  for (const [i, slot] of GRID.entries()) {
+    // The front rows show where to line up; a hundred more in full white would be the brightest thing for a long way.
+    const white = i < GRID_BRIGHT ? ROAD.line : ROAD.grid;
     const front = slot.along + gridAhead;
-    roadPatch(brush, front - GRID_LINE / 2, front + GRID_LINE / 2, slot.side - gridHalf - GRID_LINE / 2, slot.side + gridHalf + GRID_LINE / 2, PAINT_TOP, ROAD.line);
+    roadPatch(brush, front - GRID_LINE / 2, front + GRID_LINE / 2, slot.side - gridHalf - GRID_LINE / 2, slot.side + gridHalf + GRID_LINE / 2, PAINT_TOP, white);
     for (const side of [-1, 1]) {
       const middle = slot.side + side * gridHalf;
-      roadPatch(brush, front - gridArm, front - GRID_LINE / 2, middle - GRID_LINE / 2, middle + GRID_LINE / 2, PAINT_TOP, ROAD.line);
+      roadPatch(brush, front - gridArm, front - GRID_LINE / 2, middle - GRID_LINE / 2, middle + GRID_LINE / 2, PAINT_TOP, white);
     }
   }
 }

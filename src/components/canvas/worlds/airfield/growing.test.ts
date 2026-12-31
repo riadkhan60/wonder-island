@@ -171,7 +171,10 @@ describe("what grows low and lies about", () => {
     }
     bushes.forEach((bush, i) => {
       const { position, scale } = placed(bush, placeBush, i);
-      expect([position.x, position.y, position.z, scale.y]).toEqual([bush.x, bush.y, bush.z, bush.scale]);
+      expect([position.x, position.z, scale.y]).toEqual([bush.x, bush.z, bush.scale]);
+      // On a slope a bush stands at the lowest ground under its foot.
+      expect(position.y).toBeLessThanOrEqual(bush.y);
+      expect(position.y).toBeGreaterThan(bush.y - 0.5);
       expect(BUSHES).toContain(`#${colour.getHexString()}`);
     });
     for (const rock of boulders) {

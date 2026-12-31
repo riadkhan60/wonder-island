@@ -89,6 +89,46 @@ const LINTEL = 0.2;
 const PORCH_BOARDS = 11;
 const PORCH_GAP = 0.03;
 
+/** A brick of a house's wall as it is drawn: how long and how high it is, and how far it stands out. */
+export const WALL_BRICK = { long: 0.34, high: 0.145, proud: 0.008 } as const;
+
+/**
+ * Bricks that show in the walls of a house: a few in every course, each
+ * where a brick would lie, every course half a brick further on than the one
+ * below, in the lighter and the darker red. The rest of the wall stays smooth,
+ * so that it reads as brick from the street and does not flicker from afar.
+ */
+function layBricks(): THREE.BufferGeometry[] {
+  const { half, wall, front, back, door, window } = HOUSE_SIZE;
+  const { long, high, proud } = WALL_BRICK;
+  const inner = half - wall;
+  const topOfSide = (z: number) => (z > inner / 3 ? front : z > -inner / 3 ? (front + back) / 2 : back);
+  // Each wall as seen from outside: how it is turned, how high it is at a place along it, and the hole in it with its concrete.
+  const walls = [
+    { turn: 0, top: () => front, hole: { from: -door.half - 0.2, to: door.half + 0.2, low: 0, high: door.height + LINTEL } },
+    { turn: Math.PI, top: () => back, hole: { from: -window.half - 0.05, to: window.half + 0.05, low: window.sill - 0.06, high: window.head } },
+    // Along the side on the right, seen from outside, z runs from the front to the back; along the other, from the back to the front.
+    { turn: Math.PI / 2, top: (x: number) => topOfSide(-x), hole: { from: 0.65 - window.half, to: 0.75 + window.half, low: window.sill - 0.06, high: window.head } },
+    { turn: -Math.PI / 2, top: (x: number) => topOfSide(x), hole: { from: -0.75 - window.half, to: -0.65 + window.half, low: window.sill - 0.06, high: window.head } },
+  ];
+  const bricks: THREE.BufferGeometry[] = [];
+  walls.forEach(({ turn, top, hole }, w) => {
+    for (let course = 0; course * high < front; course++) {
+      const [low, up] = [course * high + 0.012, (course + 1) * high - 0.012];
+      for (let k = -7; k < 7; k++) {
+        const from = (k + (course % 2) / 2) * long + 0.012;
+        const to = from + long - 0.024;
+        const pick = (course * 7 + k * 11 + w * 5 + ((course * k) % 3) * 4 + 700) % 14;
+        if (pick > 3 || from < -half + 0.02 || to > half - 0.02 || up > Math.min(top(from), top(to)) - 0.01) continue;
+        if (to > hole.from && from < hole.to && up > hole.low && low < hole.high) continue;
+        const edge = (y: number): Vec3[] => [[from, y, half + proud], [to, y, half + proud]];
+        bricks.push(paint(at(skin([edge(up), edge(low)]), { r: [0, turn, 0] }), pick % 2 ? BRICKS[0] : BRICKWORK.pale));
+      }
+    }
+  });
+  return bricks;
+}
+
 /**
  * One half-built house, open to the sky: brick walls built up to their full
  * height at the front and three courses lower at the back, stepping down
@@ -119,7 +159,7 @@ export function buildHouse(): THREE.BufferGeometry {
     boxBetween(inner, half, between, between + 0.1, 0.05, 0.4),
     boxBetween(-half, -inner, between, between + 0.1, -0.45, -0.1),
   ];
-  const parts = [paintGradient(merge(walls.map((piece) => paint(piece, BRICKS[1]))), BRICKS[2], SITE.brick)];
+  const parts = [paintGradient(merge(walls.map((piece) => paint(piece, BRICKS[1]))), BRICKS[2], SITE.brick), ...layBricks()];
 
   // The door hole, dark behind the boards nailed across it, on a concrete threshold under a concrete lintel.
   for (const [y0, y1] of [

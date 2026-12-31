@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildClearZones } from "./layout";
 import { FLOWER_KINDS, FLOWER_SIZE, GRASS_SIZE, REED_SIZE, generateScenery, getScenery } from "./scenery";
-import { PAD_LINE, POND } from "./sites";
+import { CAMERA } from "@/game/config/player";
+import { GARDEN } from ".";
+import { PAD_LINE, PATHS, POND } from "./sites";
 import { pathDistance, terrainHeight } from "./terrain";
 import { polylineDistance } from "../curves";
 
@@ -38,8 +40,43 @@ describe("what grows in Dewdrop Garden", () => {
     for (const thing of [...flowers, ...grass, ...reeds, ...rocks, ...tufts, ...clover]) expect(thing.y).toBeCloseTo(terrainHeight(thing.x, thing.z), 6);
   });
 
-  it("lifts every flower's head far over Milo's own", () => {
-    for (const f of flowers) expect(f.height - FLOWER_SIZE[f.kind].below * f.scale).toBeGreaterThan(4.5);
+  const young = flowers.filter((f) => f.height < 4);
+  const grown = flowers.filter((f) => f.height >= 4);
+
+  it("lifts the head of every grown flower far over Milo's own", () => {
+    for (const f of grown) expect(f.height - FLOWER_SIZE[f.kind].below * f.scale).toBeGreaterThan(4.5);
+  });
+
+  it("lets every third flower be a young one of each kind, its head as high as a child looks", () => {
+    expect(young.length).toBeGreaterThan(flowers.length * 0.3);
+    expect(young.length).toBeLessThan(flowers.length * 0.4);
+    for (const kind of FLOWER_KINDS) expect(young.filter((f) => f.kind === kind).length, kind).toBeGreaterThanOrEqual(4);
+    for (const f of young) {
+      const size = FLOWER_SIZE[f.kind];
+      // Its petals are off the ground, and no higher than the grass round it.
+      expect(f.height - size.below * f.scale).toBeGreaterThan(0.9);
+      expect(f.height + size.above * f.scale).toBeLessThan(4);
+      expect(f.scale).toBeLessThan(0.6);
+    }
+  });
+
+  it("shows the heads of most of its flowers from the path, without looking up", () => {
+    // The picture reaches half the lens's angle over the middle of what the camera looks at.
+    const upperEdge = (CAMERA.fov / 2) * (Math.PI / 180) - (GARDEN.cameraPitch ?? CAMERA.pitch);
+    const eye = CAMERA.targetHeight + CAMERA.distance * Math.sin(GARDEN.cameraPitch ?? CAMERA.pitch);
+    let near = 0;
+    let shown = 0;
+    for (const path of PATHS) {
+      for (const at of path) {
+        for (const f of flowers) {
+          const away = apart(at, f);
+          if (away > 30 || away < 4) continue;
+          near++;
+          if (Math.atan2(f.y + f.height - terrainHeight(at.x, at.z) - eye, away + CAMERA.distance) < upperEdge) shown++;
+        }
+      }
+    }
+    expect(shown / near).toBeGreaterThan(0.7);
   });
 
   it("never grows two flower heads into each other, whatever the seed", () => {

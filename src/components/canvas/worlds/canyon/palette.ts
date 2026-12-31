@@ -59,6 +59,8 @@ export const ROAD = {
   tarmac: GROUND.tarmac,
   /** The lines along the edges of the straights, the stripes across the road and the numbers painted on it. */
   line: "#fff8ee",
+  /** The places of the starting grid behind the front rows: half-way between the lines and the road, for there are a hundred of them. */
+  grid: "#aaa2aa",
   /** The blocks of the kerbs along every bend. */
   kerbRed: "#e2483f",
   kerbWhite: "#fff8ee",

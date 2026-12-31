@@ -83,6 +83,31 @@ describe("what the garden's games are played with", () => {
     expect(Math.abs(bounds(cornersOf(pieces.buildDewLeaves())).max.y - THING_HEIGHT.dew)).toBeLessThan(0.2);
   });
 
+  it("holds each of Ember's leaves up on a stalk as thick as a stem, out of the ground beside the middle", () => {
+    const stalks = paintedIn(pieces.buildDewLeaves(), PLAY.dewStalk);
+    for (const side of [-1, 1]) {
+      const own = bounds(stalks.filter((p) => p.x * side > 0));
+      // Thick where it goes into the ground: it is what the leaf stands on.
+      const foot = bounds(stalks.filter((p) => p.x * side > 0 && p.y < 0));
+      expect(foot.max.x - foot.min.x).toBeGreaterThan(0.7);
+      expect(own.min.y).toBeLessThan(0);
+      expect(own.max.y).toBeGreaterThan(THING_HEIGHT.dew - 0.4);
+      expect(own.max.z).toBeGreaterThan(1.5);
+    }
+  });
+
+  it("paints the back of Bert's board too, in all three of his paints, and keeps the paint on the board", () => {
+    const board = pieces.buildBoard();
+    for (const paint of PAINTS) {
+      const own = paintedIn(board, paint);
+      expect(own.length).toBeGreaterThan(20);
+      const box = bounds(own);
+      expect(box.max.z).toBeLessThan(-0.07);
+      expect(Math.max(-box.min.x, box.max.x)).toBeLessThan(BOARD.halfWide - 0.1);
+      expect(Math.max(box.max.y - 2.55, 2.55 - box.min.y)).toBeLessThan(BOARD.halfHigh - 0.1);
+    }
+  });
+
   it("hangs eight places inside the line's two twigs", () => {
     const twig = bounds(cornersOf(pieces.buildRowLine(4.1, 2.75))).max.x;
     expect(Math.abs(placeSpot(8, 0).x - placeSpot(8, 7).x) / 2 + ROW.reach).toBeLessThan(twig);

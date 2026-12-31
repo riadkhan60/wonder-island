@@ -766,6 +766,10 @@ export const FRIENDS = {
     tailTip: "#5b4033",
     nose: "#3b2a24",
     cheek: "#ffa8a0",
+    // A lost kit is sand-coloured on sand: its racing cap and scarf are what a child sees.
+    cap: "#0fa3b1",
+    capPeak: "#fff6e6",
+    scarf: "#0b8f9e",
   },
   // The friends of Builder's Town wear their work clothes: Bea's hard hat is
   // the site's own safety yellow, and Digby's ear defenders its orange.

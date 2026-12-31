@@ -29,6 +29,17 @@ export class Mason {
     }
   }
 
+  /** A four-sided piece of ground, laid like a face, but with a colour and a way it looks for each corner: so it runs on into its neighbours without an edge. */
+  turf(corners: readonly [Vec3, Vec3, Vec3, Vec3], look: (p: Vec3, normal: THREE.Vector3, colour: THREE.Color) => void): void {
+    const [a, b, c, d] = corners;
+    for (const p of [a, b, c, a, c, d]) {
+      look(p, this.u, this.colour);
+      this.positions.push(p[0], p[1], p[2]);
+      this.normals.push(this.u.x, this.u.y, this.u.z);
+      this.colours.push(this.colour.r, this.colour.g, this.colour.b);
+    }
+  }
+
   /**
    * A block on the ground without the face underneath it: its middle, half
    * its size across and along, its foot and its top, turned by `yaw`; its top

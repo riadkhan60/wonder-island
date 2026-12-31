@@ -12,8 +12,9 @@ import { bounds, corners, paintedIn, ready, reads, triangles } from "@/test/mode
 import { newShot } from "../peaks/shots";
 import { WHARF_BOAT } from "./boats";
 import { buildCatch, buildCatchTable, buildCoin, buildCoinTray, buildEndPole, buildMark, buildPriceBoard, buildTallyBoard, buildUnit, buildWare, standingText, TALLY_BOARD } from "./gamePieces";
+import { buildBoardAtRest } from "./idleBoard";
 import { COIN_LOOK, PAINT } from "./palette";
-import { berthStart, boatTapped, isQuayGame, miloAt, mostOf, quayShot, SHARE_WATER, shareBoatX, quayThings, sightsOf, TALLY_AT, type QuayGame, type Thing } from "./quayKit";
+import { berthStart, boardAtRest, boatTapped, isQuayGame, miloAt, mostOf, quayShot, SHARE_WATER, shareBoatX, quayThings, sightsOf, TALLY_AT, type QuayGame, type Thing } from "./quayKit";
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
 const begin = (id: QuayGame["id"], round: number, seed: number): QuayGame => {
@@ -190,6 +191,25 @@ describe("the pieces", () => {
       ready(g);
       expect(triangles(g)).toBeLessThan(1600);
     }
+  });
+
+  it("stand on the tally board while nobody plays, a picture and a few marks in each row, and all of it on the board", () => {
+    const things = boardAtRest();
+    for (const up of TALLY_BOARD.rows) {
+      const row = things.filter((thing) => Math.abs(thing.y - TALLY_AT.y - up) < 0.01);
+      expect(row.filter((thing) => (CATCH as readonly string[]).includes(thing.kind))).toHaveLength(1);
+      expect(row.filter((thing) => thing.kind === "mark").length).toBeGreaterThan(2);
+    }
+    expect(things.every((thing) => thing.kind === "mark" || (CATCH as readonly string[]).includes(thing.kind))).toBe(true);
+    const drawn = buildBoardAtRest();
+    const box = bounds(corners(drawn));
+    expect(Math.max(box.max.x - TALLY_AT.x, TALLY_AT.x - box.min.x)).toBeLessThan(TALLY_BOARD.half);
+    expect(box.min.y).toBeGreaterThan(TALLY_AT.y + TALLY_BOARD.low);
+    expect(box.max.y).toBeLessThan(TALLY_AT.y + TALLY_BOARD.high);
+    // In front of the board as the child sees it, from the north.
+    expect(box.max.z).toBeLessThan(TALLY_AT.z);
+    expect(box.min.z).toBeGreaterThan(TALLY_AT.z - 0.4);
+    expect(triangles(drawn)).toBeLessThan(2300);
   });
 
   it("name each row of the tally board by a picture on a pale plaque, and count nothing on one, so that it is not counted too", () => {
