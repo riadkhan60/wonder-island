@@ -1,22 +1,25 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { ball, part } from "./geometry";
 import { shadeNearOnly, shadeNearParts } from "./nearShade";
+import { CHEAP_SHADOW, withSimpleShadow } from "./shadows";
 
-/** A row of balls along x, ten metres from one to the next, each in a grey of its own. */
-function row(count: number): THREE.InstancedMesh {
+/** A row of balls along x, ten metres from one to the next, each in a grey of its own; of which only the first few may be drawn. */
+function row(count: number, drawn = count): THREE.InstancedMesh {
   const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshBasicMaterial(), count);
   for (let i = 0; i < count; i++) {
     mesh.setMatrixAt(i, new THREE.Matrix4().makeTranslation(i * 10, 0, 0));
     mesh.setColorAt(i, new THREE.Color(i / count, 0, 0));
   }
+  mesh.count = drawn;
   shadeNearOnly(mesh);
   return mesh;
 }
 
-/** The sun straight over a place, seeing eight metres to either side of it. */
-function sunOver(x: number): THREE.OrthographicCamera {
-  const sun = new THREE.OrthographicCamera(-8, 8, 8, -8, 1, 60);
+/** The sun straight over a place, seeing six metres to either side of it, or as far as asked. */
+function sunOver(x: number, far = 6): THREE.OrthographicCamera {
+  const sun = new THREE.OrthographicCamera(-far, far, far, -far, 1, 60);
   sun.position.set(x, 30, 0);
   sun.lookAt(x, 0, 0);
   sun.updateMatrixWorld(true);
@@ -74,10 +77,67 @@ describe("shadows of a crowd of things that stand still", () => {
     const mesh = row(12);
     shadows(mesh, sunOver(50));
     const sent = mesh.instanceMatrix.version;
-    for (const x of [50, 50.4, 49.7, 50.1]) shadows(mesh, sunOver(x));
+    for (const x of [50, 50.4, 49.7, 50.1, 50.9, 49.2]) shadows(mesh, sunOver(x));
     expect(mesh.instanceMatrix.version).toBe(sent);
     shadows(mesh, sunOver(90));
     expect(mesh.instanceMatrix.version).toBeGreaterThan(sent);
+  });
+
+  it("never miss anybody who throws one as Milo walks on, though it is only now and then found out who is near", () => {
+    const mesh = row(12);
+    const asked = vi.spyOn(THREE.Frustum.prototype, "intersectsSphere");
+    shadows(mesh, sunOver(0));
+    let [frames, looked] = [0, 0];
+    for (let x = 0; x < 110; x += 0.4) {
+      asked.mockClear();
+      const drawn = whereabouts(shadows(mesh, sunOver(x)));
+      frames++;
+      if (asked.mock.calls.length > 0) looked++;
+      for (let at = 0; at < 120; at += 10) if (Math.abs(at - x) < 7) expect(drawn, `${x.toFixed(1)}: the one at ${at}`).toContain(at);
+      expect(drawn.length).toBeLessThan(4);
+    }
+    expect(looked).toBeLessThan(frames / 2);
+    expect(looked).toBeGreaterThan(frames / 4);
+    // While he stands there nobody asks at all.
+    asked.mockClear();
+    for (let i = 0; i < 20; i++) shadows(mesh, sunOver(109.6));
+    expect(asked).not.toHaveBeenCalled();
+    asked.mockRestore();
+  });
+
+  it("take in more of them as soon as the sun sees more ground", () => {
+    const mesh = row(12);
+    for (let i = 0; i < 2; i++) shadows(mesh, sunOver(50));
+    shadows(mesh, sunOver(50, 25));
+    expect(whereabouts(shadows(mesh, sunOver(50, 25)))).toEqual([30, 40, 50, 60, 70]);
+  });
+
+  it("are never drawn of those that are left out of the picture", () => {
+    const mesh = row(12, 5);
+    shadows(mesh, sunOver(50));
+    expect(shadows(mesh, sunOver(50))).toHaveLength(0);
+    shadows(mesh, sunOver(35, 15));
+    expect(whereabouts(shadows(mesh, sunOver(35, 15)))).toEqual([20, 30, 40]);
+    expect(mesh.count).toBe(5);
+    expect(whereabouts(Array.from({ length: 5 }, (_, i) => standing(mesh, i)))).toEqual([0, 10, 20, 30, 40]);
+  });
+
+  it("are thrown by the simpler shape that a model has brought along for them", () => {
+    const model = withSimpleShadow(part(ball(1, 3), "#ffffff"), part(ball(0.9, 1), "#ffffff"));
+    const mesh = new THREE.InstancedMesh(model, new THREE.MeshBasicMaterial(), 3);
+    for (let i = 0; i < 3; i++) mesh.setMatrixAt(i, new THREE.Matrix4().makeTranslation(i * 10, 0, 0));
+    shadeNearOnly(mesh, CHEAP_SHADOW);
+    const seen = { ...model.drawRange };
+    type Told = Parameters<THREE.Object3D["onBeforeShadow"]>;
+    const sun = sunOver(10);
+    const told = [null, mesh, sun, sun, model, mesh.material, null] as unknown as Told;
+    for (const near of [3, 1]) {
+      mesh.onBeforeShadow(...told);
+      expect([mesh.count, model.drawRange.start]).toEqual([near, seen.count]);
+      expect(model.drawRange.count).toBeLessThan(seen.count / 3);
+      mesh.onAfterShadow(...told);
+      expect([mesh.count, { ...model.drawRange }]).toEqual([3, seen]);
+    }
   });
 });
 

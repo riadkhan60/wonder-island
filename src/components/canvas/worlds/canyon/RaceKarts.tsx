@@ -13,7 +13,7 @@ import { roadSpot } from "@/game/world/canyon/circuit";
 import { getBlobGeometry } from "../../effects/BlobShadow";
 import { spawnBurst } from "../../effects/particleBus";
 import { inBackground, workFor } from "../../lib/background";
-import { CROWD_TOLERANCE, detailFor, sightScale, type Sight } from "../../lib/detail";
+import { detailFor, sightOfCrowd } from "../../lib/detail";
 import { getBlobShadowMaterial, shadeTexture, solidMaterial } from "../../lib/materials";
 import { useWorldLook } from "../../lib/sceneWorld";
 import { simplifierReady } from "../../lib/simplify";
@@ -227,7 +227,6 @@ export function RaceKarts() {
   /** The wheels of each size at each level of detail, nearest first. */
   const fronts = useRef<(THREE.InstancedMesh | null)[]>([]);
   const rears = useRef<(THREE.InstancedMesh | null)[]>([]);
-  const sight = useRef<Sight>({ scale: 1, tolerance: 1 });
   const comings = useMemo(() => new Comings(), []);
   const near = useMemo(() => new NearShadows(), []);
   /** How long the last turn at getting the field ready was to go on for while a Cup waited, in milliseconds. */
@@ -258,8 +257,7 @@ export function RaceKarts() {
     }
 
     const camera = three.camera as THREE.PerspectiveCamera;
-    sight.current.scale = sightScale(three.size.height, camera.fov);
-    sight.current.tolerance = CROWD_TOLERANCE;
+    const sight = sightOfCrowd(three.size.height, camera.fov);
     const errors = KART_DETAIL.slice(0, drawing.levels);
     const progress = useProgressStore.getState().progress;
     const wheels = wheelCounts.fill(0);
@@ -288,7 +286,7 @@ export function RaceKarts() {
         body.position.copy(position);
         body.quaternion.copy(quaternion);
       } else {
-        level = detailFor(errors, camera.position.distanceTo(position), sight.current, drawing.levelOf(kart.driver));
+        level = detailFor(errors, camera.position.distanceTo(position), sight, drawing.levelOf(kart.driver));
         kart.size = 0;
         if (!drawing.show(kart.driver, kartMatrix, level, passengers(kart.driver, progress) !== null, kart.shadow)) continue;
         kart.size = comings.sizeOf(kart.driver, runtime.time);

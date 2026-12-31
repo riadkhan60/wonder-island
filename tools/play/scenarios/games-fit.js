@@ -40,7 +40,7 @@ const LONGEST = {
   rolling: 'Set the ramp higher! Try the glowing button!',
   stacking: 'The picture has the red cylinder there. Look for the glow!',
   piping: 'Joined! Here comes the water!',
-  digging: 'The bucket is empty. Follow the arrow to the sand pile!',
+  digging: 'The bucket is empty. Fill it at the sand pile!',
   bridging: 'That plank is a bit short. Look for the glowing plank!',
   // Whistle Junction
   steaming: 'Nice and slow. Next time, whistle for the crossing!',

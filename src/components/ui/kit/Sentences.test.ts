@@ -22,4 +22,12 @@ describe("what is said, sentence by sentence", () => {
     expect(html.match(/class="sentence"/g)).toHaveLength(2);
     expect(renderToStaticMarkup(createElement("p", null, createElement(Sentences, { line: "Wonderful!" })))).toBe("<p>Wonderful!</p>");
   });
+
+  it("breaks only between two sentences where that fills no more than two lines of a phone, and anywhere else where it would take three", () => {
+    const pieces = (line: string) => renderToStaticMarkup(createElement("p", null, createElement(Sentences, { line })));
+    // Thirty letters fit on a line.
+    expect(pieces("Yes! A big fish for the big bucket!").match(/class="sentence"/g)).toHaveLength(2);
+    expect(pieces("Yes! Five is more than one. More shells!").match(/class="sentence"/g)).toHaveLength(3);
+    for (const line of ["Yes! Orange, purple, orange, purple, orange, purple!", "Hooray! One take away one is zero. None left!"]) expect(pieces(line)).toBe(`<p>${line}</p>`);
+  });
 });

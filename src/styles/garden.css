@@ -146,6 +146,16 @@
     }
   }
 
+  /* The smallest of them: beside two steppers the big button is as narrow as its word, so what stands before the word goes over it. */
+  @media (min-width: 34.01rem) and (max-width: 37rem) and (max-height: 31rem) {
+    .garden-pad[data-steppers="2"] .btn.garden-pad__go {
+      flex-direction: column;
+      gap: 0;
+      padding-inline: 0.5rem;
+      font-size: 1.3rem;
+    }
+  }
+
   /* A narrow phone held upright: two steppers side by side, and the big button over the whole width under them. */
   @media (max-width: 34rem) {
     .garden-pad {

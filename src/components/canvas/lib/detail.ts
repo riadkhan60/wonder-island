@@ -35,6 +35,14 @@ export function sightScale(height: number, fov: number): number {
   return height / (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2));
 }
 
+/** How high a window gets, in pixels, before a crowd with no other limit to what it costs is drawn no finer in it: a higher one shows the same view bigger, not more of it. */
+const CROWD_HEIGHT = 540;
+
+/** How a page `height` pixels high shows such a crowd, through a camera whose view is `fov` degrees high. */
+export function sightOfCrowd(height: number, fov: number): Sight {
+  return { scale: sightScale(Math.min(height, CROWD_HEIGHT), fov), tolerance: CROWD_TOLERANCE };
+}
+
 /**
  * Which of a model's shapes to draw it with, `distance` metres from the
  * camera: the simplest whose surface, moved by up to twice its error, is out

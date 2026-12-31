@@ -513,6 +513,25 @@
     }
   }
 
+  /*
+   * On a low phone the words under the card end where the buttons begin. There
+   * every sentence has a line of its own, which takes letters a little
+   * smaller: broken in two, a long line had four, and the last was behind the
+   * buttons. With the browser's bars on the screen as well two lines just fit.
+   */
+  @media (min-aspect-ratio: 1/1) and (max-height: 22rem) {
+    .activity[data-bench] .said span {
+      padding: 0.3rem 0.7rem;
+      font-size: 0.95rem;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (max-height: 19rem) {
+    .activity[data-bench] .said span {
+      padding-block: 0.15rem;
+    }
+  }
+
   /* The smallest of them: the robot's six cards, four to choose from and Go stay in one line. */
   @media (min-aspect-ratio: 1/1) and (max-width: 44rem) {
     .activity[data-bench] {
@@ -764,6 +783,12 @@
   @media (max-width: 34rem) and (max-height: 34rem) {
     .activity:is([data-game="hovering"], [data-game="zooming"]) {
       --steer-size: 4.75rem;
+    }
+
+    /* The longest of them has three lines there, and ends above the pedals. */
+    .activity:is([data-game="hovering"], [data-game="zooming"]) .said span {
+      padding: 0.35rem 1rem;
+      font-size: 1.15rem;
     }
   }
 

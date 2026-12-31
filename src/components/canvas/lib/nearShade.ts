@@ -12,21 +12,55 @@ import * as THREE from "three";
 const seen = new THREE.Matrix4();
 const patch = new THREE.Frustum();
 
-/** From now on, only those of a crowd that stand near the patch of real shadows are drawn for it. They must be in their places already, and stay there. */
-export function shadeNearOnly(mesh: THREE.InstancedMesh): void {
+/** How a model is cut down to what throws its shadow, and made whole again straight after (see `CHEAP_SHADOW`). */
+export type Cut = Pick<THREE.Object3D, "onBeforeShadow" | "onAfterShadow">;
+
+/** Once the patch of real shadows has moved so far, in metres, it is found out again who stands near it. */
+const MOVED = 1;
+/** Whoever is so near to the patch, in metres, counts as near: more than it moves before that is found out and has reached the graphics card. */
+const NEAR = 2;
+
+/** Whether the sun looks at another patch than it did: from another side, at a bigger or smaller one, or at one more than `MOVED` away. Both are what it sees, as `projection × view`. */
+function elsewhere(before: THREE.Matrix4, now: THREE.Matrix4): boolean {
+  const [a, b] = [before.elements, now.elements];
+  let moved = 0;
+  for (let row = 0; row < 3; row++) {
+    let size = 0;
+    for (let i = row; i < 12; i += 4) {
+      if (Math.abs(a[i] - b[i]) > 1e-6) return true;
+      size += b[i] * b[i];
+    }
+    moved += (a[12 + row] - b[12 + row]) ** 2 / size;
+  }
+  return moved > MOVED * MOVED;
+}
+
+/** From now on, only those of a crowd that stand near the patch of real shadows are drawn for it, each cut down to what throws its shadow. They must be in their places already, and stay there. */
+export function shadeNearOnly(mesh: THREE.InstancedMesh, cut?: Cut): void {
   const all = mesh.count;
   const matrices = mesh.instanceMatrix.array.slice();
   const colours = mesh.instanceColor?.array.slice();
   if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
-  const rounds = Array.from({ length: all }, (_, i) => mesh.geometry.boundingSphere!.clone().applyMatrix4(seen.fromArray(matrices, i * 16)));
+  const rounds = Array.from({ length: all }, (_, i) => {
+    const round = mesh.geometry.boundingSphere!.clone().applyMatrix4(seen.fromArray(matrices, i * 16));
+    round.radius += NEAR;
+    return round;
+  });
   /** Who stands where in the crowd now, and how many at its front are near. */
   let order = rounds.map((_, i) => i);
   let near = all;
+  /** What the sun saw when it was last found out who is near. */
+  const then = new THREE.Matrix4();
 
-  mesh.onBeforeShadow = (_renderer, _mesh, _camera, sun) => {
+  mesh.onBeforeShadow = (...told) => {
+    cut?.onBeforeShadow.apply(mesh, told);
     // What is drawn now is what the graphics card was given before this frame.
     mesh.count = near;
-    patch.setFromProjectionMatrix(seen.multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse));
+    const sun = told[3];
+    seen.multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse);
+    if (!elsewhere(then, seen)) return;
+    then.copy(seen);
+    patch.setFromProjectionMatrix(seen);
     const lit = rounds.map((round) => patch.intersectsSphere(round));
     const count = lit.filter(Boolean).length;
     if (count === near && order.slice(0, near).every((i) => lit[i])) return;
@@ -39,8 +73,9 @@ export function shadeNearOnly(mesh: THREE.InstancedMesh): void {
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   };
-  mesh.onAfterShadow = () => {
+  mesh.onAfterShadow = (...told) => {
     mesh.count = all;
+    cut?.onAfterShadow.apply(mesh, told);
   };
 }
 

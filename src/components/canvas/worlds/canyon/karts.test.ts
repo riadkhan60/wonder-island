@@ -9,7 +9,7 @@ import { apart, lightness, seen as weighed, strength } from "@/test/colours";
 import { miloBody, skeleton } from "@/test/miloBody";
 import { difference, frameAround, picture } from "@/test/pictures";
 import { heldPose } from "../../characters/miloRide";
-import { CROWD_TOLERANCE, detailFor, sightScale } from "../../lib/detail";
+import { detailFor, sightOfCrowd } from "../../lib/detail";
 import { FRIENDS as FRIEND_COLOURS, MILO } from "../../lib/palette";
 import { simplifierReady } from "../../lib/simplify";
 import { MARMOT, RACERS as SLED_COLOURS } from "../peaks/palette";
@@ -852,10 +852,10 @@ describe("the field far off: each racer and family drawn simpler the further off
     expect(specks).toBeLessThan(30_000);
   }, 60_000);
 
-  it("draws all of the field that Milo sees from the grid, with every family riding, in under 210,000 triangles on the highest setting, wherever on it he starts", () => {
-    // The camera stands behind him and looks along the grid, at a picture 1280 x 720 dots big.
+  it("draws all of the field that Milo sees from the grid, with every family riding, in under 180,000 triangles, wherever on it he starts and however big the window", () => {
+    // The camera stands behind him and looks along the grid, in a window 1920 x 1080 pixels big.
     const [back, up, wide] = [CAMERA.distance, 3, 16 / 9];
-    const sight = { scale: sightScale(720, CAMERA.fov), tolerance: CROWD_TOLERANCE };
+    const sight = sightOfCrowd(1080, CAMERA.fov);
     const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(CAMERA.fov / 2)) * wide);
     const wheels = WHEELS.map((which) => wheelShapes(which).map(triangles));
     const families = new Map(CUP_FIELD.flatMap((id) => { const family = familyOf(id); return family ? [[id, familyShapes(family.kind, family.count).map(triangles)] as const] : []; }));
@@ -873,7 +873,7 @@ describe("the field far off: each racer and family drawn simpler the further off
       costs.push(cost);
     }
     expect(Math.max(...costs)).toBeGreaterThan(50_000);
-    expect(Math.max(...costs)).toBeLessThan(210_000);
+    expect(Math.max(...costs)).toBeLessThan(180_000);
   }, 60_000);
 
   it("keeps each racer's size, and draws them looking just as they do close up from where each simpler shape takes over", () => {

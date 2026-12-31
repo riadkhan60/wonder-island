@@ -1507,8 +1507,8 @@ describe("the words of a town game", () => {
     expect(activityWords(glow, lit("empty"))).toEqual({ line: "Follow the arrow to the sand pile!", tone: "help" });
     expect(activityWords(glow, lit("full"))).toEqual({ line: "Follow the arrow to the truck!", tone: "help" });
     expect(activityWords({ game: "digging", event: { type: "nudge", why: "far" } }, truck)?.line).toBe("Drive to the sand pile to scoop!");
-    expect(activityWords({ game: "digging", event: { type: "nudge", why: "bucketFull" } }, lit("full"))?.line).toBe("The bucket is full. Follow the arrow to the truck!");
-    expect(activityWords({ game: "digging", event: { type: "nudge", why: "bucketEmpty" } }, lit("empty"))?.line).toBe("The bucket is empty. Follow the arrow to the sand pile!");
+    expect(activityWords({ game: "digging", event: { type: "nudge", why: "bucketFull" } }, lit("full"))?.line).toBe("The bucket is full. Follow the arrow!");
+    expect(activityWords({ game: "digging", event: { type: "nudge", why: "bucketEmpty" } }, lit("empty"))?.line).toBe("The bucket is empty. Follow the arrow!");
     expect(activityWords({ game: "digging", event: { type: "nudge", why: "far" } }, lit("full"))?.line).toBe("Follow the arrow to the truck!");
   });
 

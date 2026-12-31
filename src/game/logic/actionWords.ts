@@ -570,8 +570,8 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
         case "full":
           return { line: "Full! Off it goes!", tone: "good" };
         case "nudge":
-          if (event.why === "bucketFull") return { line: `The bucket is full. ${lit ? arrowTo : "Drive to the truck!"}`, tone: "oops" };
-          if (event.why === "bucketEmpty") return { line: `The bucket is empty. ${lit ? arrowTo : "Fill it at the sand pile!"}`, tone: "oops" };
+          if (event.why === "bucketFull") return { line: `The bucket is full. ${lit ? "Follow the arrow!" : "Drive to the truck!"}`, tone: "oops" };
+          if (event.why === "bucketEmpty") return { line: `The bucket is empty. ${lit ? "Follow the arrow!" : "Fill it at the sand pile!"}`, tone: "oops" };
           if (lit) return { line: arrowTo, tone: "oops" };
           return { line: state.bucket === "full" ? "Drive to the truck to tip it in!" : "Drive to the sand pile to scoop!", tone: "oops" };
         // A light that the second nudge brought is told of in the nudge's own words.

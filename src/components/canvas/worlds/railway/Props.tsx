@@ -1,21 +1,12 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
-import type * as THREE from "three";
 import { BRIDGES, MAILBAGS, STEPS } from "@/game/world/railway/layout";
-import { propMaterial } from "../../lib/materials";
+import { Model } from "../../lib/Model";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { Bouncer, Step } from "../../world/Climbables";
 import { SolidBodies } from "../../world/Colliders";
 import { buildLandmarks, buildMailbags, buildTrunks, buildTunnelHill, buildViaduct } from "./landmarks";
 import { buildSolids } from "./solids";
-
-/** One model of the railway, built where it stands on the island already. What stops Milo at it is among the solids below. */
-function Model({ build }: { build: () => THREE.BufferGeometry }) {
-  const geometry = useMemo(() => build(), [build]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh geometry={geometry} material={propMaterial} castShadow receiveShadow />;
-}
 
 /**
  * Everything that stands once at Whistle Junction: the still landmarks, drawn

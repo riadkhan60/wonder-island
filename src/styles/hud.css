@@ -836,7 +836,8 @@
   .cheer {
     display: grid;
     place-items: center;
-    min-block-size: 3.4rem;
+    /* One line, beside the star of a right answer: so much the play mat keeps free. */
+    min-block-size: 3.85rem;
     margin: 0;
   }
 
@@ -888,8 +889,23 @@
 
   /* On a phone a long line is set a little smaller, so it still fits in those two lines. */
   @media (max-width: 30rem) {
-    :is(.cheer, .said) span[data-long] {
+    .said span[data-long] {
       font-size: clamp(1.05rem, 6vw - 0.15rem, 1.2rem);
+    }
+  }
+
+  /*
+   * Under the play mat it has no more than those two lines, and the star of a right answer stands beside it: so all
+   * its letters are only as big as lets its longest sentence fit there. Lower screens have the words in a corner.
+   */
+  @media (max-width: 30rem) and (min-height: 31.01rem) {
+    .cheer span {
+      padding-inline: 1rem;
+      font-size: clamp(1.1rem, 7.2vw - 0.25rem, 1.45rem);
+    }
+
+    .cheer span[data-long] {
+      font-size: clamp(0.95rem, 7.2vw - 0.5rem, 1.2rem);
     }
   }
 
@@ -2116,6 +2132,17 @@
     }
   }
 
+  /* On a small phone held sideways Digby's card, with its arrow and the longest truck, leaves his words a column hardly a word wide, which would reach down behind the brake: his face makes room for them. */
+  @media (max-width: 41.99rem) and (max-height: 31rem) and (min-aspect-ratio: 1/1) {
+    .activity[data-game="digging"] .task:has(> .task__way) {
+      padding-inline-start: 0.9rem;
+
+      .task__face {
+        display: none;
+      }
+    }
+  }
+
   /* On the smallest phones held sideways, Hazel's face makes room for her words for as long as her card has the arrow on it. */
   @media (max-width: 39.99rem) and (max-height: 31rem) and (min-aspect-ratio: 1/1) {
     .activity[data-game="bridging"] .task:has(> .task__way) {
@@ -2293,12 +2320,17 @@
         font-size: 2.5rem;
       }
 
+      .call {
+        gap: 0.25rem;
+      }
+
       .call__face {
-        inline-size: 2.5rem;
-        block-size: 2.5rem;
+        inline-size: 2.25rem;
+        block-size: 2.25rem;
       }
 
       .call__word {
+        padding-inline: 0 0.2rem;
         font-size: 1.2rem;
       }
 
@@ -2767,6 +2799,36 @@
 
     .task__sum {
       font-size: 1.75rem;
+    }
+  }
+
+  /*
+   * On a narrow phone held upright a wide drawing and a long sum may together
+   * ask for more than the whole screen: "3 big blocks", or a truck with ten
+   * boxes. There the card ends before the edges do. The words take another
+   * line first, and what is drawn has the room they leave.
+   */
+  @media (max-width: 24rem) {
+    .task {
+      max-inline-size: calc(100vw - 0.75rem);
+    }
+
+    .task__what {
+      flex: 0 1000 auto;
+      min-inline-size: min-content;
+    }
+
+    .task__picture {
+      flex: 0 1 auto;
+      min-inline-size: 0;
+    }
+
+    .task__picture > svg {
+      min-inline-size: 0;
+    }
+
+    .task__sum {
+      font-size: clamp(1.5rem, 7.8vw, 1.75rem);
     }
   }
 

@@ -1,11 +1,11 @@
 "use client";
 
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import type * as THREE from "three";
 import { BRIDGES, LIFE_RINGS, STEPS } from "@/game/world/harbour/layout";
 import { at, merge } from "../../lib/geometry";
-import { propMaterial } from "../../lib/materials";
+import { Model } from "../../lib/Model";
 import { Bouncer, Step } from "../../world/Climbables";
 import { SolidBodies } from "../../world/Colliders";
 import { buildDecks, deckBoxes } from "./decks";
@@ -13,13 +13,6 @@ import { buildCatchTable, buildTallyBoard } from "./gamePieces";
 import { buildBounceRing, buildCrateStep, buildLandmarks } from "./landmarks";
 import { TABLE_AT, TALLY_AT } from "./quayKit";
 import { buildSolids } from "./solids";
-
-/** One model of the harbour, built where it stands already. */
-function Model({ build }: { build: () => THREE.BufferGeometry }) {
-  const geometry = useMemo(() => build(), [build]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh geometry={geometry} material={propMaterial} castShadow receiveShadow />;
-}
 
 /** Flora's board and the little table beside it, in front of the market. */
 function buildTallyCorner(): THREE.BufferGeometry {

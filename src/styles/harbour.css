@@ -303,8 +303,8 @@
     }
   }
 
-  /* In a small window that is wider than it is high, her card stops short of the go pedal, which stands higher than the wheel. */
-  @media (min-aspect-ratio: 1/1) and (min-height: 31.01rem) and (max-width: 51.99rem) {
+  /* In a small window that is wider than it is high, and on a small tablet held upright, her card stops short of the go pedal, which stands higher than the wheel. */
+  @media (min-aspect-ratio: 1/1) and (min-height: 31.01rem) and (max-width: 51.99rem), (min-width: 34.01rem) and (max-width: 51.99rem) and (max-aspect-ratio: 1/1) {
     .activity[data-game="charting"][data-steering] .activity__call {
       max-inline-size: calc(100% - 0.95 * var(--steer-size));
     }
@@ -476,6 +476,18 @@
     .activity[data-game="sailing"] .activity__foot > .activity__talk .said span {
       padding: 0.3rem 0.9rem;
       border-width: 3px;
+    }
+  }
+
+  /*
+   * Held upright they are under the plate, beside his card. On a short phone a
+   * correction had four lines or five there, and the last of them, which has
+   * the direction in it, was behind Brake: it has three now.
+   */
+  @media (max-aspect-ratio: 1/1) and (max-width: 34rem) and (max-height: 35rem) {
+    .activity[data-game="sailing"] .activity__foot > .activity__talk .said span {
+      padding: 0.3rem 0.8rem;
+      font-size: 1rem;
     }
   }
 

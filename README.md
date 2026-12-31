@@ -233,7 +233,7 @@ models, textures or audio samples.
 | ![Robot Orders: Tock the little orange robot drives forward over the squares with the card for that held up over its head, the row of cards below has one more forward, a turn to the left and a last forward, and the orange mat waits between the crates](docs/screenshots/city-orders.jpg) | ![The Gear Train: a gear of 16 teeth fills the empty peg between the handle's gear and a small one, and the roundabout on top turns](docs/screenshots/city-gears.jpg) |
 | ![Bright Sparks: two clips close the gaps on the board, and a glowing spark runs from the battery along the wire to the lamp](docs/screenshots/city-wires.jpg) | ![Bounce the Beam: light from a small lantern bounces off a mirror that Milo can turn and wakes a pink flower; a yellow one is awake already, and a third is still a bud](docs/screenshots/city-beam.jpg) |
 | ![The Sorting Machine: a lilac robot with brass rings round its eyes watches a big purple cube come along the belt; big things go into the left box, and a small hat with a bow lies in the right one](docs/screenshots/city-sorting.jpg) | ![The music box of Cogwheel City plays its tune on eight colored cogs that lie in an arc on the paving](docs/screenshots/city-chimes.jpg) |
-| ![Milo rides up out of the Letter House through a glass tube in a round basket, high over the gears, the square and the roofs of the city](docs/screenshots/city-tube.jpg) | ![The title screen while Milo is in Cogwheel City, with the square, the moving pavements, the hangar and the sea behind](docs/screenshots/city-title.jpg) |
+| ![Milo rides up out of the Letter House through a glass tube in a round basket, high over the gears, the square and the roofs of the city](docs/screenshots/city-tube.jpg) | ![The title screen while Milo is in Cogwheel City, with the square, the moving sidewalks, the hangar and the sea behind](docs/screenshots/city-title.jpg) |
 
 **Storybook Castle**
 
@@ -316,7 +316,7 @@ models, textures or audio samples.
 | ![A race flag slid down to the foot of its pole by the oasis in Turbo Canyon, beside Milo, with the Raise the flag button](docs/screenshots/canyon-flag.jpg) | ![A half-built house in Builder's Town, its new door lying beside Milo waiting for paint, with the Paint the door button](docs/screenshots/town-door-1.jpg) |
 | ![A dull brass bell on its post by the tunnel at Whistle Junction, beside Milo, with the Polish the bell button](docs/screenshots/railway-bell.jpg) | ![A torn fishing net on its frame by the boatyard in Puffin Harbour, with the Mend the net button](docs/screenshots/harbour-net.jpg) |
 | ![A seedling lying on the ground in Dewdrop Garden, beside Milo, with the Prop it up button](docs/screenshots/garden-seedling.jpg) | ![Milo has opened a pair of shutters in Storybook Castle, with cup on the one and cake on the other, and the word they make, cupcake, comes up with its picture](docs/screenshots/castle-shutters.jpg) |
-| ![Milo on the back of a soft red elephant that he has just pumped up, by the lake of Lantern Fair](docs/screenshots/funfair-elephant.jpg) | ![A red clockwork robot in Cogwheel City, just wound up with the golden key in its back, stands on a copper cog and waves to Milo, with the lit board of Bright Sparks and a moving pavement behind](docs/screenshots/city-robot.jpg) |
+| ![Milo on the back of a soft red elephant that he has just pumped up, by the lake of Lantern Fair](docs/screenshots/funfair-elephant.jpg) | ![A red clockwork robot in Cogwheel City, just wound up with the golden key in its back, stands on a copper cog and waves to Milo, with the lit board of Bright Sparks and a moving sidewalk behind](docs/screenshots/city-robot.jpg) |
 | ![An orange and white pinwheel at Skylark Airfield, all grown over with ivy, with the fields behind it and the Spin the pinwheel button](docs/screenshots/airfield-pinwheel.jpg) | ![The same pinwheel once Milo has pulled the ivy off: it turns in the wind](docs/screenshots/airfield-pinwheel-done.jpg) |
 
 On a phone the same game gets a joystick and a jump button:
@@ -409,7 +409,7 @@ site of your own, and the folder when the game has to live somewhere that only t
 | Float in Esme's bubble (Storybook Castle) | `E` at one of its three hoops, and `E` again to come down early | Ride the bubble button, shown at a hoop, and Down, please on the way |
 | Hop in or out of the ball (Lantern Fair) | `E` next to the ball, and `E` again to hop out at any moment | Hop in the ball button, shown next to it, and Hop out of the ball while rolling |
 | Roll the ball (Lantern Fair) | The kart's keys: `↑` to go, `↓` to brake, then back up, `←` `→` to steer | The kart's steering buttons and pedals |
-| The helter-skelter and the carousel (Lantern Fair) | `E` next to them, and `E` again to hop off at any moment | Ride the big slide or Ride the carousel button, shown there, and Hop off while riding |
+| The big slide and the carousel (Lantern Fair) | `E` next to them, and `E` again to hop off at any moment | Ride the big slide or Ride the carousel button, shown there, and Hop off while riding |
 | Climb into or out of Buttercup, the plane (Skylark Airfield) | `E` next to her, and `E` again at any moment: on the ground Milo hops out, and up in the air he jumps and his parachute opens | Hop in the plane button, shown next to her, and Hop out of the plane or Jump out in her |
 | Drive and fly Buttercup (Skylark Airfield) | Hold `↑` to go, until she takes off, and then for up; `↓` to slow down, and in the air for down; `←` `→` to turn; `Space` to loop the loop | Steering buttons bottom left; Go and Slow bottom right, which turn into Up and Down in the air, and the round Loop button over them |
 | The Big Fan and the clouds (Skylark Airfield) | Walk into the wind of the fan, and steer from cloud to cloud with the walking keys | Joystick |
@@ -464,10 +464,13 @@ In every world:
   his own. He says hello as the game begins, helps with his own paws, hops for joy over what he
   finds, and sits down and yawns when he is left alone for a while.
 - **Everybody answers.** Touch Milo, a friend, a star, a little one or the balloon in the picture
-  and they answer, and Milo walks over by himself. Where a star hangs too high for him, the game
-  says how to get it: "Hop up the steps!" A friend who still wants something waves and calls when he
-  comes near, after a star golden sparkles run on towards the next one, and the balloon says when it
-  can fly somewhere new.
+  and they answer, and Milo walks over by himself. A friend then begins to talk, and the balloon
+  opens its card; a reward card on the way only holds him up. Where a star hangs too high for him,
+  the game says how to get it: "Hop up the steps!" A friend who still wants something waves and
+  calls when he comes near, after a star golden sparkles run on towards the next one, and the
+  balloon says when it can fly somewhere new.
+- **The first star straight ahead.** On every island it hangs where Milo looks as he lands: a child
+  who only pushes forwards catches it.
 - **Things answer too.** Houses, stones, crystals, pumpkins, trees and nearly everything else that
   looks like a toy swell a little when Milo bumps into them, let a few sparkles go, or a few leaves
   that flutter down, and make one soft sound. Bushes and tall grass rustle and lean aside as he runs
@@ -1179,7 +1182,7 @@ In every world:
 - **An inventors' city where everything is worked by something else**, with cream walls, copper
   roofs, teal glass and bright enamel under a clear morning sky. One story can be followed with a
   finger from end to end: the canal turns the water wheel at the Gear Works, the wheel turns a train
-  of gears as tall as houses over the rooftops, and the last of them turns the moving pavement up
+  of gears as tall as houses over the rooftops, and the last of them turns the moving sidewalk up
   the avenue from Milo's Copper Pot to Switch Square and the Tower of Mirrors. Nothing in the city
   turns by itself. There are reels of wire to hop up to the roofs, a big copper spring to bounce on
   and a big flat gear in the park that turns slowly with whoever stands on it.
@@ -1291,7 +1294,7 @@ In every world:
 - **Milo's ball**, big and clear, with Milo running along inside it. It is quicker down a slope and
   slower up one, and it is free to roll anywhere on the grass and round the marble run, a smooth
   lilac channel 431 meters round that dips and climbs over the hills. He can hop out at any moment.
-- **Two rides**: the helter-skelter, up inside in a basket and down the slide on a mat, and the
+- **Two rides**: the big slide, up inside in a basket and down the slide on a mat, and the
   carousel, about twice round. One button gets him off again at any moment.
 - **Twenty stars**, among them one high above the jumping cloth, one on top of three show drums, one
   at the end of the jetty, one high up the side of the marble run and one behind the painted wagons.
@@ -1323,7 +1326,7 @@ In every world:
   - **Tile the Stage**, with Nina the nightingale. The child turns tiles and lays them with no gap
     and nothing over the edge, and counts the squares they cover. In the third round the very same
     tiles cover two floors that look quite different, and take just as many squares.
-- **Eight hidden gems**, behind Milo's tent, the Hanging House, the helter-skelter and the cocoa
+- **Eight hidden gems**, behind Milo's tent, the Hanging House, the big slide and the cocoa
   stall, beside the coaster, up the bank behind the golf green, by the grassy dish and far in the
   north.
 - **Eight singing lanterns** in a ring, with the music box beside them.
@@ -1746,9 +1749,10 @@ needed to finish them.
   again as soon as another has written it, and when somebody turns back to it, so an old one never
   wipes out the stars of a newer one.
 - In the middle of the game the browser's Back, which two busy thumbs at the edge of a phone touch
-  all the time, pauses the game instead of leaving it. From the pause card or the title screen it
-  leaves, as anywhere else. Where the game stands inside another page, Back belongs to that page,
-  and the keyboard stays where it is until something in the game is pressed.
+  all the time, pauses the game instead of leaving it. A book or another page that is open is closed
+  by it first, wherever it was opened. From the pause card or the title screen it leaves, as
+  anywhere else. Where the game stands inside another page, Back belongs to that page, and the
+  keyboard stays where it is until something in the game is pressed.
 - If the game cannot start, the child sees a calm card, "The island is still asleep", with a Try
   again button, instead of a blank page. It asks a grown-up to look at the internet where the
   game's code did not arrive, after it has been asked for four times within ten seconds, and at the
@@ -1845,7 +1849,7 @@ src/
                           moat, the maze, Domino and the friends' ponies, the soap bubble, and the
                           stones, banners, pictures and books of its games)
       worlds/funfair/     (the fair's: the marble run and its lanterns, the big wheel, the
-                          coaster, the golf green, the tent of pegs, the stage, the helter-skelter
+                          coaster, the golf green, the tent of pegs, the stage, the big slide
                           and the carousel, the balls, the bats' rail and the soft elephants)
       worlds/airfield/    (the airfield's: its runway and lawns, the hangars, the tower and the
                           terminal, the World Garden and its hedge animals, the Big Fan and its
@@ -2256,9 +2260,11 @@ The target is a mid-range Android phone.
   behind either: between flights to the wide sea and to the party, thirty-four in all, the airfield
   held 129 to 140 models each time and always the same nine textures.
 - Real shadows are drawn only in a square about 76 m wide that moves with Milo, a little ahead of
-  where the camera looks. Dino Valley has more than twice the ground of the first four worlds, Sunny
-  Savanna nearly three times, all the later worlds four to five and a half times and Turbo Canyon
-  more than six times, but their shadows cost the same.
+  where the camera looks. Only what stands near that square is drawn for them: of a wood its nearest
+  trees, of the harbor's wharves the nearest stretch (`lib/nearShade.ts`). Dino Valley has more than
+  twice the ground of the first four worlds, Sunny Savanna nearly three times, all the later worlds
+  four to five and a half times and Turbo Canyon more than six times, but their shadows cost no more
+  than those of the first four.
 - Almost everything is colored through vertex colors on a few shared, cheap (Lambert) materials,
   so the game uses only a handful of tiny generated textures.
 - The ground of every island is one mesh, and its footpaths, yards and beaches have crisp, slightly

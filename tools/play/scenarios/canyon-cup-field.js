@@ -60,8 +60,11 @@ module.exports = async (page, h) => {
     if (!(await startCup())) { h.log('the Cup DID NOT START'); return; }
     const begun = Date.now();
     const seen = [];
+    const most = { drawCalls: 0, triangles: 0 };
     for (let i = 0; i < 400; i++) {
       const c = await cup();
+      const now = await stats();
+      for (const what of Object.keys(most)) most[what] = Math.max(most[what], now[what]);
       const key = c ? `${c.phase}/${c.said}` : 'none';
       if (!seen.length || seen[seen.length - 1].key !== key) seen.push({ key, at: (Date.now() - begun) / 1000, waited: c?.waited, field: await fieldIn() });
       if (c?.phase === 'race') break;
@@ -69,6 +72,7 @@ module.exports = async (page, h) => {
       await h.wait(150);
     }
     h.log('start, as it went:', JSON.stringify(seen));
+    h.log('most drawn meanwhile:', JSON.stringify(most));
     h.log('frames while waiting:', JSON.stringify(await frames()));
     await h.wait(1500);
     if (process.env.SHOTS === '1') await h.shot('cup-early-off');

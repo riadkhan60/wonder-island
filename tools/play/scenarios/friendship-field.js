@@ -321,6 +321,8 @@ module.exports = async (page, h) => {
 
   if (parts.includes('nap')) {
     await cards();
+    // From the middle: the runs before may have ended out in the sea, where nobody asleep is in the picture.
+    await walk(8, 8, 3, 90);
     const dozed = await until(() => window.__WONDER__.game.getState().chapter.field.dozes !== null, null, 180000);
     await plays(6);
     const { asleep, said } = await field();

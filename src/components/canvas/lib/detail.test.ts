@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { QUALITY_PRESETS } from "@/game/config/quality";
-import { CROWD_TOLERANCE, DETAIL_TOLERANCE, detailFor, sightScale } from "./detail";
+import { CROWD_TOLERANCE, DETAIL_TOLERANCE, detailFor, sightOfCrowd, sightScale } from "./detail";
 
 /** A model as made and two simpler shapes of it, moving up to a centimetre and three centimetres from it on the whole. */
 const ERRORS = [0, 0.01, 0.03] as const;
@@ -67,5 +67,10 @@ describe("which shape to draw a model with, by how far off it is", () => {
     expect(CROWD_TOLERANCE).toBeLessThanOrEqual(2.5);
     // And so a sharper screen gives a crowd no more to draw.
     for (const { tier, maxDpr } of Object.values(QUALITY_PRESETS)) expect(CROWD_TOLERANCE * maxDpr, tier).toBeGreaterThan(DETAIL_TOLERANCE[tier]);
+  });
+
+  it("shows a crowd no finer in a big window than in one 540 pixels high, and just as finely for its size in a smaller one", () => {
+    for (const high of [320, 390, 540]) expect(sightOfCrowd(high, 50), `${high} high`).toEqual({ scale: sightScale(high, 50), tolerance: CROWD_TOLERANCE });
+    for (const high of [541, 720, 1080, 2160]) expect(sightOfCrowd(high, 50), `${high} high`).toEqual({ scale: sightScale(540, 50), tolerance: CROWD_TOLERANCE });
   });
 });

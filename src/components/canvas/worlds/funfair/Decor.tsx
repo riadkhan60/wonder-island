@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo } from "react";
 import { getScenery, TREE_KINDS } from "@/game/world/funfair/scenery";
-import { Crowd } from "../../lib/Crowd";
 import { Instanced } from "../../lib/Instanced";
 import { sceneryMaterial } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
@@ -46,11 +45,11 @@ export function Decor() {
   return (
     <>
       {TREE_KINDS.map((kind) => (
-        <Crowd key={kind} geometry={geometries[kind]} items={groups.trees[kind]} place={placeTree} receiveShadow />
+        <Instanced key={kind} geometry={geometries[kind]} material={sceneryMaterial} items={groups.trees[kind]} place={placeTree} castShadow receiveShadow />
       ))}
       <Instanced geometry={lights} material={glowMaterial} items={groups.trees.blossom} place={placeLights} />
-      <Crowd geometry={geometries.bush} items={bushes} place={placeBush} receiveShadow />
-      <Crowd geometry={geometries.rock} items={groups.boulders} place={placeRock} receiveShadow />
+      <Instanced geometry={geometries.bush} material={sceneryMaterial} items={bushes} place={placeBush} castShadow receiveShadow />
+      <Instanced geometry={geometries.rock} material={sceneryMaterial} items={groups.boulders} place={placeRock} castShadow receiveShadow />
       <Instanced geometry={geometries.pebble} material={sceneryMaterial} items={groups.pebbles} place={placeRock} density={decorDensity} />
       <Instanced geometry={geometries.tuft} material={sceneryMaterial} items={tufts} place={placeTuft} density={decorDensity} />
       <Instanced geometry={geometries.flower} material={sceneryMaterial} items={flowers} place={placeFlower} density={decorDensity} />

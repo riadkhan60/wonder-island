@@ -20,9 +20,9 @@ import { BlobShadow } from "../effects/BlobShadow";
 import { Particles } from "../effects/Particles";
 import { spawnBurst } from "../effects/particleBus";
 import { hazeOf } from "../lib/haze";
-import { Crowd as Many } from "../lib/Crowd";
+import { Instanced } from "../lib/Instanced";
 import { FRAME } from "../lib/frameOrder";
-import { getBlobShadowMaterial } from "../lib/materials";
+import { getBlobShadowMaterial, sceneryMaterial } from "../lib/materials";
 import { SceneWorldProvider } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
 import { Balloon } from "../world/Balloon";
@@ -138,7 +138,7 @@ function Flowers() {
 function Trees() {
   const shapes = useMemo(() => ({ pine: buildTree("pine"), oak: buildTree("oak"), birch: buildTree("birch") }), []);
   useEffect(() => () => Object.values(shapes).forEach((geometry) => geometry.dispose()), [shapes]);
-  return TREE_KINDS.map((kind) => <Many key={kind} geometry={shapes[kind]} items={fieldTrees[kind]} place={placeFieldTree} receiveShadow />);
+  return TREE_KINDS.map((kind) => <Instanced key={kind} geometry={shapes[kind]} material={sceneryMaterial} items={fieldTrees[kind]} place={placeFieldTree} castShadow receiveShadow />);
 }
 
 /**

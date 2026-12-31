@@ -13,7 +13,7 @@ import { useTouchMode } from "../hooks/useTouchMode";
 import { KeyCard } from "../kit/Bits";
 import { Button } from "../kit/Button";
 import { Icon } from "../kit/Icon";
-import { Sentences } from "../kit/Sentences";
+import { fitInTwo, Sentences, sentencesOf } from "../kit/Sentences";
 
 /** On the button that ends a game: back to where the play mat lies. */
 const WAY_BACK: Record<WorldId, string> = {
@@ -38,13 +38,19 @@ const WAY_BACK: Record<WorldId, string> = {
   airfield: "Back to the airfield",
 };
 
-/** Lines longer than this are set a little smaller on a phone, so they still fit in two lines (see hud.css). */
+/** The most letters of a line, and of a row of its sentences, in big letters: a longer one is set a little smaller on a phone, so that it still fits in two lines (see hud.css). */
 const LONG_LINE = 40;
+const LONG_ROW = 24;
+
+function isLong(line: string): boolean {
+  const sentences = sentencesOf(line);
+  return line.length > LONG_LINE || (sentences.length > 1 && !fitInTwo(sentences, LONG_ROW));
+}
 
 /** What is said about a try, or the name of a piece: in one piece, so that it stands beside the star of a right answer however many lines it takes. */
 export function Said({ tone, line }: Pick<MinigameWords, "tone" | "line">) {
   return (
-    <span data-result={tone} data-long={line.length > LONG_LINE ? "" : undefined}>
+    <span data-result={tone} data-long={isLong(line) ? "" : undefined}>
       {tone === "correct" && <StarSticker className="cheer__star" />}
       <bdi className="cheer__words">
         <Sentences line={line} />
