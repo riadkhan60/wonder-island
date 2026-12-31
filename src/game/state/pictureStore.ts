@@ -7,12 +7,13 @@
  * more of them if that has turned out to be too much before.
  */
 import { create } from "zustand";
+import { ladder, type GraphicsSetting } from "@/game/config/graphics";
 import { deviceStorage } from "./deviceStorage";
 import { PICTURE_STORAGE_KEY } from "./save";
 import { useSettingsStore } from "./settingsStore";
 
-/** High, medium, low: it can only go down twice. */
-const MOST = 2;
+/** So many steps down there are at the most: see `ladder` in the graphics settings. */
+const MOST = ladder("high", true).length - 1;
 
 /** So many visits go by before the picture is tried one step higher: the first time, and every time after that. */
 const WAITS = [3, 10] as const;
@@ -49,8 +50,8 @@ function oneMoreVisit({ drop, visits, tries }: Kept): Kept {
 }
 
 interface PictureState extends Kept {
-  /** The device cannot keep up: one step lower from now on. */
-  stepDown: () => void;
+  /** The device cannot keep up: one step lower from now on, or more of them at once. */
+  stepDown: (by?: number) => void;
 }
 
 export const usePictureStore = create<PictureState>()((set, get) => {
@@ -59,16 +60,17 @@ export const usePictureStore = create<PictureState>()((set, get) => {
   if (before) keep(now);
   return {
     ...now,
-    stepDown: () => {
-      set(({ drop }) => ({ drop: Math.min(MOST, drop + 1), visits: 0 }));
+    stepDown: (by = 1) => {
+      set(({ drop }) => ({ drop: Math.min(MOST, drop + by), visits: 0 }));
       keep(get());
     },
   };
 });
 
-// Somebody has chosen a quality, or has asked the game to choose anew: what it had found out before counts no more.
+// Somebody has chosen a quality or another look, or has asked the game to choose anew: what it had found out before counts no more.
+const choice = ({ quality, graphics }: { quality: string; graphics: GraphicsSetting }) => [quality, graphics.newLook, ...graphics.off].join();
 useSettingsStore.subscribe((now, before) => {
-  if (now.quality === before.quality || usePictureStore.getState().drop === 0) return;
+  if (choice(now) === choice(before) || usePictureStore.getState().drop === 0) return;
   usePictureStore.setState(FRESH);
   deviceStorage.removeItem(PICTURE_STORAGE_KEY);
 });

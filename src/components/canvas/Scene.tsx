@@ -34,7 +34,7 @@ import { FRAME } from "./lib/frameOrder";
 import { hazeOf } from "./lib/haze";
 import { sharedUniforms } from "./lib/materials";
 import { SceneWorldProvider } from "./lib/sceneWorld";
-import { isWatched, slowFramesCount, tooFewFrames, useQuality } from "./lib/useQuality";
+import { isWatched, rungsDown, slowFramesCount, tooFewFrames, useQuality, useRung } from "./lib/useQuality";
 import { MinigameStage } from "./minigames/MinigameStage";
 import { Picture } from "./upgrades/Picture";
 import { Balloon } from "./world/Balloon";
@@ -83,14 +83,15 @@ const WATCHED_MS = 3500;
  */
 function AutoQuality() {
   const setting = useSettingsStore((state) => state.quality);
-  const drop = usePictureStore((state) => state.drop);
+  const { canGoDown } = useRung();
   const flight = useGameStore((state) => state.flight);
-  if (!isWatched(setting, drop, flight)) return null;
+  if (!isWatched(setting, canGoDown, flight)) return null;
   return (
     <PerformanceMonitor
       bounds={() => [tooFewFrames(hasWorked(WATCHED_MS)), 60]}
-      onDecline={() => {
-        if (slowFramesCount(runtime.time, useGameStore.getState().activity?.game ?? null)) usePictureStore.getState().stepDown();
+      onDecline={({ averages }) => {
+        const frames = averages.reduce((sum, each) => sum + each, 0) / averages.length;
+        if (slowFramesCount(runtime.time, useGameStore.getState().activity?.game ?? null)) usePictureStore.getState().stepDown(rungsDown(frames, tooFewFrames(hasWorked(WATCHED_MS))));
       }}
     />
   );

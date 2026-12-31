@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { graphicsHint, switched, UPGRADES, UPGRADE_WORDS } from "@/game/config/graphics";
 import { useSettingsStore } from "@/game/state/settingsStore";
-import { useQuality } from "../../canvas/lib/useQuality";
+import { useRung } from "../../canvas/lib/useQuality";
 import { Switch } from "../kit/Fields";
 import { Icon } from "../kit/Icon";
 
@@ -11,7 +11,7 @@ import { Icon } from "../kit/Icon";
 export function NewLook() {
   const graphics = useSettingsStore((state) => state.graphics);
   const update = useSettingsStore((state) => state.update);
-  const { tier } = useQuality();
+  const { tier, most } = useRung();
   const id = useId();
 
   return (
@@ -29,7 +29,7 @@ export function NewLook() {
         onChange={(newLook) => update({ graphics: { ...graphics, newLook } })}
       />
       <p id={`${id}-look-hint`} className="setting__hint">
-        {graphicsHint(tier, graphics)}
+        {graphicsHint(tier, graphics, most)}
       </p>
       {graphics.newLook && tier !== "low" && (
         <details className="fold setting__wide">

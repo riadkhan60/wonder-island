@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { graphicsHint, NEW_LOOK, NO_UPGRADES, OLD_LOOK, sanitizeGraphics, STRENGTHS, strengthsOf, switched, UPGRADES, UPGRADE_WORDS, type GraphicsSetting } from "./graphics";
+import { graphicsHint, ladder, NEW_LOOK, NO_UPGRADES, OLD_LOOK, sanitizeGraphics, STRENGTHS, strengthsOf, switched, UPGRADES, UPGRADE_WORDS, type GraphicsSetting } from "./graphics";
 import type { QualityTier } from "./quality";
 
 const TIERS: readonly QualityTier[] = ["low", "medium", "high"];
@@ -65,6 +65,42 @@ describe("how strong each upgrade is", () => {
     expect(strengthsOf("low", NEW_LOOK)).toBe(NO_UPGRADES);
     expect(strengthsOf("high", OLD_LOOK)).toBe(NO_UPGRADES);
   });
+
+  it("is no more than what a device that could not keep up has left of it", () => {
+    expect(strengthsOf("high", NEW_LOOK, 1)).toEqual(STRENGTHS.medium);
+    expect(strengthsOf("high", switched(NEW_LOOK, "instancing", false), 1)).toEqual({ ...STRENGTHS.medium, instancing: 0 });
+    for (const tier of TIERS) expect(strengthsOf(tier, NEW_LOOK, 0), tier).toBe(NO_UPGRADES);
+    expect(strengthsOf("high", NEW_LOOK, 1)).toBe(strengthsOf("high", NEW_LOOK, 1));
+    expect(strengthsOf("high", NEW_LOOK)).toEqual(STRENGTHS.high);
+  });
+});
+
+describe("what is given up, one after the other, on a device that cannot keep up", () => {
+  it("is the new look first, and only then what the game had before", () => {
+    expect(ladder("high", true)).toEqual([
+      { tier: "high", most: 2 },
+      { tier: "high", most: 1 },
+      { tier: "medium", most: 1 },
+      { tier: "medium", most: 0 },
+      { tier: "low", most: 0 },
+    ]);
+    expect(ladder("medium", true)).toEqual([
+      { tier: "medium", most: 1 },
+      { tier: "medium", most: 0 },
+      { tier: "low", most: 0 },
+    ]);
+    expect(ladder("low", true)).toEqual([{ tier: "low", most: 0 }]);
+  });
+
+  it("is the level of pictures alone where the new look is off, as it always was", () => {
+    for (const [n, tier] of TIERS.entries()) {
+      expect(ladder(tier, false), tier).toEqual([...TIERS.slice(0, n + 1)].reverse().map((one) => ({ tier: one, most: 0 })));
+    }
+  });
+
+  it("never takes a phone past the picture it had before there was a new look", () => {
+    for (const newLook of [true, false]) expect(ladder("medium", newLook)).toContainEqual({ tier: "medium", most: 0 });
+  });
 });
 
 describe("switching one of them", () => {
@@ -102,5 +138,14 @@ describe("what the settings say under the switch", () => {
       expect(graphicsHint(tier, NEW_LOOK)).not.toMatch(/Medium/);
       expect(graphicsHint(tier, NEW_LOOK)).not.toBe(graphicsHint(tier, OLD_LOOK));
     }
+  });
+
+  it("says so where the device could not keep up and the game has taken the new look back, and how to have it all the same", () => {
+    expect(graphicsHint("medium", NEW_LOOK, 0)).toMatch(/too much for this device/);
+    expect(graphicsHint("medium", NEW_LOOK, 0)).toMatch(/Choose Medium/);
+    expect(graphicsHint("high", NEW_LOOK, 1)).toMatch(/light version/);
+    // The light version is all there is on Medium, and nobody misses a look they have switched off.
+    expect(graphicsHint("medium", NEW_LOOK, 1)).toBe(graphicsHint("medium", NEW_LOOK));
+    for (const most of [0, 1, 2] as const) expect(graphicsHint("medium", OLD_LOOK, most)).toBe(graphicsHint("medium", OLD_LOOK));
   });
 });

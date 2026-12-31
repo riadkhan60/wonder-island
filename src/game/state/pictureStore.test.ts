@@ -24,12 +24,22 @@ describe("how far a device that could not keep up has stepped the picture down",
     expect(deviceStorage.getItem(PICTURE_STORAGE_KEY)).toBeNull();
   });
 
-  it("is two steps at most", async () => {
+  it("is as many steps at most as there are, the new look and then the levels of pictures", async () => {
     const store = await visit();
-    for (const drop of [1, 2, 2]) {
+    for (const drop of [1, 2, 3, 4, 4]) {
       store.getState().stepDown();
       expect(store.getState().drop).toBe(drop);
     }
+  });
+
+  it("is two steps at once where one would never do", async () => {
+    const store = await visit();
+    store.getState().stepDown(2);
+    expect(store.getState().drop).toBe(2);
+    store.getState().stepDown(2);
+    store.getState().stepDown(2);
+    expect(store.getState().drop).toBe(4);
+    expect((await visit()).getState().drop).toBe(4);
   });
 
   it("is remembered on the next visit, so that the picture does not jerk and then change before the child's eyes every time", async () => {
@@ -70,10 +80,26 @@ describe("how far a device that could not keep up has stepped the picture down",
     (await import("./settingsStore")).useSettingsStore.getState().update({ quality: "auto" });
   });
 
+  it("is forgotten when the new look is switched on or off, or a part of it: the device has something else to carry then", async () => {
+    const store = await visit();
+    const { useSettingsStore } = await import("./settingsStore");
+    for (const graphics of [{ newLook: false, off: [] }, { newLook: true, off: [] }, { newLook: true, off: ["volumetricFog" as const] }]) {
+      store.getState().stepDown();
+      useSettingsStore.getState().update({ sound: 0.4 });
+      expect(store.getState().drop).toBe(1);
+      useSettingsStore.getState().update({ graphics });
+      expect(store.getState().drop, JSON.stringify(graphics)).toBe(0);
+    }
+    // The same setting once more is no new choice.
+    store.getState().stepDown();
+    useSettingsStore.getState().update({ graphics: { newLook: true, off: ["volumetricFog"] } });
+    expect(store.getState().drop).toBe(1);
+  });
+
   it("is nothing where what was kept makes no sense", async () => {
     for (const nonsense of ["", "null", "[]", "{", '{"drop":"two"}', '{"drop":-1,"visits":0,"tries":0}', '{"drop":7,"visits":1e9,"tries":-4}', '{"drop":1.5}']) {
       deviceStorage.setItem(PICTURE_STORAGE_KEY, nonsense);
-      expect([0, 1, 2], nonsense).toContain((await visit()).getState().drop);
+      expect([0, 1, 2, 3, 4], nonsense).toContain((await visit()).getState().drop);
     }
     for (const nonsense of ["{", "[]", '{"drop":"two"}', '{"drop":1.5}']) {
       deviceStorage.setItem(PICTURE_STORAGE_KEY, nonsense);

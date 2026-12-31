@@ -2,20 +2,20 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { graphicsHint, NEW_LOOK, OLD_LOOK, switched, UPGRADES, UPGRADE_WORDS, type GraphicsSetting } from "@/game/config/graphics";
+import { graphicsHint, NEW_LOOK, OLD_LOOK, switched, UPGRADES, UPGRADE_WORDS, type GraphicsSetting, type Strength } from "@/game/config/graphics";
 import { QUALITY_PRESETS, type QualityTier } from "@/game/config/quality";
 import { DEFAULT_SETTINGS } from "@/game/state/save";
 import { NewLook } from "./NewLook";
 import { SettingsPanel } from "./SettingsPanel";
 
 /** Rendered to text, the stores answer with the state they started with, so what is set is handed over here instead. */
-const set = vi.hoisted(() => ({ graphics: null as unknown as GraphicsSetting, tier: "medium" as QualityTier, told: [] as unknown[] }));
+const set = vi.hoisted(() => ({ graphics: null as unknown as GraphicsSetting, tier: "medium" as QualityTier, most: 2 as Strength, told: [] as unknown[] }));
 vi.mock("@/game/state/settingsStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/settingsStore")>();
   const state = () => ({ ...DEFAULT_SETTINGS, graphics: set.graphics, update: (changes: unknown) => set.told.push(changes) });
   return { ...real, useSettingsStore: Object.assign((pick: (state: unknown) => unknown = (all) => all) => pick(state()), real.useSettingsStore) };
 });
-vi.mock("../../canvas/lib/useQuality", () => ({ useQuality: () => QUALITY_PRESETS[set.tier] }));
+vi.mock("../../canvas/lib/useQuality", () => ({ useQuality: () => QUALITY_PRESETS[set.tier], useRung: () => ({ tier: set.tier, most: set.most, canGoDown: false }) }));
 
 /** What each switch does when it is flipped, by its id. */
 const flips = vi.hoisted(() => new Map<string, (on: boolean) => void>());
@@ -25,7 +25,7 @@ vi.mock("../kit/Fields", async (importOriginal) => {
 });
 
 beforeEach(() => {
-  Object.assign(set, { graphics: NEW_LOOK, tier: "medium", told: [] });
+  Object.assign(set, { graphics: NEW_LOOK, tier: "medium", most: 2, told: [] });
   flips.clear();
 });
 
@@ -48,6 +48,12 @@ describe("the switch for the new look", () => {
         expect(switches()[0], tier).toMatchObject({ name: "New look", on: graphics.newLook, tells: graphicsHint(tier, graphics) });
       }
     }
+  });
+
+  it("stays on where the game has taken the new look back by itself, says so, and keeps the switches of its parts", () => {
+    set.most = 0;
+    expect(switches()[0]).toMatchObject({ on: true, tells: graphicsHint("medium", NEW_LOOK, 0) });
+    expect(switches().length).toBe(11);
   });
 
   it("turns all of it off and on again, and leaves what was chosen of its parts for the next time", () => {
