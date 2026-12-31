@@ -91,6 +91,29 @@ describe("what moves", () => {
     }
   });
 
+  it("keeps a thin cap of snow as far over the rock as it lay, wherever that goes and however it is cut", () => {
+    const over = 1.035;
+    // The upper faces of a rock once more, a finger's width over it.
+    const top = new THREE.BufferGeometry();
+    const all = spots(loose()).map((p) => p.multiplyScalar(over));
+    const faces = all.flatMap((_, i) => (i % 3 === 0 && all[i].y + all[i + 1].y + all[i + 2].y > 1.2 ? all.slice(i, i + 3) : []));
+    top.setAttribute("position", new THREE.Float32BufferAttribute(faces.flatMap((p) => p.toArray()), 3));
+    const model = merge([loose(), madeOf(paint(faceted(top), "#ffffff"), "snow")]);
+    // A rock of this size has edges on both sides of these limits, and the cap has others there than the rock.
+    for (const finest of [Infinity, 0.64, 0.6, 0.57, 0.3]) {
+      const after = make(model, { finest, rounds: 3 });
+      const where = spots(after);
+      const rock = where.filter((_, i) => madeAt(after, i) === SURFACES.indexOf("rock"));
+      const snow = where.filter((_, i) => madeAt(after, i) === SURFACES.indexOf("snow"));
+      expect(snow.length, `cut to ${finest}`).toBeGreaterThanOrEqual(faces.length);
+      for (const p of snow) {
+        const gaps = rock.map((q) => q.distanceTo(p));
+        expect(Math.min(...gaps), `cut to ${finest}`).toBeLessThan(0.04);
+        expect(Math.min(...gaps), `cut to ${finest}`).toBeGreaterThan(0.025);
+      }
+    }
+  });
+
   it("holds every place that rock shares with something else, so that no gap opens", () => {
     // A wooden cube on a stone one: they share the four corners where they touch.
     const model = merge([rocky(faceted(box(2, 2, 2))), wooden(faceted(box(2, 2, 2).translate(0, 2, 0)))]);

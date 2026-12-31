@@ -11,10 +11,11 @@ import { HOLE_STONES, SOUTH_ROCKS } from "@/game/world/savanna/layout";
 import type { StepSpec } from "@/game/world/types";
 import { LAKE_STONES, WEST_PILLARS } from "@/game/world/valley/layout";
 import { finish } from "../lib/background";
-import type { Vec3 } from "../lib/geometry";
+import { madeAt, type Vec3 } from "../lib/geometry";
+import { SURFACES } from "../lib/surfaces";
 import { buildFallsRock, buildFallsSheet, buildPoolStone } from "../worlds/jungle/models";
 import { buildTower } from "../worlds/moon/models";
-import { buildClimbingRock, buildLookoutStone } from "../worlds/peaks/models";
+import { buildClimbingRock, buildLookoutStone, buildRock as buildPeakRock } from "../worlds/peaks/models";
 import { CLIMBED_FACE, CLING, holdMiddle } from "../worlds/peaks/rides";
 import { buildHoleStone, buildRockPile } from "../worlds/savanna/models";
 import { buildLakeStone, buildPillar } from "../worlds/valley/models";
@@ -80,6 +81,41 @@ describe("the Falls", () => {
     expect(after).toBeGreaterThan(before - 0.05);
     // And beside them it has more corners than it had.
     expect(rugged.attributes.position.count).toBeGreaterThan(cliff.attributes.position.count);
+  });
+});
+
+/** How much of what lies on a rock, in square metres, is under the rock when one looks straight at it, and how much there is of it. */
+function covered(shape: THREE.BufferGeometry): { under: number; all: number } {
+  const { position } = shape.attributes;
+  const mesh = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const isRock = (corner: number) => madeAt(shape, corner) === SURFACES.indexOf("rock");
+  let [under, all] = [0, 0];
+  for (let i = 0; i < position.count; i += 3) {
+    if (isRock(i)) continue;
+    const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(position, i + k));
+    const out = b.clone().sub(a).cross(c.clone().sub(a));
+    const size = out.length() / 2;
+    out.normalize();
+    const middle = a.clone().add(b).add(c).divideScalar(3);
+    const hits = new THREE.Raycaster(middle.addScaledVector(out, 0.5), out.clone().negate()).intersectObject(mesh);
+    all += size;
+    if (hits.some(({ distance, face }) => distance < 0.499 && isRock(face!.a))) under += size;
+  }
+  return { under, all };
+}
+
+describe("the rocks of the mountain", () => {
+  it("keep their caps of snow and their moss on top, at every size and however they are cut", () => {
+    for (const snowy of [true, false]) {
+      for (const scale of [[1.3, 0.9, 1.3], [0.8, 0.6, 0.8]] as Vec3[]) {
+        for (const finest of [1.2, 0.7, 0.5]) {
+          const rock = make(buildPeakRock(snowy), { scale, finest });
+          const { under, all } = covered(rock.scale(...scale));
+          expect(all).toBeGreaterThan(0.2);
+          expect(under / all, `${snowy ? "snow" : "moss"} cut to ${finest}, ${scale[0]} wide`).toBeLessThan(0.01);
+        }
+      }
+    }
   });
 });
 

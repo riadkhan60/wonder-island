@@ -12,7 +12,7 @@ import type { Vec3 } from "../lib/geometry";
 import { split, takenApart, type Apart } from "./apart";
 import type { Standing } from "./dents";
 import { roomFor } from "./room";
-import { roughened, staysOf } from "./rugged";
+import { goesOf, roughened } from "./rugged";
 
 export interface Wish extends Standing {
   geometry: THREE.BufferGeometry;
@@ -81,7 +81,7 @@ function* shared(asked: readonly Asked[]): Generator<void, number[]> {
   const { share, rounds } = CUTS[strength];
   const left = share * roomFor(world, "rocks") - added;
   const models: Apart[] = [];
-  for (const one of asked) models.push(yield* takenApart(one.geometry, one.scale ?? BUILT, staysOf(one.geometry)));
+  for (const one of asked) models.push(yield* takenApart(one.geometry, one.scale ?? BUILT, goesOf(one.geometry)));
   const thick = models.map(thickness);
   // The finer, the more of them: halfway between what is too much and what is not, until these are next to each other.
   let [enough, tooFine] = [FINEST.length, -1];

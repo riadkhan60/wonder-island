@@ -13,6 +13,8 @@ export interface Apart {
   held: boolean[];
   /** For each place, another of the same piece of the model, or itself: all of a piece lead to the same one (see `pieceOf`). */
   piece: number[];
+  /** For each place of a thin cover, such as a cap of snow, the place it lies over and moves with; for any other, itself. */
+  under: number[];
   /** The place of each corner, three for a triangle. */
   places: number[];
   /** What each corner carries besides, `wide` numbers each: how it is lit, its colour and so on. */
@@ -21,6 +23,9 @@ export interface Apart {
   /** For each triangle, the one of the model it is cut from. */
   whole: number[];
 }
+
+/** What becomes of a corner: it stays where it is, or it is moved; or it is part of something that lies on what is moved. */
+export type Goes = "stays" | "moves" | "lies";
 
 /** One thing every corner carries besides its place, and where among the rest it is written down. */
 export interface Carried {
@@ -54,26 +59,59 @@ const SHIFT = 0.2347;
 /** A bit of work: so many corners or triangles, after which the rest may wait for another turn. */
 const BIT = 300;
 
+/** So far over a rock, in metres, does a thin cover lie at most: a cap of snow, or a patch of moss, made of the very faces under it. */
+const THIN = 0.08;
+
+/** Finds the covers of a model, whose every corner lies close over another corner, and ties them to what is under them. */
+function* tied({ spots, piece, under }: Apart, lies: readonly boolean[]): Generator<void, void> {
+  const pieces = new Map<number, number[]>();
+  for (let place = 0; place < lies.length; place++) {
+    const one = pieceOf(piece, place);
+    const others = pieces.get(one);
+    if (others) others.push(place);
+    else pieces.set(one, [place]);
+  }
+  for (const cover of pieces.values()) {
+    if (!cover.every((place) => lies[place])) continue;
+    const over = new Set<number>();
+    for (const place of cover) {
+      let [nearest, near] = [-1, THIN * THIN];
+      for (let other = 0; other < lies.length; other++) {
+        if (lies[other]) continue;
+        const far = (spots[place * 3] - spots[other * 3]) ** 2 + (spots[place * 3 + 1] - spots[other * 3 + 1]) ** 2 + (spots[place * 3 + 2] - spots[other * 3 + 2]) ** 2;
+        if (far < near) [nearest, near] = [other, far];
+      }
+      if (nearest < 0) break;
+      over.add(nearest);
+    }
+    yield;
+    const found = [...over];
+    if (found.length === cover.length) cover.forEach((place, i) => (under[place] = found[i]));
+  }
+}
+
 /** The stretch of a model's corners that is seen; there may be more, which only throw its shadow. */
 const seenOf = (geometry: THREE.BufferGeometry, total: number): { start: number; count: number } =>
   (geometry.userData.shadow as { seen: { start: number; count: number } } | undefined)?.seen ?? { start: 0, count: total };
 
 /**
- * Takes a model apart. A place is held where `stays` says so of any corner
- * that is seen there. Without `carried`, only where everything is.
+ * Takes a model apart. A place is held where any corner that is seen there
+ * stays. Without `carried`, only where everything is.
  */
 export function* takenApart(
   geometry: THREE.BufferGeometry,
   scale: Readonly<Vec3>,
-  stays: (corner: number) => boolean,
+  goes: (corner: number) => Goes,
   carried: readonly Carried[] = [],
 ): Generator<void, Apart> {
   const { index } = geometry;
   const { position } = geometry.attributes;
   const total = index ? index.count : position.count;
   const seen = seenOf(geometry, total);
-  const apart: Apart = { spots: [], held: [], piece: [], places: [], carried: [], wide: carried.reduce((sum, { attribute }) => sum + attribute.itemSize, 0), whole: [] };
-  const { held, piece, places } = apart;
+  const apart: Apart = { spots: [], held: [], piece: [], under: [], places: [], carried: [], wide: carried.reduce((sum, { attribute }) => sum + attribute.itemSize, 0), whole: [] };
+  const { held, piece, under, places } = apart;
+  /** Of which places nothing is known but that they lie on something. */
+  const lies: boolean[] = [];
   /** The places found so far whose numbers come to the same, and their numbers. */
   const alike = new Map<number, number[]>();
   const numbers: number[] = [];
@@ -92,8 +130,12 @@ export function* takenApart(
       apart.spots.push(x * scale[0], y * scale[1], z * scale[2]);
       held.push(false);
       piece.push(place);
+      under.push(place);
+      lies.push(true);
     }
-    if (i >= seen.start && i < seen.start + seen.count && stays(corner)) held[place] = true;
+    const how = goes(corner);
+    if (how === "stays" && i >= seen.start && i < seen.start + seen.count) held[place] = true;
+    if (how !== "lies") lies[place] = false;
     places.push(place);
     for (const { attribute } of carried) for (let k = 0; k < attribute.itemSize; k++) apart.carried.push(attribute.getComponent(corner, k));
     if (i % 3 !== 2) continue;
@@ -102,6 +144,7 @@ export function* takenApart(
     piece[pieceOf(piece, places[i - 2])] = pieceOf(piece, place);
     if (i % BIT === BIT - 1) yield;
   }
+  yield* tied(apart, lies);
   return apart;
 }
 
@@ -109,8 +152,8 @@ export function* takenApart(
  * Puts a corner in the middle of every edge longer than `finest` and cuts the
  * triangles there. Whether an edge is cut hangs on its two ends alone, so the
  * triangles on both sides of it are cut alike, and no crack opens; one with
- * both ends held is left whole, as whatever else is there may share it. What
- * a new corner carries is halfway between the two, but for `names`: numbers
+ * both ends held is left whole, as whatever else is there may share it. A
+ * cover is cut just where what is under it is. What a new corner carries is halfway between the two, but for `names`: numbers
  * that are no measure, such as what it is made of, are those of one of them.
  */
 export function* split(model: Apart, finest: number, names?: Carried): Generator<void, Apart> {
@@ -118,7 +161,8 @@ export function* split(model: Apart, finest: number, names?: Carried): Generator
   const spots = model.spots.slice();
   const held = model.held.slice();
   const piece = model.piece.slice();
-  const cut: Apart = { spots, held, piece, places: [], carried: [], wide, whole: [] };
+  const under = model.under.slice();
+  const cut: Apart = { spots, held, piece, under, places: [], carried: [], wide, whole: [] };
   const limit = finest * finest;
   const [first, last] = names ? [names.from, names.from + names.attribute.itemSize] : [0, 0];
   const across = (a: number, b: number): number => (spots[a * 3] - spots[b * 3]) ** 2 + (spots[a * 3 + 1] - spots[b * 3 + 1]) ** 2 + (spots[a * 3 + 2] - spots[b * 3 + 2]) ** 2;
@@ -133,6 +177,7 @@ export function* split(model: Apart, finest: number, names?: Carried): Generator
       for (let k = 0; k < 3; k++) spots.push((spots[a * 3 + k] + spots[b * 3 + k]) / 2);
       held.push(false);
       piece.push(a);
+      under.push(place);
     }
     return place;
   };
@@ -160,10 +205,12 @@ export function* split(model: Apart, finest: number, names?: Carried): Generator
       const [here, there] = [model.places[a], model.places[b]];
       place[k] = here;
       one[k] = other[k] = a;
-      if ((held[here] && held[there]) || across(here, there) <= limit) continue;
+      const [low, next] = [under[here], under[there]];
+      if ((held[low] && held[next]) || across(low, next) <= limit) continue;
       cuts++;
       turn += k;
       place[k + 3] = middle(here, there);
+      if (low !== here) under[place[k + 3]] = middle(low, next);
       // The triangle on the other side of the edge begins with the same end of it.
       [one[k + 3], other[k + 3]] = here < there ? [a, b] : [b, a];
     }
@@ -179,7 +226,7 @@ export function* split(model: Apart, finest: number, names?: Carried): Generator
       const [b, c] = [(a + 1) % 3, (a + 2) % 3];
       triangle(a + 3, b, b + 3, from);
       // What is left has four sides, and is cut across where it is narrower.
-      if (across(place[a], place[b + 3]) < across(place[a + 3], place[c])) {
+      if (across(under[place[a]], under[place[b + 3]]) < across(under[place[a + 3]], under[place[c]])) {
         triangle(a, a + 3, b + 3, from);
         triangle(a, b + 3, c, from);
       } else {

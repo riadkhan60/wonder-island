@@ -8,7 +8,7 @@
 import * as THREE from "three";
 import type { Vec3 } from "../lib/geometry";
 import { SURFACE_ROOM, SURFACES, type Surface } from "../lib/surfaces";
-import { carriedBy, split, takenApart, type Apart } from "./apart";
+import { carriedBy, split, takenApart, type Apart, type Goes } from "./apart";
 import { dented, facing, type Standing } from "./dents";
 
 /** How a model is to be reshaped. */
@@ -33,13 +33,14 @@ export function hasRock({ attributes: { made } }: THREE.BufferGeometry): boolean
   return false;
 }
 
-/** Which corners of a model stay: all that are neither rock nor lie on it. */
-export function staysOf(geometry: THREE.BufferGeometry): (corner: number) => boolean {
+/** What becomes of each corner of a model: all stay that are neither rock nor lie on it. */
+export function goesOf(geometry: THREE.BufferGeometry): (corner: number) => Goes {
   const { made } = geometry.attributes;
-  if (!made || !hasRock(geometry)) return () => true;
+  if (!made || !hasRock(geometry)) return () => "stays";
   return (corner) => {
     const surface = made.getX(corner) % SURFACE_ROOM;
-    return surface !== ROCK && !ON_ROCK.has(surface);
+    if (surface === ROCK) return "moves";
+    return ON_ROCK.has(surface) ? "lies" : "stays";
   };
 }
 
@@ -98,7 +99,7 @@ export function* roughened(geometry: THREE.BufferGeometry, how: Rough): Generato
   const { scale = AS_BUILT } = how;
   const parts = carriedBy(geometry);
   const names = parts.find(({ name }) => name === "made");
-  let model = yield* takenApart(geometry, scale, staysOf(geometry), parts);
+  let model = yield* takenApart(geometry, scale, goesOf(geometry), parts);
   for (let i = 0; i < how.rounds; i++) model = yield* split(model, how.finest, names);
   const { places, carried, wide } = model;
   const { moved, out } = yield* dented(model, how);

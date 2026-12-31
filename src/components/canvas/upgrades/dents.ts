@@ -162,7 +162,7 @@ interface Extent {
 
 /** Where each place of a model goes, and how far out of the rock that is, from -1 to 1. */
 export function* dented(model: Apart, { scale = [1, 1, 1], ground, climbed = false, still = [] }: Standing): Generator<void, { moved: Float64Array; out: Float64Array }> {
-  const { spots, held, piece } = model;
+  const { spots, held, piece, under } = model;
   const count = held.length;
   const outward = yield* waysOut(model);
   const extents = new Map<number, Extent>();
@@ -186,7 +186,7 @@ export function* dented(model: Apart, { scale = [1, 1, 1], ground, climbed = fal
   const [most, high, by] = [new Float64Array(count), new Float64Array(count), new Float64Array(count * 3)];
   for (let place = 0; place < count; place++) {
     if (place % BIT === BIT - 1) yield;
-    if (held[place]) continue;
+    if (held[place] || under[place] !== place) continue;
     const i = place * 3;
     const [x, y, z] = [spots[i], spots[i + 1], spots[i + 2]];
     const extent = extents.get(pieceOf(piece, place))!;
@@ -243,6 +243,13 @@ export function* dented(model: Apart, { scale = [1, 1, 1], ground, climbed = fal
       const below = ground(x + dx, z + dz);
       moved[i + 1] = Math.max(lerp(moved[i + 1], below + height + dy, top), below + Math.min(height, TREAD));
     }
+  }
+  // A thin cover goes wherever what is under it goes.
+  for (let place = 0; place < count; place++) {
+    const low = under[place];
+    if (low === place) continue;
+    for (let c = 0; c < 3; c++) moved[place * 3 + c] = spots[place * 3 + c] + moved[low * 3 + c] - spots[low * 3 + c];
+    out[place] = out[low];
   }
   return { moved, out };
 }
