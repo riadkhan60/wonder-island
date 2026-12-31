@@ -370,12 +370,53 @@ export function tube(joints: readonly TubeJoint[], sides = 10, steps = 3): THREE
 /**
  * Gives a geometry room to remember what it is made of, corner by corner:
  * four whole numbers each, of which the first is the surface (see
- * `surfaces.ts`). Only what is made of something in particular carries them.
+ * `surfaces.ts`) and the number of the part. The rest is for the strokes that
+ * are painted on what is built (see `upgrades/strokesOn.ts`). Only what is
+ * made of something in particular carries them.
  */
 function marked(geometry: THREE.BufferGeometry): THREE.BufferAttribute {
   const made = new THREE.BufferAttribute(new Int16Array(geometry.attributes.position.count * 4), 4);
   geometry.setAttribute("made", made);
   return made;
+}
+
+/** So many parts have numbers of their own. */
+const PARTS = 1023;
+
+/**
+ * A number for a part, from where it is and how many corners it has, by which
+ * two boards that touch are told apart once they are joined. The same part has
+ * the same number each time. It goes above the surface: it is that many times
+ * `SURFACE_ROOM`.
+ */
+function partOf({ attributes: { position } }: THREE.BufferGeometry): number {
+  const last = position.count - 1;
+  let sum = position.count;
+  for (let k = 0; k < 3; k++) {
+    sum = Math.imul(sum ^ Math.round((position.getComponent(0, k) + 3 * position.getComponent(last, k)) * 500), 0x5bd1e995);
+    sum ^= sum >>> 13;
+  }
+  return (((sum >>> 0) % PARTS) + 1) * SURFACE_ROOM;
+}
+
+/** How many corners of a part are asked for its number: enough to find one that has any. */
+const ASKED = 8;
+
+/** Gives what was painted once and joined many times a number for each time, as each is a part by itself. */
+function toldApart(made: ArrayLike<number> & { [i: number]: number }, counts: readonly number[]): void {
+  const seen = new Map<number, number>();
+  let from = 0;
+  for (const count of counts) {
+    let first = 0;
+    for (let k = 0; k < ASKED && !first; k++) first = made[(from + Math.floor((k * count) / ASKED)) * 4];
+    const before = seen.get(first) ?? 0;
+    if (first) seen.set(first, before + 1);
+    for (let i = from; before && i < from + count; i++) {
+      const own = made[i * 4];
+      if (own) made[i * 4] = (own % SURFACE_ROOM) + (((Math.floor(own / SURFACE_ROOM) - 1 + before * 37) % PARTS) + 1) * SURFACE_ROOM;
+    }
+    from += count;
+  }
 }
 
 /** What a corner is made of, as the number of its surface: 0 where nobody has said. */
@@ -415,12 +456,13 @@ export function withoutMarks(geometry: THREE.BufferGeometry): THREE.BufferGeomet
 export function madeBy(geometry: THREE.BufferGeometry, colorAt: (corner: number) => unknown): THREE.BufferGeometry {
   geometry.deleteAttribute("made");
   const { count } = geometry.attributes.position;
+  const part = partOf(geometry);
   let made: THREE.BufferAttribute | null = null;
   for (let i = 0; marking && i < count; i++) {
     const surface = surfaceOf(colorAt(i));
     if (!surface) continue;
     made ??= marked(geometry);
-    made.setX(i, surface);
+    made.setX(i, part + surface);
   }
   return geometry;
 }
@@ -433,7 +475,12 @@ export function madeBy(geometry: THREE.BufferGeometry, colorAt: (corner: number)
 export function madeOf(geometry: THREE.BufferGeometry, surface: Surface, where?: (corner: number, geometry: THREE.BufferGeometry) => boolean): THREE.BufferGeometry {
   const made = (geometry.attributes.made as THREE.BufferAttribute | undefined) ?? marked(geometry);
   const id = SURFACES.indexOf(surface);
-  for (let i = 0; i < made.count; i++) if (!where || where(i, geometry)) made.setX(i, id);
+  const part = partOf(geometry);
+  for (let i = 0; i < made.count; i++) {
+    if (where && !where(i, geometry)) continue;
+    const before = made.getX(i);
+    made.setX(i, (before ? before - (before % SURFACE_ROOM) : part) + id);
+  }
   return geometry;
 }
 
@@ -487,7 +534,8 @@ export function paintGradient(
   const surface = marking && (surfaceOf(top) || surfaceOf(bottom));
   if (surface) {
     const made = marked(geometry);
-    for (let i = 0; i < count; i++) made.setX(i, surface);
+    const mark = partOf(geometry) + surface;
+    for (let i = 0; i < count; i++) made.setX(i, mark);
   } else geometry.deleteAttribute("made");
   return geometry;
 }
@@ -766,6 +814,7 @@ export function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   });
   const merged = mergeGeometries(ready, false);
   if (!merged) throw new Error("Could not merge model parts.");
+  if (anyMade) toldApart(merged.attributes.made.array, ready.map((part) => part.attributes.position.count));
   merged.computeBoundingSphere();
   merged.computeBoundingBox();
   return merged;

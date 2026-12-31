@@ -39,6 +39,7 @@ import { MinigameStage } from "./minigames/MinigameStage";
 import { Haze } from "./upgrades/Haze";
 import { Leaves } from "./upgrades/Leaves";
 import { Picture } from "./upgrades/Picture";
+import { Strokes } from "./upgrades/Strokes";
 import { UnderEverybody } from "./upgrades/UnderEverybody";
 import { Balloon } from "./world/Balloon";
 import { Chimes } from "./world/Chimes";
@@ -277,6 +278,7 @@ export function Scene() {
       <GameClock />
       <AutoQuality />
       <DebugView />
+      <Strokes place={stage === null ? worldId : `chapter ${stage}`} />
       {stage === null ? (
         <SceneWorldProvider key={worldId} value={scene}>
           <WorldScene place={worldId} view={view} />

@@ -462,7 +462,7 @@ describe("what a model is made of", () => {
   surfaces({ wood: WOODEN, stone: STONY });
   const idOf = (surface: Surface) => SURFACES.indexOf(surface);
   /** The surfaces its corners are said to have, each once. */
-  const madeIn = (geometry: THREE.BufferGeometry) => [...new Set(Array.from({ length: geometry.attributes.made?.count ?? 0 }, (_, i) => geometry.attributes.made.getX(i)))];
+  const madeIn = (geometry: THREE.BufferGeometry) => [...new Set(Array.from({ length: geometry.attributes.made?.count ?? 0 }, (_, i) => madeAt(geometry, i)))];
 
   it("is remembered corner by corner from the colour it is painted in", () => {
     const plank = paint(box(1, 1, 1), WOODEN);
@@ -479,8 +479,39 @@ describe("what a model is made of", () => {
     const { made, position } = pillar.attributes;
     for (let i = 0; i < made.count; i += 3) {
       const y = (position.getY(i) + position.getY(i + 1) + position.getY(i + 2)) / 3;
-      for (let k = 0; k < 3; k++) expect(made.getX(i + k)).toBe(y > 0.4 ? idOf("stone") : y < -0.4 ? idOf("wood") : 0);
+      for (let k = 0; k < 3; k++) expect(madeAt(pillar, i + k)).toBe(y > 0.4 ? idOf("stone") : y < -0.4 ? idOf("wood") : 0);
     }
+  });
+
+  it("goes with a number of the part it was painted as, so that two boards that touch can be told apart", () => {
+    const board = () => box(0.2, 1, 0.05);
+    const marks = (geometry: THREE.BufferGeometry, from = 0, to = geometry.attributes.made.count) => [...new Set(Array.from({ length: to - from }, (_, i) => geometry.attributes.made.getX(from + i)))];
+    const row = merge([0, 1, 2, 3].map((i) => paint(at(board(), { p: [i * 0.2, 0, 0] }), WOODEN)));
+    const each = [0, 1, 2, 3].map((i) => marks(row, i * 24, i * 24 + 24));
+    for (const own of each) expect(own).toHaveLength(1);
+    expect(new Set(each.flat()).size).toBe(4);
+    // One that was painted once and put in many places, by itself or as part of something, is many boards all the same.
+    const plank = paint(board(), WOODEN);
+    const pair = merge([plank, paint(at(board(), { p: [0, 0, 1] }), WOODEN)]);
+    const copies = merge([plank, at(plank.clone(), { p: [0.2, 0, 0] }), at(plank.clone(), { p: [0.4, 0, 0] }), at(pair.clone(), { p: [0.6, 0, 0] }), at(pair.clone(), { p: [0.8, 0, 0] })]);
+    expect(marks(copies)).toHaveLength(7);
+    expect(madeIn(copies)).toEqual([idOf("wood")]);
+    // Those it was made from keep the numbers they had, and the same model has the same ones each time.
+    expect(marks(plank)).toEqual(marks(paint(board(), WOODEN)));
+    // Two things on one part are two, and what is made of nothing has no number.
+    const both = paintFaces(box(1, 1, 1), (middle) => (middle.y > 0.4 ? STONY : middle.y < -0.4 ? WOODEN : "#0a0b0e"));
+    expect(marks(both)).toHaveLength(3);
+    expect(marks(both)).toContain(0);
+    expect(marks(merge([both, both.clone()]))).toHaveLength(5);
+  });
+
+  it("keeps the number of its part when it is said anew what it is", () => {
+    const part = paint(box(1, 1, 1), WOODEN);
+    const before = part.attributes.made.getX(0) - madeAt(part, 0);
+    madeOf(part, "stone");
+    expect(part.attributes.made.getX(0) - madeAt(part, 0)).toBe(before);
+    expect(before).toBeGreaterThan(0);
+    expect(part.attributes.made.getX(0)).toBeLessThan(32768);
   });
 
   it("can be asked of any corner, whatever else is written beside it", () => {
@@ -517,14 +548,15 @@ describe("what a model is made of", () => {
     expect(madeIn(crown)).toEqual([idOf("leaf")]);
     const cap = madeOf(paint(ball(1, 1), "#0a0b0e"), "snow", (i, geometry) => geometry.attributes.position.getY(i) > 0);
     const { made, position } = cap.attributes;
-    for (let i = 0; i < made.count; i++) expect(made.getX(i)).toBe(position.getY(i) > 0 ? idOf("snow") : 0);
+    for (let i = 0; i < made.count; i++) expect(madeAt(cap, i)).toBe(position.getY(i) > 0 ? idOf("snow") : 0);
   });
 
   it("can be told afterwards from the colours somebody wrote in by hand, corner by corner", () => {
     const written = (i: number) => (i < 6 ? WOODEN : i < 12 ? "#0a0b0e" : STONY);
-    const { made } = madeBy(box(1, 1, 1), written).attributes;
+    const told = madeBy(box(1, 1, 1), written);
+    const { made } = told.attributes;
     expect(made.array).toBeInstanceOf(Int16Array);
-    for (let i = 0; i < made.count; i++) expect(made.getX(i)).toBe(i < 6 ? idOf("wood") : i < 12 ? 0 : idOf("stone"));
+    for (let i = 0; i < made.count; i++) expect(madeAt(told, i)).toBe(i < 6 ? idOf("wood") : i < 12 ? 0 : idOf("stone"));
     // It says anew what was said before, or nothing at all where no colour says anything, and nothing of somebody.
     expect(madeIn(madeBy(paint(box(1, 1, 1), WOODEN), () => STONY))).toEqual([idOf("stone")]);
     expect(madeBy(paint(box(1, 1, 1), WOODEN), () => "#0a0b0e").attributes.made).toBeUndefined();

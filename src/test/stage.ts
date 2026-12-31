@@ -15,6 +15,10 @@ export interface Stage {
   /** The first mesh in the scene. */
   mesh: () => THREE.Mesh;
   show: (element: ReactNode) => Promise<void>;
+  /** Lets so many seconds go by and has all be done that is done for a picture. */
+  picture: (seconds?: number) => Promise<void>;
+  /** How often another picture has been asked for, which a scene that is resting is not drawn without. */
+  asked: () => number;
   /** Waits for something that is made in the background. */
   until: (ready: () => boolean) => Promise<void>;
   /** Waits as long as something small that is made in the background may take. */
@@ -29,9 +33,15 @@ export async function stage(element: ReactNode): Promise<Stage> {
   const root = createRoot(canvas() as unknown as HTMLCanvasElement);
   await root.configure({ gl: renderer() as never, frameloop: "never", size: { width: 10, height: 10, top: 0, left: 0 } });
   let scene: THREE.Scene | null = null;
+  let state: ReturnType<ReturnType<typeof root.render>["getState"]> | null = null;
+  let asked = 0;
+  let clock = 0;
   const show = (what: ReactNode) =>
     act(async () => {
-      scene = root.render(what).getState().scene;
+      const store = root.render(what);
+      if (!state) store.setState({ invalidate: () => void asked++ });
+      state = store.getState();
+      scene = state.scene;
     });
   const wait = (milliseconds: number) => act(() => new Promise<void>((done) => setTimeout(done, milliseconds)));
   await show(element);
@@ -44,6 +54,8 @@ export async function stage(element: ReactNode): Promise<Stage> {
       return meshes[0];
     },
     show,
+    picture: (seconds = 1 / 60) => act(async () => state!.advance((clock += seconds))),
+    asked: () => asked,
     until: (ready) =>
       vi.waitFor(
         async () => {

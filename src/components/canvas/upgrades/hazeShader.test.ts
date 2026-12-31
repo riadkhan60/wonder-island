@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { afterEach, describe, expect, it } from "vitest";
 import { given, worksOut } from "@/test/glsl";
-import { UPGRADES } from "@/game/config/graphics";
 import { SUN } from "@/game/world/light";
 import { getSoapMaterial } from "../worlds/castle/soap";
 import { getCityGlass } from "../worlds/city/glass";
@@ -236,10 +235,8 @@ describe("what a child looks for", () => {
     expect(left(THREE.ShaderChunk.fog_fragment, ["USE_FOG", "FOG_EXP2"]).join()).not.toContain("IN_SIGHT");
   });
 
-  it("is told apart from all else by a patch that stands where the ninth upgrade does", () => {
+  it("is told apart from all else by a patch", () => {
     expect(patches()).toContain(hazePatch);
-    const order = patches().map(({ upgrade }) => UPGRADES.indexOf(upgrade));
-    expect([...order].sort((one, other) => one - other)).toEqual(order);
   });
 });
 

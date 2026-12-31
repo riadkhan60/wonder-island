@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { ALL_WORLDS } from "@/game/world/worlds";
-import { merge } from "../lib/geometry";
+import { madeAt, merge } from "../lib/geometry";
 import { SURFACES, type Surface } from "../lib/surfaces";
 
 type Builder = (...given: readonly unknown[]) => unknown;
@@ -22,7 +22,7 @@ const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()
 
 /** How large a share of what is seen of a model is said to be made of each thing. */
 function shares(model: THREE.BufferGeometry): Partial<Record<Surface | "nothing", number>> {
-  const { position, made } = model.attributes;
+  const { position } = model.attributes;
   const corner = (i: number) => (model.index ? model.index.getX(i) : i);
   const long = Math.min(model.drawRange.count, model.index ? model.index.count : position.count);
   const areas: Partial<Record<string, number>> = {};
@@ -32,7 +32,7 @@ function shares(model: THREE.BufferGeometry): Partial<Record<Surface | "nothing"
     b.fromBufferAttribute(position, corner(i + 1)).sub(a);
     c.fromBufferAttribute(position, corner(i + 2)).sub(a);
     const area = b.cross(c).length() / 2;
-    const surface = SURFACES[made ? made.getX(corner(i)) : 0];
+    const surface = SURFACES[madeAt(model, corner(i))];
     areas[surface] = (areas[surface] ?? 0) + area;
     all += area;
   }
