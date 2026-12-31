@@ -10,9 +10,9 @@ import { CIRCUIT_TRACK, GATE_OFFSETS, GATE_ROWS, GRID, HOME_SLOTS, LAP_LENGTH, L
 import { WORLD } from "@/game/world/canyon/config";
 import { BALLOON, FLAGS, HOME, KIT_DEN, MAILBOXES, MUSIC_BOX, NPCS, POST, SIGNPOST, STEPS, TYRE_BOUNCERS, bayX, supportHeight } from "@/game/world/canyon/layout";
 import { CAR_PARK, CIRCUIT, JUMP_STRIP, KART_BAY, POST_OFFICE, SKITTLE_LANE, jumpLineX, jumpPadX } from "@/game/world/canyon/sites";
-import { BASE_HEIGHT, drivingSurface, terrainHeight } from "@/game/world/canyon/terrain";
+import { BASE_HEIGHT, coastRadius, drivingSurface, terrainHeight } from "@/game/world/canyon/terrain";
 import { nearestNear, type TrackNearest } from "@/game/world/track";
-import type { KartWorld, Round } from "./kart";
+import { KART, shoreOf, type KartWorld, type Round } from "./kart";
 import type { DriverRoad } from "./kartDriver";
 import type { SkittleCourse } from "./kartSkittles";
 import type { CupCourse } from "./lapRace";
@@ -54,6 +54,7 @@ export const CANYON_ROADS: KartWorld = {
   ground: terrainHeight,
   surface: drivingSurface,
   deepWater: WORLD.deepWaterLimit,
+  shore: shoreOf(coastRadius, KART.wade),
   get obstacles() {
     return obstacles();
   },

@@ -24,9 +24,10 @@ import { Stars } from "./collectibles/Stars";
 import { Treasures } from "./collectibles/Treasures";
 import { BlobShadow } from "./effects/BlobShadow";
 import { Particles } from "./effects/Particles";
-import { hazeOf } from "./lib/haze";
+import { WheelSplash } from "./effects/WheelSplash";
 import { hasWorked } from "./lib/background";
 import { FRAME } from "./lib/frameOrder";
+import { hazeOf } from "./lib/haze";
 import { sharedUniforms } from "./lib/materials";
 import { SceneWorldProvider } from "./lib/sceneWorld";
 import { isWatched, slowFramesCount, tooFewFrames, useQuality } from "./lib/useQuality";
@@ -228,6 +229,7 @@ function WorldScene({ view }: { view: WorldView }) {
       <MusicBox />
       <Chimes />
       <Particles />
+      <WheelSplash />
       {!shadows && <BlobShadow source={runtime.view} />}
       <CameraRig />
     </>

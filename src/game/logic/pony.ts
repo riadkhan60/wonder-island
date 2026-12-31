@@ -23,7 +23,7 @@
  * everything that follows a kart about can follow her.
  */
 import type { HurdleSpec } from "@/game/world/castle/layout";
-import { KART, comeRound, dried, heldStill, mayStand, parkedKart, wrapYaw, type Kart, type KartInput, type KartWorld, type Round } from "./kart";
+import { KART, comeRound, dried, heldStill, mayStand, parkedKart, tooDeep, wrapYaw, type Kart, type KartInput, type KartWorld, type Round } from "./kart";
 import type { Room } from "./nosedIn";
 
 export type Hurdle = HurdleSpec;
@@ -64,6 +64,8 @@ export const PONY = {
   answer: 7,
   /** How much of her pace a slope takes, for every metre it rises in a metre. */
   uphill: 0.45,
+  /** How low the ground at the sea may be and still be ridden on: she goes in up to her knees, and no further. */
+  wadesTo: -0.4,
   /** How far she reaches from her middle, and the tallest step she walks up. */
   radius: 0.8,
   climb: 0.35,
@@ -363,12 +365,13 @@ function moved(kart: Kart, dx: number, dz: number, world: PonyWorld): { x: numbe
   const headZ = Math.cos(kart.yaw);
   const way = Math.sign(dx * headX + dz * headZ);
   const here = world.support(kart.x, kart.z);
-  const shut = (x: number, z: number) => world.ground(x, z) < world.deepWater || world.support(x, z) - here > PONY.climb;
+  const bed = world.ground(kart.x, kart.z);
+  const shut = (x: number, z: number) => tooDeep(world, x, z, bed) || world.support(x, z) - here > PONY.climb;
   const out = pushedOut(thingsNear(world.obstacles, kart.x + dx, kart.z + dz), kart.x + dx, kart.z + dz, headX, headZ, way);
   let { x, z, squarely } = out;
   let wet = false;
   if (shut(x, z)) {
-    wet = world.ground(x, z) < world.deepWater;
+    wet = tooDeep(world, x, z, bed);
     if (!shut(x, kart.z)) {
       squarely = Math.max(squarely, Math.abs(headZ));
       z = kart.z;
@@ -583,7 +586,8 @@ function ridden(pony: Pony, input: PonyInput, dt: number, world: PonyWorld, even
 /** The places near her: where nothing stands and the water is not deep. */
 function ponyRoom(world: PonyWorld, kart: Kart): Room {
   const stands = (x: number, z: number) => thingsNear(world.obstacles, x, z).some((thing) => Math.hypot(thing.x - x, thing.z - z) < thing.reach + PONY.radius);
-  return { y: world.support(kart.x, kart.z), climb: PONY.climb, at: (x, z) => (world.ground(x, z) < world.deepWater || stands(x, z) ? NaN : world.support(x, z)) };
+  const bed = world.ground(kart.x, kart.z);
+  return { y: world.support(kart.x, kart.z), climb: PONY.climb, at: (x, z) => (tooDeep(world, x, z, bed) || stands(x, z) ? NaN : world.support(x, z)) };
 }
 
 /**

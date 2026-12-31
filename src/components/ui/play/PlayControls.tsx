@@ -25,7 +25,7 @@ import { ponyHints } from "./castlePad";
 import { Joystick } from "./Joystick";
 import { controlsNow, playButton } from "./playButton";
 import { engineKeys } from "./railwayPad";
-import { DrivePad, WingsPad } from "./Steering";
+import { DrivePad, ScoopButton, WingsPad } from "./Steering";
 import { TrainPad } from "./TrainPad";
 import { useFirstSteps } from "./useFirstSteps";
 
@@ -99,6 +99,7 @@ function FirstStepsHints({ world, teach }: { world: WorldId; teach: boolean }) {
  * into the balloon or hop into Milo's kart. At the wheel of it, the stick and the jump button give
  * way to the driving games' wheel and pedals, with the action button over the
  * pedals, mostly to hop out; with a keyboard, a card of a kart's keys says so.
+ * The digger has its Scoop over the pedals, as in Digger Dig.
  * The hover racer has a pad and keys of its own, with Hop where a kart brakes,
  * and so has the plane, whose Go and Slow are Up and Down once she flies.
  * On Shimmer's back they give way to the stick and two buttons to go up and
@@ -130,9 +131,11 @@ export function PlayControls() {
 
   // On one of the fair's rides Milo is carried along: the way off is all there is to press.
   const riding = action === "ride-out";
-  // Unmounting while a card is up also lets go of the joystick, the wheel and the pedals.
+  // Unmounting while a card is up also lets go of the joystick. A vehicle's wheel and pedals are only out of sight then: a thumb
+  // that stays on Go right through the card goes on counting when the card has gone.
   const shown = controlsNow(blocked, action);
-  if (shown === "none") return null;
+  const away = shown === "none";
+  if (away && !(touch && seated && !inActivity)) return null;
 
   const friend = world.npcs.find((npc) => npc.id === nearby)?.name.split(" ")[0];
   const job = world.job.spots.some((spot) => spot.id === nearbyJob) ? world.job.kind : null;
@@ -173,9 +176,9 @@ export function PlayControls() {
     );
     if (seated) {
       return (
-        <div className="kart-pad">
-          {engine ? <EnginePad /> : racer ? <HoverPad /> : pony ? <PonyPad /> : plane ? <PlanePad aloft={aloft} /> : <DrivePad kind="drive" />}
-          {round}
+        <div className="kart-pad" data-away={away ? "" : undefined}>
+          {engine ? <EnginePad /> : racer ? <HoverPad /> : pony ? <PonyPad /> : plane ? <PlanePad aloft={aloft} /> : vehicle === "digger" ? <DrivePad kind="dig"><ScoopButton /></DrivePad> : <DrivePad kind="drive" />}
+          {!away && round}
         </div>
       );
     }
@@ -215,7 +218,7 @@ export function PlayControls() {
         {prompt}
         <KeyCard
           className={flying ? "hints--play hints--garden" : "hints--play"}
-          hints={flying ? wingsHints(action) : engine ? engineKeys(action === "kart-out") : racer ? hoverKeys(action) : pony ? ponyHints(action) : plane ? planeKeys(aloft, action) : freeDriveHints(action)}
+          hints={flying ? wingsHints(action) : engine ? engineKeys(action === "kart-out") : racer ? hoverKeys(action) : pony ? ponyHints(action) : plane ? planeKeys(aloft, action) : freeDriveHints(action, vehicle)}
         />
       </div>
     );

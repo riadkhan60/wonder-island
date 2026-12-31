@@ -250,6 +250,11 @@ export function upcomingSite(state: FlightState, course: FlightCourse): { index:
   return null;
 }
 
+/** Whether Skye has said which way to go at the place ahead, and is not past it yet. */
+export function asksTheWay(state: Pick<FlightState, "calledPass" | "nextPass">): boolean {
+  return state.calledPass >= state.nextPass;
+}
+
 /** Moves the flight on to `now`, with the child steering by `steer`: 1 up, -1 down, 0 not at all. */
 export function tickFlight(state: FlightState, now: number, steer: number, course: FlightCourse): { state: FlightState; events: FlightEvent[] } {
   const events: FlightEvent[] = [];

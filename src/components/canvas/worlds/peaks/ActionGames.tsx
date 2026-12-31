@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { expDamp } from "@/game/core/math";
 import { consumeJump, input, readMove } from "@/game/input/input";
-import type { FlightState } from "@/game/logic/eagleFlight";
+import { asksTheWay, type FlightState } from "@/game/logic/eagleFlight";
 import type { RaceState } from "@/game/logic/sledRace";
 import { holdDirection, newPick, steerFor } from "@/game/logic/actionInput";
 import { ACTIVITY_HOSTS } from "@/game/logic/activities";
@@ -114,7 +114,7 @@ export function ActionGames() {
         case "flying": {
           const skye = drawSkye(h, activity.game.state, now, playing ? dt : 0);
           carryOnSkye(skye, activity.game.state.speed, carry);
-          flightShot(skye, target);
+          flightShot(skye, target, asksTheWay(activity.game.state));
           carried = framed = true;
           break;
         }

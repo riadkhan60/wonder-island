@@ -658,6 +658,8 @@ export const useGameStore = create<GameState>()((set, get) => {
         gameEvents.emit("hover-event", event.event);
       } else if (event.type === "pony") {
         gameEvents.emit("pony-event", event.event);
+      } else if (event.type === "dig") {
+        gameEvents.emit("free-dig", { does: event.does, x: event.x, z: event.z });
       } else if (event.type === "jump") {
         const { x, y, z, yaw, vx, vy, vz } = event;
         requestTeleport({ x, y, z, yaw, push: { vx, vy, vz } });

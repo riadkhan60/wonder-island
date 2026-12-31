@@ -16,6 +16,7 @@
  * water, or out of reach of his kart.
  */
 import type { FlightHome } from "./freePlane";
+import type { FreeScoop } from "./freeScoop";
 import type { HoverEvent } from "./hover";
 import type { Engine, EngineEvent } from "./railEngine";
 import { halting, parkedKart, stepKart, type Kart, type KartEvent, type KartInput, type KartWorld } from "./kart";
@@ -49,6 +50,8 @@ export interface DriveState {
   ended?: LineEnded;
   /** Set for the castle's pony: her gait, her leaps, and what she has been asked to jump. */
   pony?: PonyMind;
+  /** Set for the digger while its arm is moving: a scoop between the games. */
+  scoop?: FreeScoop;
   /** Set for the plane while she flies home by herself: Milo has jumped out of her in the air. */
   alone?: FlightHome;
 }
@@ -70,6 +73,8 @@ export type DriveEvent =
   | { type: "jump"; x: number; y: number; z: number; yaw: number; vx: number; vy: number; vz: number }
   /** Something happened to the kart, for the sound of it. */
   | { type: "kart"; event: KartEvent }
+  /** The digger's arm: the bucket goes in, starts to tip and pours, here; or there is no room for it to come down. */
+  | { type: "dig"; does: "scoop" | "tip" | "pour" | "tight"; x: number; z: number }
   /** Something happened to the steam engine, for the sound of it. */
   | { type: "engine"; event: EngineEvent }
   /** Something happened to the hover racer, for the sound of it. */

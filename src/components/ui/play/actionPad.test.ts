@@ -860,6 +860,11 @@ describe("the key card while Milo drives his kart about between the games", () =
     for (const action of ["talk", "job", "balloon", null] as const) expect(freeDriveHints(action)).toEqual(keyHints("laps"));
   });
 
+  it("has Scoop on it in the digger, as in Digger Dig", () => {
+    expect(freeDriveHints("kart-out", "digger")).toEqual([...keyHints("digging"), { keys: ["E"], what: "Hop out" }]);
+    expect(freeDriveHints(null, "kart")).toEqual(keyHints("laps"));
+  });
+
   it("hands out a fresh card each time", () => {
     const card = freeDriveHints("kart-out");
     card[0].keys.push("W");

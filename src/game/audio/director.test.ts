@@ -2066,6 +2066,13 @@ describe("the kart", () => {
     expect(hardest).toBeLessThanOrEqual(1);
   });
 
+  it("digs in and lets the earth run out for the digger's Scoop, with a small note where the arm has no room", () => {
+    for (const does of ["scoop", "tip", "pour"] as const) gameEvents.emit("free-dig", { does, x: 0, z: 0 });
+    expect(played()).toEqual(["scoop", "sandpour"]);
+    gameEvents.emit("free-dig", { does: "tight", x: 0, z: 0 });
+    expect(played()).toHaveLength(3);
+  });
+
   it("splashes when deep water turns it back, whistles up off a ramp and thumps back down", () => {
     gameEvents.emit("kart-event", { type: "splash", x: 0, z: 0 });
     gameEvents.emit("kart-event", { type: "takeoff", x: 0, z: 0 });

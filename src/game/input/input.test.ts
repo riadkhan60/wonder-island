@@ -14,6 +14,7 @@ import {
   queueJump,
   readMove,
   resetInput,
+  takeKeysUpAgain,
   wantsRun,
   type KeyPress,
 } from "./input";
@@ -354,6 +355,34 @@ describe("bindKeyboard", () => {
     target.dispatchEvent(key("keydown", "KeyW"));
     expect(input.keys.up).toBe(true);
     target.dispatchEvent(key("keyup", "KeyW"));
+    expect(input.keys.up).toBe(false);
+    unbind();
+  });
+
+  it("counts a key again that was held right through a card, and none that came up behind it", () => {
+    const { target, unbind } = bind();
+    for (const code of ["ArrowUp", "ArrowLeft", "Space"]) target.dispatchEvent(key("keydown", code));
+    // The card opens: everything is let go of. Behind it one of the keys comes up.
+    resetInput();
+    expect(input.keys.up).toBe(false);
+    target.dispatchEvent(key("keyup", "ArrowLeft"));
+    // It has gone again.
+    resetInput();
+    takeKeysUpAgain();
+    expect([input.keys.up, input.keys.left]).toEqual([true, false]);
+    // No hop that nobody asked for.
+    expect([input.jumpHeld, consumeJump()]).toEqual([false, false]);
+    target.dispatchEvent(key("keyup", "ArrowUp"));
+    takeKeysUpAgain();
+    expect(input.keys.up).toBe(false);
+    unbind();
+  });
+
+  it("forgets the keys that are down when the window loses the keyboard: nobody would hear them come up", () => {
+    const { target, unbind } = bind();
+    target.dispatchEvent(key("keydown", "ArrowUp"));
+    target.dispatchEvent(new Event("blur"));
+    takeKeysUpAgain();
     expect(input.keys.up).toBe(false);
     unbind();
   });

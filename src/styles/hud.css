@@ -871,6 +871,11 @@
     --steer-edge: 0.85rem;
   }
 
+  /* While a card is up a vehicle's pad is there, for the thumbs that are on it, but not seen, nor to be pressed. */
+  .kart-pad[data-away] {
+    visibility: hidden;
+  }
+
   /*
    * One hundredth of the height of the screen that shows, for the rules
    * below that size the buttons by it. A phone's browser puts its own bars

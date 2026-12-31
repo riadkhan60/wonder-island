@@ -30,7 +30,7 @@ function raceWords(event: LoopRaceEvent): ActionWords | null {
     case "go":
       return { line: "Off we go! Brake for the bends!", tone: "go" };
     case "wobble":
-      return { line: "Wibble, wobble! Brake before the bend!", tone: "oops" };
+      return event.told ? { line: "Wibble, wobble! Brake before the bend!", tone: "oops" } : null;
     case "clear":
       return { line: event.place === "tunnel" ? "Tunnel clear! Full steam ahead!" : "Crossing clear! Full steam ahead!", tone: "good" };
     case "ease":

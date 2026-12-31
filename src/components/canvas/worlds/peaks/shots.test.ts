@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CLIMB, pickHold, startClimb, tickClimb, type ClimbState } from "@/game/logic/abcClimb";
+import { FLIGHT } from "@/game/logic/eagleFlight";
 import { CAMERA } from "@/game/config/player";
 import { RACE_COURSE } from "@/game/logic/activities";
 import { SLED, startRace, tickRace, type Side } from "@/game/logic/sledRace";
@@ -11,6 +12,7 @@ import { terrainHeight } from "@/game/world/peaks/terrain";
 import { poseAt } from "@/game/world/track";
 import type { Point3 } from "@/game/world/types";
 import { buildForkMarker } from "./models";
+import { SKY_PLACE } from "./skyPlaceShapes";
 import { climberPlace, holdPlace, localPoint, sledPlace, type Place } from "./rides";
 import { CLIMB_SHOT, climbShot, dampShot, FLIGHT_SHOT, flightShot, newShot, RACE_SHOT, raceShot, SHOT_DAMP } from "./shots";
 
@@ -219,6 +221,26 @@ describe("the camera on Skye's back", () => {
       const dip = Math.atan2(shot.y - shot.lookY, Math.hypot(shot.lookX - shot.x, shot.lookZ - shot.z));
       expect(dip).toBeGreaterThan(0);
       expect((dip * 180) / Math.PI).toBeLessThan(10);
+    }
+  });
+
+  it("looks up while Skye asks, so that both hoops are seen between her words and the foot of a phone held sideways", () => {
+    // Where her card ends there, of 390 lines. She hovers about a metre above the middle of the two hoops, a little way before them.
+    const [card, high] = [156, 390];
+    const reach = SKY_PLACE.ring.radius + SKY_PLACE.ring.tube;
+    for (const skye of skyes) {
+      const line = (shot: ShotRuntime, y: number) => {
+        const flat = (p: { x: number; z: number }) => Math.hypot(p.x - shot.x, p.z - shot.z);
+        const hoop = { x: skye.x + Math.sin(skye.yaw) * FLIGHT.guideAhead, z: skye.z + Math.cos(skye.yaw) * FLIGHT.guideAhead };
+        const up = Math.atan2(skye.y - 1 + y - shot.y, flat(hoop)) - Math.atan2(shot.lookY - shot.y, flat({ x: shot.lookX, z: shot.lookZ }));
+        return high / 2 - (Math.tan(up) / Math.tan((HALF_VIEW * Math.PI) / 180)) * (high / 2);
+      };
+      const [flying, asking] = [flightShot(skye, newShot()), flightShot(skye, newShot(), true)];
+      expect(line(flying, FLIGHT.lane + reach)).toBeLessThan(card);
+      expect(line(asking, FLIGHT.lane + reach)).toBeGreaterThan(card);
+      expect(line(asking, -FLIGHT.lane - reach)).toBeLessThan(high);
+      // And she is still in the picture herself.
+      expect(offCentre(asking, skye)).toBeLessThan(HALF_VIEW * 0.9);
     }
   });
 

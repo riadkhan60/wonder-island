@@ -46,6 +46,8 @@ export const RACE = {
   ease: 6,
   /** Seconds standing still with nothing pressed before Go lights up. */
   idle: 6,
+  /** How many wobbles of a race are spoken of. */
+  told: 2,
 } as const;
 
 export type RivalId = (typeof RACE.rivals)[number]["id"];
@@ -81,6 +83,8 @@ export interface LoopRaceState extends RoundClock {
   /** Until when there is a burst of steam, in seconds played. */
   burst: number;
   easing: boolean;
+  /** How often she has wobbled in this race. */
+  wobbles: number;
 }
 
 export type LoopRaceEvent =
@@ -88,7 +92,8 @@ export type LoopRaceEvent =
   | { type: "ready"; laps: number }
   | { type: "go" }
   | { type: "whistle" }
-  | { type: "wobble" }
+  /** She took a bend too fast and wobbled. Only the first times is there a word about it: after that it would be nagging. */
+  | { type: "wobble"; told: boolean }
   /** A whistle at a board: the line is clear. */
   | { type: "clear"; place: BoardPlace }
   /** No whistle at a board: the engine eases off. */
@@ -122,6 +127,7 @@ export function startLoopRace(round: number, seed: number, now: number): LoopRac
     board: null,
     burst: 0,
     easing: false,
+    wobbles: 0,
   };
 }
 
@@ -178,9 +184,15 @@ function drivenOn(state: LoopRaceState, dt: number, input: EngineInput, events: 
   const moved = stepEngine(state.engine, hands, dt, LOOP_LINE);
   const engine = { ...moved.engine };
   let whistled = false;
+  let wobbles = state.wobbles;
   for (const event of moved.events) {
-    if (event.type === "whistle") whistled = true;
-    if (event.type === "whistle" || event.type === "wobble") events.push({ type: event.type });
+    if (event.type === "whistle") {
+      whistled = true;
+      events.push({ type: "whistle" });
+    } else if (event.type === "wobble") {
+      wobbles++;
+      events.push({ type: "wobble", told: wobbles <= RACE.told });
+    }
   }
   if (state.played < state.burst && input.throttle > 0.1 && input.brake <= 0.1 && !engine.wobbling) {
     const top = Math.min(RACE.burstTop, bendSpeed(LOOP_LINE.graph, engine.edge, engine.along));
@@ -188,7 +200,7 @@ function drivenOn(state: LoopRaceState, dt: number, input: EngineInput, events: 
   }
   const along = loopAlong(engine)!;
   const run = state.run + aheadAlong(INNER_LOOP, before, along);
-  return boards({ ...state, engine, run, easing: state.easing && engine.speed > RACE.ease }, along, whistled, events);
+  return boards({ ...state, engine, run, wobbles, easing: state.easing && engine.speed > RACE.ease }, along, whistled, events);
 }
 
 /** The whistle boards: a whistle in good time, or an engine that goes past without one. */

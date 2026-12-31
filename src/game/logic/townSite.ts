@@ -26,12 +26,12 @@ import {
   supportHeight,
 } from "@/game/world/town/layout";
 import { DIGGER_BAY, NEW_ROAD, QUARRY } from "@/game/world/town/sites";
-import { drivingSurface, terrainHeight } from "@/game/world/town/terrain";
+import { coastRadius, drivingSurface, terrainHeight } from "@/game/world/town/terrain";
 import type { BridgeSpec } from "@/game/world/types";
 import type { BridgeCourse } from "./bridgeBuilder";
 import { startStack } from "./craneStack";
 import type { DigCourse } from "./diggerDig";
-import { KART, type DriveSurface, type KartWorld, type Round } from "./kart";
+import { KART, shoreOf, type DriveSurface, type KartWorld, type Round } from "./kart";
 import { startPipes } from "./pipeTunnels";
 
 /** How far a friend, the signpost and the other small things reach, for a digger that bumps into them. */
@@ -144,6 +144,7 @@ export const TOWN_ROADS: KartWorld = {
   ground: groundUnder,
   surface: surfaceUnder,
   deepWater: WORLD.deepWaterLimit,
+  shore: shoreOf(coastRadius, KART.wade),
   get obstacles() {
     standingThings ??= standing();
     return standingThings;

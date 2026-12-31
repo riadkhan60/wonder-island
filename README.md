@@ -388,7 +388,7 @@ site of your own, and the folder when the game has to live somewhere that only t
 | Drive the kart (Turbo Canyon) | Hold `↑` (or `W`) to go and `↓` (or `S`) to brake, then back up; `←` `→` (or `A`, `D`) to steer | Steering buttons bottom left, the Go and Brake pedals bottom right |
 | Hop in or out of the digger (Builder's Town) | `E` next to the digger, and `E` again to hop out at any moment | Hop in the digger button, shown next to it, and Hop out of the digger while driving |
 | Drive the digger (Builder's Town) | The kart's keys: `↑` to go, `↓` to brake, then back up, `←` `→` to steer | The kart's steering buttons and pedals |
-| Scoop sand and tip it out in Digger Dig (Builder's Town) | `Space` | The round Scoop button over the pedals |
+| Scoop with the digger, in Digger Dig or on a free ride (Builder's Town) | `Space` | The round Scoop button over the pedals |
 | Work the crane (Builder's Town) | `←` `→` to swing it, `↓` or `Space` to lower the hook | The round arrow buttons in the bottom corners |
 | Load the scale (Builder's Town) | `↑` to add a brick, `↓` to take one off | The two round brick buttons, bottom right |
 | Set the ramp and let the barrel go (Builder's Town) | `↑` higher, `↓` lower, `Space` to let go | The up and down buttons bottom left, Let go bottom right |
@@ -401,7 +401,7 @@ site of your own, and the folder when the game has to live somewhere that only t
 | Hop on Shimmer the dragonfly, or land (Dewdrop Garden) | `E` next to her, and `E` again to land at any moment | Hop on Shimmer button, shown next to her, and Land while flying |
 | Fly Shimmer (Dewdrop Garden) | Hold `↑` to fly and `←` or `→` to turn; `Space` for up and `↓` for down | Joystick, and the up and down buttons at the right |
 | Hop in or out of the hover racer (Cogwheel City) | `E` next to the racer, and `E` again to hop out at any moment | Hop in the racer button, shown next to it, and Hop out of the racer while driving |
-| Drive the hover racer (Cogwheel City) | The kart's keys, and `Space` to hop | The kart's steering buttons and pedals, and the round Hop button over them |
+| Drive the hover racer (Cogwheel City) | The kart's keys, and `Space` to hop | The kart's steering buttons and pedals, and the round Hop button on the left over the arrows |
 | Ride the letter tube (Cogwheel City) | `E` at either end | Ride the letter tube button, shown at either end |
 | Ride Domino the pony, or hop down (Storybook Castle) | `E` next to her, and `E` again to hop down at any moment | Ride Domino button, shown next to her, and Hop down while riding |
 | Guide Domino (Storybook Castle) | Hold `↑` to go and `↓` for whoa, `←` `→` to steer, `Space` to jump | Steering buttons bottom left; Go, Whoa and Jump bottom right |
@@ -750,13 +750,14 @@ In every world:
     simply races again, one run this time. The first round shows an arrow for the way to go and
     makes the button to press glow, the second shows the arrow, the third leaves it to Yuki's call,
     and each race run again gives a little more help. With the voice off the arrow is always there.
-  - **The flight**, with Skye the eagle. Milo rides once round the mountain on her back, and a
-    child only steers her up or down. Before each place she says where she would like to go:
-    through the high hoop or the low one, over the rainbow or under it, over the cloud or under it.
-    A child who has not chosen yet finds her hovering in front of the place, waiting; once they
-    have, she glides well clear of everything. A place passed the other way just comes round again
-    on the next lap, with a little more help. The first round is the four hoops, the second the
-    two rainbows and two clouds, and the third all eight places, of which any six take Milo home.
+  - **The flight**, with Skye the eagle. Milo rides once round the mountain on her back, and a child
+    only steers her up or down. Before each place she says where she would like to go: through the
+    high hoop or the low one, over the rainbow or under it, over the cloud or under it. A child who
+    has not chosen yet finds her hovering in front of the place, waiting; once they have, she glides
+    well clear of everything. A place passed the other way just comes round again on the next lap,
+    with a little more help. While Skye asks, the picture draws back so that both ways can be seen
+    beside her words. The first round is the four hoops, the second the two rainbows and two clouds,
+    and the third all eight places, of which any six take Milo home.
   - **The ABC climb**, with Gus the goat. Each row of holds has three letters, and Milo climbs to
     the one that comes next in the alphabet: A to G, then H to N, then O to U, and T to Z for fun
     after that. A wrong hold only wobbles while Gus says which letter it is and which one comes
@@ -879,11 +880,13 @@ In every world:
   spills into a stream that runs east to the sea, and a footbridge and a road bridge cross the
   stream to the corner where the pipes sing. There are brick stacks to hop up and a big cushion
   to bounce on. Milo's house is the builders' site hut.
-- **Milo's own digger** waits in its bay beside the shed. Standing next to it, Milo can hop in,
-  and from then on it is the child's to drive anywhere in the town, with the same Go, Brake and
-  wheel as the kart. It is a steady machine, a good deal slower than the kart, with a low hum of
-  its own. Hopping out is allowed at any moment, as with the kart: the digger pulls up first,
-  Milo is set down beside it, and it waits where it stopped. Two of the games are played in it.
+- **Milo's own digger** waits in its bay beside the shed. Standing next to it, Milo can hop in, and
+  from then on it is the child's to drive anywhere in the town, with the same Go, Brake and wheel as
+  the kart. It is a steady machine, a good deal slower than the kart, with a low hum of its own.
+  Hopping out is allowed at any moment, as with the kart: the digger pulls up first, Milo is set
+  down beside it, and it waits where it stopped. Scoop works on a free ride too: one press digs one
+  bucket of earth and tips it out again, and nothing is counted. The arm looks for a free place
+  first and never comes down on a friend. Two of the games are played in it.
 - **Twenty stars**, among them one high above the bouncy cushion, one on top of the brick stacks,
   one on each bridge over the stream, one on top of the sand hill, one in the middle of the
   singing pipes and three far out by the sea.
@@ -976,13 +979,14 @@ In every world:
   - **Loop Line Race**, with Freddie the ferret. Milo drives his engine round the inner track, and
     two of Freddie's cousins race him on the outer one, Tansy in the yellow Marigold and Teasel in
     the blue Bluebell: two laps in the first two rounds and three in the last. A heavy engine takes
-    a bend well only if it is slowed in good time, and at two whistle boards, before the tunnel and
-    before the level crossing, a whistle gets a clear line and a burst of steam. Without one the
-    engine eases off until it has seen that the way is clear. The cousins wait a little for an
-    engine that has fallen behind and hurry a little after one that is ahead. In the first round the
-    quicker of them keeps close behind a child who leads, comes up beside now and then, and leaves
-    the last stretch to the child. Driving all the laps finishes the round, and whoever comes last
-    is cheered as loudly as whoever comes first.
+    a bend well only if it is slowed in good time, or else it wobbles, which is spoken of twice in a
+    race at most. At two whistle boards, before the tunnel and before the level crossing, a whistle
+    gets a clear line and a burst of steam. Without one the engine eases off until it has seen that
+    the way is clear. The cousins wait a little for an engine that has fallen behind and hurry a
+    little after one that is ahead. In the first round the quicker of them keeps close behind a
+    child who leads, comes up beside now and then, and leaves the last stretch to the child. Driving
+    all the laps finishes the round, and whoever comes last is cheered as loudly as whoever comes
+    first.
   - **Tens and Ones Train**, with Maggie the magpie. So many friends are waiting on the platform,
     and the train is to have just enough seats: a coach has ten and a little truck has one. The
     child adds and takes off coaches and trucks and blows the whistle to see if it fits. Up to 29 in
@@ -1526,7 +1530,10 @@ needed to finish them.
   that stands against something comes gently round after a third of a second, and on it goes. It is
   left alone where standing is the point, in a parking bay or at a mailbox. At the end of a siding
   the child is told to brake, and then the engine rolls back by itself, and Shimmer turns to her
-  next ring when she has lost her way.
+  next ring when she has lost her way. At the sea the kart, the digger and the pony stop where the
+  water is a hand deep or a little more, so only wheels and hooves get wet. A pedal, a key or a
+  button that is still held down when a card has closed counts again, so nobody has to let go and
+  press anew.
 - Hints name what a child can see, a thing and its color or a friend close by, and never a point of
   the compass. The friends speak in short sentences, fourteen words at most, and name each button
   just as it is written on it; whoever plays with keys hears the key instead.

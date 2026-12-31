@@ -79,18 +79,21 @@ export function raceShot(sled: Sled, taken: readonly Side[], out: ShotRuntime): 
 /**
  * On Skye's back: this far behind her and this far above, looking at a point
  * this far ahead and this far above her. Only the way she heads turns the
- * camera; however she leans and tips, the sky stays level.
+ * camera; however she leans and tips, the sky stays level. While she asks
+ * which way to go, it draws back a little and looks higher: her words lie over
+ * the top of the picture, and the high hoop has to be seen below them.
  */
-export const FLIGHT_SHOT = { back: 7.5, up: 2.2, ahead: 8, lookUp: 0.4 } as const;
+export const FLIGHT_SHOT = { back: 7.5, up: 2.2, ahead: 8, lookUp: 0.4, asks: { back: 10.5, lookUp: 2.5 } } as const;
 
-export function flightShot(skye: Place, out: ShotRuntime): ShotRuntime {
+export function flightShot(skye: Place, out: ShotRuntime, asks = false): ShotRuntime {
+  const { back, lookUp } = asks ? FLIGHT_SHOT.asks : FLIGHT_SHOT;
   const aheadX = Math.sin(skye.yaw);
   const aheadZ = Math.cos(skye.yaw);
-  out.x = skye.x - aheadX * FLIGHT_SHOT.back;
+  out.x = skye.x - aheadX * back;
   out.y = skye.y + FLIGHT_SHOT.up;
-  out.z = skye.z - aheadZ * FLIGHT_SHOT.back;
+  out.z = skye.z - aheadZ * back;
   out.lookX = skye.x + aheadX * FLIGHT_SHOT.ahead;
-  out.lookY = skye.y + FLIGHT_SHOT.lookUp;
+  out.lookY = skye.y + lookUp;
   out.lookZ = skye.z + aheadZ * FLIGHT_SHOT.ahead;
   return out;
 }

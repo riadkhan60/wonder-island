@@ -11,6 +11,7 @@ import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import type { CityGameId } from "@/game/world/types";
 import { byTouch, playCity, readyCity, STANDING } from "@/test/cityGames";
+import { rulesAt, styleRules } from "@/test/styles";
 import { ButtonPicture } from "../art/cityButtonArt";
 import { act, CityButtons, holdHandlers, HoverPad, PEDALS, pressHandlers, type HoverPedal } from "./CityPads";
 import { cityPad, type CityPad, type CityPicture } from "./cityPad";
@@ -239,6 +240,15 @@ describe("the racer's pad", () => {
     expect(tags(html).slice(0, 2).map(named)).toEqual(["Steer left", "Steer right"]);
     const words = Array.from(html.matchAll(/pedal__word">([^<]+)</g), ([, word]) => word);
     expect(words).toEqual(["Back", "Go", "Hop"]);
+  });
+
+  it("has Hop over the arrows, where Domino's Jump is, and not over the racer or the pedals", () => {
+    for (const [wide, high] of [[390, 664], [844, 390], [1280, 720]]) {
+      const hop = rulesAt(styleRules("city.css"), wide, high)['.drives[data-kind="hover"] .btn.hover-hop'];
+      const jump = rulesAt(styleRules("castle.css"), wide, high)[".btn.reins__jump"];
+      expect(hop["inset-inline"]).toBe(`${jump["inset-inline-start"]} auto`);
+      expect(hop["inset-block-end"]).toBe(jump["inset-block-end"]);
+    }
   });
 
   it("lights the one it is told to, and no other", () => {

@@ -96,6 +96,8 @@ export interface GameEventMap {
   "kart-out": Record<string, never>;
   /** Something happened to the kart as Milo drove it about: a soft bump, a splash, a hop off a ramp. */
   "kart-event": KartEvent;
+  /** The digger's arm as Milo drives it about: the bucket goes in, starts to tip and pours, at this place; or there is no room for it to come down. */
+  "free-dig": { does: "scoop" | "tip" | "pour" | "tight"; x: number; z: number };
   /** Something happened to the steam engine as Milo drove it about: a whistle, a wobble, the turntable turning. */
   "engine-event": EngineEvent;
   /** Something happened to the hover racer in Cogwheel City as Milo drove it about: a hop, a boost, a splash, a soft bump. */

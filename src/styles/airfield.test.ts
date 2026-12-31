@@ -256,10 +256,14 @@ describe("the buttons of the holds", () => {
 });
 
 describe("the plane's Loop", () => {
-  it("has the place that Hop has, and whatever keeps clear of Hop keeps clear of it", () => {
-    const forHop = CITY.filter(({ selector }) => selector.includes('[data-game="hovering"]') || (selector.includes('[data-kind="hover"]') && selector.includes("kart-pad__action")));
-    expect(forHop.length).toBeGreaterThan(5);
-    for (const { selector } of forHop) expect(selector).toContain(selector.includes("data-game") ? '[data-game="zooming"]' : '[data-kind="plane"]');
+  it("has whatever keeps clear of Hop keep clear of it, and the button to hop out beside it: Hop itself is over the racer's arrows", () => {
+    // Only on which side the words stand is each one's own: Hop is at the left, and Loop at the right.
+    const forHop = CITY.filter(({ selector }) => selector.includes('[data-game="hovering"]')).filter(({ selector }) => selector !== '.activity[data-game="hovering"] .activity__talk');
+    expect(forHop.length).toBeGreaterThan(3);
+    for (const { selector } of forHop) expect(selector).toContain('[data-game="zooming"]');
+    const outs = CITY.filter(({ selector }) => selector.includes("kart-pad__action"));
+    expect(outs).toHaveLength(2);
+    for (const { selector } of outs) expect(selector).toContain('[data-kind="plane"]');
   });
 
   /** How big a steering button is. */

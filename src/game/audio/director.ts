@@ -45,7 +45,7 @@ import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { BUFFERS_LINE } from "@/game/logic/railwayWords";
 import { engineSounds, railwaySounds, steamSound } from "./railwaySounds";
 import { audio, type EngineSound, type MusicId, type PlayOptions, type SfxId } from "./audio";
-import { answersTownCall, diggerHum, DIGGER_STARTS, settlesTownCall, townSounds, type Sound } from "./townSounds";
+import { answersTownCall, diggerHum, DIGGER_STARTS, scoopSounds, settlesTownCall, townSounds, type Sound } from "./townSounds";
 import { answersHarbourCall, harbourSounds, settlesHarbourCall } from "./harbourSounds";
 import { answersCityCall, citySounds, hoverHum, hoverSounds, settlesCityCall, TUBE_SOUNDS } from "./citySounds";
 import { answersCastleCall, castleSounds, GETS_DOWN, GETS_UP, Hooves, ponySounds, riddenNow, settlesCastleCall } from "./castleSounds";
@@ -1335,6 +1335,7 @@ export function connectAudio(): () => void {
     gameEvents.on("kart-event", (event) => {
       for (const heard of kartSounds(event)) sound(heard);
     }),
+    gameEvents.on("free-dig", ({ does }) => scoopSounds(does).forEach(sound)),
     gameEvents.on("hover-event", (event) => {
       for (const heard of hoverSounds(event, knock)) sound(heard);
     }),

@@ -25,6 +25,28 @@ export interface Round {
   reach: number;
 }
 
+/** Where the sea begins, and how low the ground under it may be and still be driven on. */
+export interface Shore {
+  deepest: number;
+  atSea(x: number, z: number): boolean;
+}
+
+/** The sea round an island whose coast is so far out, by the way one looks. */
+export function shoreOf(coastRadius: (angle: number) => number, deepest: number): Shore {
+  return { deepest, atSea: (x, z) => Math.hypot(x, z) > 0.9 * coastRadius(Math.atan2(z, x)) };
+}
+
+/**
+ * Whether the water at a point is too deep to go into from a place where the
+ * ground is at `here`. Whoever has come down a stream to the sea stands
+ * deeper than the sea lets anybody in, and may always go where it is less deep.
+ */
+export function tooDeep(world: Pick<KartWorld, "ground" | "deepWater" | "shore">, x: number, z: number, here = Infinity): boolean {
+  const bed = world.ground(x, z);
+  const { shore } = world;
+  return bed < world.deepWater || (shore !== undefined && bed < Math.min(shore.deepest, here) && shore.atSea(x, z));
+}
+
 /** The ground a kart drives on, and what stands on it. */
 export interface KartWorld {
   /** The height of whatever the wheels stand on at a point: the ground, or a ramp. */
@@ -34,6 +56,8 @@ export interface KartWorld {
   surface(x: number, z: number): DriveSurface;
   /** Ground lower than this is under water too deep to drive into. */
   deepWater: number;
+  /** At the sea it is too deep sooner than in a stream or a ford, which are there to be driven through. */
+  shore?: Shore;
   obstacles: readonly Round[];
 }
 
@@ -89,6 +113,8 @@ export const KART = {
   bumpQuiet: 0.8,
   /** Once deep water has been heard, it is quiet for this long after the last touch of it: one long push is one splash. */
   splashPause: 2,
+  /** How low the ground at the sea may be and still be driven on: a hand deep, so that its wheels get wet and nothing more. */
+  wade: -0.25,
   /** How high the middle of Milo's body is above the wheels when he sits in it. */
   seat: 0.6,
 } as const;
@@ -380,9 +406,10 @@ function driven(kart: Kart, input: KartInput, dt: number, world: KartWorld, even
   let wet = false;
 
   // Deep water, and a step too tall for the wheels, stop it; it slides along them if it can.
-  const shut = (px: number, pz: number) => world.ground(px, pz) < world.deepWater || world.support(px, pz) - kart.y > KART.climb;
+  const bed = world.ground(kart.x, kart.z);
+  const shut = (px: number, pz: number) => tooDeep(world, px, pz, bed) || world.support(px, pz) - kart.y > KART.climb;
   if (shut(x, z)) {
-    wet = world.ground(x, z) < world.deepWater;
+    wet = tooDeep(world, x, z, bed);
     if (!shut(x, kart.z)) {
       squarely = Math.max(squarely, Math.abs(headZ));
       z = kart.z;
@@ -444,7 +471,8 @@ function flown(kart: Kart, dt: number, world: KartWorld, events: KartEvent[]): K
 
 /** The places near a kart: where nothing stands and the water is not deep. */
 function kartRoom(kart: Kart, world: KartWorld): Room {
-  return { y: kart.y, climb: KART.climb, at: (x, z) => (world.ground(x, z) < world.deepWater || !clearOf(world.obstacles, x, z, KART.radius) ? NaN : world.support(x, z)) };
+  const bed = world.ground(kart.x, kart.z);
+  return { y: kart.y, climb: KART.climb, at: (x, z) => (tooDeep(world, x, z, bed) || !clearOf(world.obstacles, x, z, KART.radius) ? NaN : world.support(x, z)) };
 }
 
 /** Whether a round vehicle that reaches so far stands clear of everything at a place. */

@@ -6,18 +6,24 @@ import { dampAngle, expDamp } from "@/game/core/math";
 import { input, jumpNow } from "@/game/input/input";
 import { driveFor, pressesFor, type PressKeys } from "@/game/logic/actionInput";
 import { TOWN_BRIDGE, TOWN_DIG, TOWN_ROADS } from "@/game/logic/townSite";
+import { gameEvents } from "@/game/state/events";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
+import { spawnBurst } from "../../effects/particleBus";
 import { followHeading, kartPlace } from "../canyon/drive";
 import { newCarry } from "../peaks/carry";
 import type { Place } from "../peaks/rides";
 import { dampShot, newShot } from "../peaks/shots";
 import { armPose, carryInDigger, diggerShot } from "./digger";
 import { atWork, carryAtControls, ditchShot, machineShot, sandInBucket, slewFor, sprayOn, waterReach, workHeading, workSide, type MachineGame } from "./playKit";
+import { SANDS } from "./palette";
 import { townView } from "./townView";
 
 /** How quickly the digger's tip and lean settle after the ground under its tracks, and its house swings round to what it scoops or tips into, as rates per second. */
 const SETTLE = { tilt: 10, slew: 6 } as const;
+
+/** What falls out of the bucket when it is tipped between the games. */
+const EARTH = [SANDS.shade, SANDS.light, SANDS.shade] as const;
 
 /** Before Milo's controller and the physics step, so he is carried to where the digger is this very frame. */
 const BEFORE_THE_CONTROLLER = -60;
@@ -34,18 +40,19 @@ const aimed: Place = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
 /**
  * Runs Builder's Town's games and its driving every frame. Between games it
  * drives the digger with the stick, the arrow keys and the buttons (forward
- * to go, back or the jump button to brake and back up, left and right to
+ * to go, back to brake and back up, left and right to
  * steer). While one of the town's six games is on it moves that game on,
  * and turns each key that has just gone down into a press of the game's
  * own buttons: the digger's Scoop, the crane's levers, a brick more or
  * less, the ramp higher or lower and its barrel let go, the pipe yard's
- * arrows and its turn.
+ * arrows and its turn. Between the games Scoop is the digger's too: one press
+ * is one scoop, down, up and tipped out again.
  *
  * It tells Milo's controller where he is: in the digger's cab, a paw on
  * each lever, turned with its house as the arm swings round to the sand or
  * the truck; or standing at a machine's controls. It tells the camera what
  * to look at: the digger from behind and above, or from one side of its arm
- * while it works at the sand or the truck; a ditch from over the
+ * while that works; a ditch from over the
  * digger while it is measured and bridged; or a machine and everything its
  * round is played with, drawn back to the fountain once the pipes are
  * joined. And every frame it tells the drawing where the digger is, how its
@@ -67,6 +74,8 @@ export function BuildingGames() {
     drawn: false,
     /** The keys that were down last frame: a press is a key that has just gone down. */
     keys: { left: false, right: false, up: false, down: false, jump: false } as PressKeys,
+    /** The wheel, the pedals and Scoop between the games. */
+    hands: { steer: 0, throttle: 0, brake: 0, scoop: false, whistle: false, hop: false },
   });
 
   useEffect(
@@ -81,6 +90,15 @@ export function BuildingGames() {
     [],
   );
 
+  // A scoop between the games is tipped out where it was taken: a little earth falls.
+  useEffect(
+    () =>
+      gameEvents.on("free-dig", ({ does, x, z }) => {
+        if (does === "pour") spawnBurst({ x, y: townView.digger.place.y + 1.5, z, count: 16, colors: EARTH, speed: 0.8, lift: 0.4, gravity: 8, life: 0.7, size: 0.2 });
+      }),
+    [],
+  );
+
   useFrame((three, rawDelta) => {
     const h = held.current;
     const now = runtime.time;
@@ -91,7 +109,7 @@ export function BuildingGames() {
     // --- Move on the game that is on, with the presses of its buttons; or drive the digger, between the games. ---
     const on = game.activity;
     const jump = jumpNow();
-    const pedals = driveFor(input.keys, input.stick, jump, on?.id);
+    const pedals = driveFor(input.keys, input.stick, jump, on?.id ?? "digging");
     const milo = { x: runtime.player.x, z: runtime.player.z };
     const { keys } = h;
     const before = { ...keys };
@@ -106,7 +124,11 @@ export function BuildingGames() {
         for (const press of pressesFor(on.id, keys, before)) game.pressActivity(press);
       }
     } else {
-      game.tickDrive(now, pedals, milo);
+      h.hands.steer = pedals.steer;
+      h.hands.throttle = pedals.throttle;
+      h.hands.brake = pedals.brake;
+      h.hands.scoop = keys.jump && !before.jump;
+      game.tickDrive(now, h.hands, milo);
     }
     game = useGameStore.getState();
     const session = game.activity;
@@ -117,6 +139,7 @@ export function BuildingGames() {
     const drawn = townView.digger;
     drawn.shown = digger !== null;
     const dig = played?.id === "digging" ? played.state : null;
+    const free = session ? undefined : game.drive?.scoop;
     if (digger) {
       kartPlace(digger, TOWN_ROADS, aimed);
       const { place } = drawn;
@@ -127,11 +150,12 @@ export function BuildingGames() {
       place.pitch = h.drawn ? expDamp(place.pitch, aimed.pitch, SETTLE.tilt, dt) : aimed.pitch;
       place.roll = h.drawn ? expDamp(place.roll, aimed.roll, SETTLE.tilt, dt) : aimed.roll;
       // In Digger Dig its house swings round to the sand or the truck when one is within reach, and its arm scoops and tips.
-      const busy = dig ? Math.max(0, dig.busy - dig.played) : 0;
-      const swung = dig ? slewFor(digger, dig.bucket, TOWN_DIG) : 0;
+      const bucket = dig?.bucket ?? free?.bucket ?? "empty";
+      const busy = dig ? Math.max(0, dig.busy - dig.played) : (free?.busy ?? 0);
+      const swung = dig ? slewFor(digger, dig.bucket, TOWN_DIG) : (free?.slew ?? 0);
       drawn.slew = h.drawn ? dampAngle(drawn.slew, swung, SETTLE.slew, dt) : swung;
-      armPose(dig ? dig.bucket : "empty", busy, drawn.pose);
-      drawn.sand = dig !== null && sandInBucket(dig.bucket, busy);
+      armPose(bucket, busy, drawn.pose);
+      drawn.sand = sandInBucket(bucket, busy);
     } else {
       drawn.sand = false;
     }
@@ -148,10 +172,10 @@ export function BuildingGames() {
     const machine = session && isMachine(session.id) ? session.id : null;
     if (seated) {
       carryInDigger(drawn.place, digger, h.carry, drawn.slew);
-      // The camera looks from behind the tracks; but while the digger works in Digger Dig, from one side of its arm, where the bucket shows past the cab.
+      // The camera looks from behind the tracks; but while its arm works, from one side of that, where the bucket shows past the cab.
       const working = dig !== null && atWork(digger, dig.bucket, TOWN_DIG);
-      if (!dig || !working) h.side = 0;
-      else if (h.side === 0) h.side = workSide(slewFor(digger, dig.bucket, TOWN_DIG));
+      if (!working && !free) h.side = 0;
+      else if (h.side === 0) h.side = workSide(dig ? slewFor(digger, dig.bucket, TOWN_DIG) : (free?.slew ?? 0));
       const look = h.side === 0 ? digger.yaw : workHeading(digger.yaw, drawn.slew, h.side);
       h.heading = h.framed ? followHeading(h.heading, look, dt) : look;
       // While a ditch is measured and bridged, the camera rises over the digger to show the whole of it.

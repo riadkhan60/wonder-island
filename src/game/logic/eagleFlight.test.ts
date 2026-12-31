@@ -3,6 +3,7 @@ import { createRng } from "@/game/core/rng";
 import { SKY_CORRIDOR, SKY_JOIN, SKY_SITES, SKY_STAR_SHARES, SKY_TRACK } from "@/game/world/peaks/courses";
 import { homeLength } from "@/game/world/peaks/skyPath";
 import {
+  asksTheWay,
   flightCalls,
   flightComplete,
   flightCue,
@@ -149,6 +150,17 @@ describe("a flight with Skye", () => {
     }
     expect(ofType(events, "through")).toHaveLength(8);
     expect(ofType(events, "missed")).toHaveLength(0);
+  });
+
+  it("knows that she is asking from the moment she does until the place is behind her", () => {
+    const { events, states } = fly(listening, COURSE, { round: 3 });
+    for (const call of ofType(events, "call")) {
+      const then = states.findIndex((s) => s.time >= call.at - 1e-9);
+      expect([states[then - 1], states[then]].map(asksTheWay)).toEqual([false, true]);
+      const past = states.findIndex((s, i) => i > then && s.nextPass > states[then].calledPass);
+      expect(states.slice(then, past).every(asksTheWay)).toBe(true);
+      expect(asksTheWay(states[past])).toBe(false);
+    }
   });
 
   it("flies one lap and lands when every place of the round is done", () => {

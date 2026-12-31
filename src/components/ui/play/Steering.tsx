@@ -26,6 +26,8 @@ export type DriveKind = "drive" | "aim" | "dig";
 
 /** The ways held down on the buttons right now. Both sides at once cancel out, as on a stick. */
 const held = new Set<Arrow | "back">();
+/** Whether a thumb is on the brake. */
+let braking = false;
 /** A button pressed with the keyboard lets go by itself after a moment. */
 const keyLetGo = new Map<Push, number>();
 /** How long a press from the keyboard holds, in milliseconds: about as long as a quick tap. */
@@ -34,6 +36,7 @@ const KEY_HOLD_MS = 600;
 export function push(what: Push, down: boolean): void {
   // The brake goes through the jump key's hold, so the brake and the go pedal held together brake, as the arrow keys do.
   if (what === "brake" || what === "rise") {
+    if (what === "brake") braking = down;
     holdJump(down);
     return;
   }
@@ -43,9 +46,23 @@ export function push(what: Push, down: boolean): void {
   }
   if (down) held.add(what);
   else held.delete(what);
+  stickFromHeld();
+}
+
+function stickFromHeld(): void {
   input.stick.x = (held.has("right") ? 1 : 0) - (held.has("left") ? 1 : 0);
   // The digger's brake wins over its go pedal while both are held, as a kart's brake does.
   input.stick.y = held.has("back") ? -1 : (held.has("up") ? 1 : 0) - (held.has("down") ? 1 : 0);
+}
+
+/**
+ * The thumbs that are still on their buttons count again: called when a card
+ * or a menu has gone, which let go of everything. Hop and Shimmer's two are
+ * left out: a new hop would be one that nobody asked for.
+ */
+export function takeThumbsUpAgain(): void {
+  if (held.size > 0) stickFromHeld();
+  if (braking) holdJump(true);
 }
 
 function letGo(what: Push): void {
@@ -166,6 +183,16 @@ export function DrivePad({ kind, glow = null, children }: { kind: DriveKind; glo
       </div>
       {children}
     </div>
+  );
+}
+
+/** The digger's Scoop between the games, where it stands in Digger Dig: a press is one whole scoop. It pushes what the jump key does. */
+export function ScoopButton() {
+  const hold = useHold("rise");
+  return (
+    <button type="button" className="btn btn--xl btn--round lever lever--scoop drives__scoop" aria-label="Scoop" {...hold}>
+      <Icon name="scoop" />
+    </button>
   );
 }
 

@@ -8,11 +8,11 @@
 import { WORLD } from "@/game/world/castle/config";
 import { BALLOON, BRIDGES, DRAGONET_NEST, FREE_HURDLES, HAYSTACKS, HOME, MAZE_GATE, MUSIC_BOX, NPCS, PONY_PLACE, SHUTTERS, SIGNPOST, STEPS, hurdlesInRound, roundsAlong, supportHeight } from "@/game/world/castle/layout";
 import { BROOK, COURSE_HALF } from "@/game/world/castle/sites";
-import { brookDistance, courseDistance, terrainHeight } from "@/game/world/castle/terrain";
+import { brookDistance, coastRadius, courseDistance, terrainHeight } from "@/game/world/castle/terrain";
 import { castleObstacles, solids } from "@/game/world/clearance";
 import { BRIDGE_RAIL_INSET, bridgeLocal } from "@/game/world/props";
-import type { KartWorld, Round } from "./kart";
-import type { PonyWorld } from "./pony";
+import { shoreOf, type KartWorld, type Round } from "./kart";
+import { PONY, type PonyWorld } from "./pony";
 
 /** Where Domino waits for Milo. */
 export const DOMINO_HOME = PONY_PLACE;
@@ -100,6 +100,7 @@ function ridden(surface: PonyWorld["surface"], hurdles: PonyWorld["hurdles"], th
     support: supportHeight,
     ground: groundUnder,
     deepWater: WORLD.deepWaterLimit,
+    shore: shoreOf(coastRadius, PONY.wadesTo),
     surface,
     hurdles,
     get obstacles() {

@@ -16,6 +16,7 @@ import { CANYON_POST } from "@/game/logic/canyonDriving";
 import { CITY_CUP } from "@/game/logic/cityDriving";
 import { stackGlow, stopCount, type StackState } from "@/game/logic/craneStack";
 import { digGlow, digGuide, scoopWould, type DigState } from "@/game/logic/diggerDig";
+import type { VehicleKind } from "@/game/logic/vehicles";
 import { flightCue, upcomingSite } from "@/game/logic/eagleFlight";
 import { hoverGlow } from "@/game/logic/hoverCup";
 import { choiceLook, SKITTLES, type SkittlesState } from "@/game/logic/kartSkittles";
@@ -292,9 +293,10 @@ export function keyHints(id: ActionGameId): KeyHint[] {
  * The card of keys while Milo drives his kart about between the games: the
  * same keys as in the driving games and, while E is the way out, that too.
  * While E does something else from the seat, the prompt for that says so.
+ * The digger has the keys of Digger Dig, with Scoop.
  */
-export function freeDriveHints(action: PlayAction | null): KeyHint[] {
-  const card = drivingKeys();
+export function freeDriveHints(action: PlayAction | null, vehicle?: VehicleKind): KeyHint[] {
+  const card = keyHints(vehicle === "digger" ? "digging" : "laps");
   return action === "kart-out" ? [...card, { keys: ["E"], what: "Hop out" }] : card;
 }
 

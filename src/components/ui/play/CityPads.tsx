@@ -157,7 +157,7 @@ function PedalButton({ pedal, glow, kept }: { pedal: HoverPedal; glow: boolean; 
   );
 }
 
-/** The hover racer under two thumbs: the wheel on one side, and on the other Back and Go, with Hop over them, which stays pressed in while a press of it is kept for the canal. */
+/** The hover racer under two thumbs: the wheel on one side with Hop over it, and on the other Back and Go. Hop stays pressed in while a press of it is kept for the canal. */
 export function HoverPad({ glow, kept }: { glow?: HoverPedal; kept?: boolean }) {
   return (
     <div className="drives" data-kind="hover">

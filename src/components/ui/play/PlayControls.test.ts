@@ -6,6 +6,7 @@ import { hopIn, waitingKart } from "@/game/logic/freeDrive";
 import { vehicleIn } from "@/game/logic/vehicles";
 import type { WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
+import { rulesAt, styleRules } from "@/test/styles";
 import { PlayControls } from "./PlayControls";
 
 /**
@@ -93,6 +94,27 @@ describe("the play controls", () => {
     const canyon = controls("canyon", true, seated("canyon"));
     expect(inside(canyon, "Hop out of the kart")).toContain("<path");
     expect(inside(canyon, "Hop out of the digger")).toBeNull();
+  });
+
+  it("keeps the pad of what he drives out of sight behind a card, for the thumb that stays on Go, and nothing else", () => {
+    const html = controls("canyon", true, { ...seated("canyon"), panel: "settings" });
+    expect(html).toMatch(/class="kart-pad" data-away/);
+    expect(html).toContain("pedal--go");
+    expect(html).not.toContain("Hop out");
+    expect(controls("canyon", true, seated("canyon"))).not.toContain("data-away");
+    // On foot, and with a keyboard, there is nothing to keep.
+    expect(controls("canyon", true, { panel: "settings" })).toBe("");
+    expect(controls("canyon", false, { ...seated("canyon"), panel: "settings" })).toBe("");
+    expect(rulesAt(styleRules("hud.css"), 844, 390)[".kart-pad[data-away]"]).toEqual({ visibility: "hidden" });
+  });
+
+  it("gives the digger its Scoop, on the pad and among the keys, and the kart none", () => {
+    const touch = controls("town", true, seated("town"));
+    expect(touch).toContain('data-kind="dig"');
+    expect(touch).toMatch(/drives__scoop" aria-label="Scoop"/);
+    expect(touch).toContain("Hop out of the digger");
+    expect(controls("town", false, seated("town"))).toContain("Scoop");
+    expect(controls("canyon", true, seated("canyon"))).not.toContain("Scoop");
   });
 
   it("gives the hover racer its own pad and its own keys, with Hop, which jumps the canal, where a kart has a brake", () => {

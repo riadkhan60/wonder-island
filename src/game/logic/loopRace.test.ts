@@ -29,6 +29,15 @@ const careful: Driver = (s) => {
 };
 
 describe("Loop Line Race", () => {
+  it("speaks of the first two wobbles of a race and no more, however many there are", () => {
+    for (const round of [1, 2, 3]) {
+      const { events } = race(round, () => GO);
+      const told = events.flatMap((e) => (e.type === "wobble" ? [e.told] : []));
+      expect(told.length, `round ${round}`).toBeGreaterThan(3);
+      expect(told.map((is, i) => is === i < RACE.told), `round ${round}`).not.toContain(false);
+    }
+  });
+
   it("waits for the child to pull Go before anyone sets off", () => {
     const { s, types } = race(1, () => NOTHING, 20);
     expect(s.phase).toBe("ready");

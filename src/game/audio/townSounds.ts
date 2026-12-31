@@ -221,6 +221,13 @@ export function townSounds(activity: TownEvent, game: ActivityGame | undefined, 
   return [];
 }
 
+/** What the digger's arm sounds like on a free ride: in it goes, and the earth runs out again; or a small low note where there is no room for it. */
+export function scoopSounds(does: "scoop" | "tip" | "pour" | "tight"): Sound[] {
+  if (does === "scoop") return [["scoop"]];
+  if (does === "tip") return [["sandpour"]];
+  return does === "tight" ? NUDGE : [];
+}
+
 /**
  * What a child does in answer to a friend's call in the town: a scoop tipped
  * in and a truck filled, a block set down where the picture has it or

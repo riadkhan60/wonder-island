@@ -8,7 +8,7 @@ import { BASE_HEIGHT } from "@/game/world/town/terrain";
 import { BRIDGING, along, bridgeGuide, ditchRounds, startBridge, tickBridge, type BridgeState } from "./bridgeBuilder";
 import { STACKING, startStack } from "./craneStack";
 import { scoopDig, startDig, tickDig } from "./diggerDig";
-import { IDLE, KART, parkedKart, stepKart, type Kart, type KartInput, type KartWorld, type Round } from "./kart";
+import { IDLE, KART, parkedKart, stepKart, tooDeep, type Kart, type KartInput, type KartWorld, type Round } from "./kart";
 import { PIPING, joined, startPipes } from "./pipeTunnels";
 import { CONTROL_SPOTS, TOWN_BRIDGE, TOWN_DIG, TOWN_REST, TOWN_ROADS } from "./townSite";
 import { DIGGER } from "./vehicles";
@@ -234,7 +234,8 @@ describe("the digger at the water", () => {
       for (let s = 1; s < length; s += 3) {
         for (const side of [-1, 1]) {
           const spot = { x: a.x + alongX * s - alongZ * side * 9, z: a.z + alongZ * s + alongX * side * 9 };
-          if (!free(spot)) continue;
+          // Nobody sets out from the sea beside the stream's mouth: no digger gets there.
+          if (!free(spot) || tooDeep(TOWN_ROADS, spot.x, spot.z)) continue;
           for (const slant of [-0.6, -0.3, 0, 0.3, 0.6]) {
             const yaw = Math.atan2(alongZ * side, -alongX * side) + slant;
             const wet = hold(parkedKart({ ...spot, yaw }, TOWN_ROADS), ON, 5);

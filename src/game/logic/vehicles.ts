@@ -19,6 +19,7 @@ import { CASTLE_GROUND, CASTLE_PARK, DOMINO_HOME } from "./castleSite";
 import { BALL_HOME, FAIR_GROUND } from "./fairSite";
 import { hopIn, hopOut, tickDrive, waitingKart, type DriveEvent, type DriveState } from "./freeDrive";
 import { leaveHover, tickHover } from "./freeHover";
+import { leaveDigger, tickDigger, type DiggerInput } from "./freeScoop";
 import { leavePlane, leftPlane, tickPlane, type MiloAt } from "./freePlane";
 import { getDown, tickRiding } from "./freeRide";
 import { leaveBall, tickRoll } from "./freeRoll";
@@ -34,8 +35,8 @@ import { ENGINE_LINE, RAILWAY_GROUND } from "./railwaySite";
 
 export type VehicleKind = "kart" | "digger" | "engine" | "boat" | "hover" | "pony" | "ball" | "plane";
 
-/** The wheel and the pedals, and whatever else some vehicle has to pull or press: the engine's whistle, the racer's Hop, the plane's Loop. */
-export type DriverInput = EngineInput & HoverInput;
+/** The wheel and the pedals, and whatever else some vehicle has to pull or press: the engine's whistle, the racer's Hop, the plane's Loop, the digger's Scoop. */
+export type DriverInput = EngineInput & HoverInput & DiggerInput;
 
 export interface Vehicle {
   kind: VehicleKind;
@@ -50,7 +51,7 @@ export interface Vehicle {
   /** Set for the steam engine, which runs on rails: the lines it runs on and where on them it waits. */
   line?: EngineLine;
   /**
-   * For something that does not go on wheels: its own way of moving on, and of
+   * For something that does not go on wheels, or does more than go: its own way of moving on, and of
    * letting Milo out, and of standing somewhere when he goes off some other
    * way. Without it, it goes as the kart does. The plane wants to know where
    * he is as well: she looks out for him as she flies home.
@@ -66,7 +67,17 @@ export interface Vehicle {
 export const DIGGER = { gear: 0.6 } as const;
 
 const KART: Vehicle = { kind: "kart", roads: CANYON_ROADS, home: KART_HOME, gear: 1 };
-const DIGGER_VEHICLE: Vehicle = { kind: "digger", roads: TOWN_ROADS, home: DIGGER_HOME, gear: DIGGER.gear };
+const DIGGER_VEHICLE: Vehicle = {
+  kind: "digger",
+  roads: TOWN_ROADS,
+  home: DIGGER_HOME,
+  gear: DIGGER.gear,
+  // On wheels as a kart, with an arm besides.
+  own: {
+    tick: (state, now, input) => tickDigger(state, now, input, TOWN_ROADS, DIGGER.gear),
+    hopOut: (state) => leaveDigger(state, TOWN_ROADS),
+  },
+};
 
 /** The steam engine: it goes where the rails go, so its home is a place on them. */
 const { x: engineX, z: engineZ, yaw: engineYaw } = waitingEngine(ENGINE_LINE, 0).kart;

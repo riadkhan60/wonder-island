@@ -120,6 +120,19 @@ export function resetInput(): void {
   input.cameraZoom = 0;
 }
 
+/** The keys that are down in truth, whatever has been let go of for the child: they went down in the game and have not come up yet. */
+const reallyDown = new Set<string>();
+
+/**
+ * The keys that are still down count again: called when a card or a menu has
+ * gone. A child who holds Go right through a card drives on, instead of
+ * rolling out with a finger on the key. The jump key is left out, for it
+ * would be a new hop, or a new scoop, that nobody asked for.
+ */
+export function takeKeysUpAgain(): void {
+  for (const code of reallyDown) input.keys[KEY_BINDINGS[code]] = true;
+}
+
 const KEY_BINDINGS: Record<string, keyof InputState["keys"]> = {
   KeyW: "up",
   ArrowUp: "up",
@@ -238,6 +251,7 @@ export function bindKeyboard(handlers: KeyboardHandlers, source: KeyboardSource 
     switch (action.type) {
       case "hold":
         input.keys[action.key] = true;
+        reallyDown.add(event.code);
         if (action.preventDefault) event.preventDefault();
         break;
       case "jump":
@@ -260,12 +274,17 @@ export function bindKeyboard(handlers: KeyboardHandlers, source: KeyboardSource 
 
   const onKeyUp = (raw: Event) => {
     const { code } = raw as KeyboardEvent;
+    reallyDown.delete(code);
     const binding = KEY_BINDINGS[code];
     if (binding) input.keys[binding] = false;
     if (code === "Space") holdJump(false);
   };
 
-  const onBlur = () => resetInput();
+  // Away from the window nobody hears a key come up.
+  const onBlur = () => {
+    reallyDown.clear();
+    resetInput();
+  };
 
   source.addEventListener("keydown", onKeyDown);
   source.addEventListener("keyup", onKeyUp);
@@ -274,5 +293,6 @@ export function bindKeyboard(handlers: KeyboardHandlers, source: KeyboardSource 
     source.removeEventListener("keydown", onKeyDown);
     source.removeEventListener("keyup", onKeyUp);
     source.removeEventListener("blur", onBlur);
+    reallyDown.clear();
   };
 }

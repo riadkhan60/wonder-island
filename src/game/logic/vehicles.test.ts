@@ -74,10 +74,10 @@ describe("the vehicles of the worlds", () => {
     expect(boat.kind).toBe("boat");
     expect(boat.roads).toBe(HARBOUR_WATER);
     expect(boat.home).toEqual(BOAT_HOME);
-    // It moves on, and lets Milo out, in ways of its own.
+    // It moves on, and lets Milo out, in ways of its own; and so does the digger, for its arm.
     expect(boat.own).toBeDefined();
+    expect(digger.own).toBeDefined();
     expect(kart.own).toBeUndefined();
-    expect(digger.own).toBeUndefined();
     expect(engine.own).toBeUndefined();
     expect(boat.line).toBeUndefined();
     const hover = vehicleIn("city")!;

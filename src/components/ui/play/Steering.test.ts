@@ -2,8 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { driveFor, pressesFor, type PressKeys } from "@/game/logic/actionInput";
-import { input } from "@/game/input/input";
-import { DrivePad, pedalPush, push } from "./Steering";
+import { input, resetInput } from "@/game/input/input";
+import { DrivePad, pedalPush, push, takeThumbsUpAgain } from "./Steering";
 
 /** No key held: the pedals on the screen are all that drives here. */
 const NO_KEYS: PressKeys = { left: false, right: false, up: false, down: false, jump: false };
@@ -53,6 +53,41 @@ describe("the digger's pedals in Digger Dig", () => {
   it("would scoop from the karts' brake, which is why the digger's pedal is its own", () => {
     push(pedalPush("drive", "brake"), true);
     expect(read().presses).toEqual(["scoop"]);
+  });
+});
+
+describe("a thumb that stays on its button right through a card", () => {
+  it("counts again when the card has gone, on Go, the wheel and the brake", () => {
+    push("up", true);
+    push("right", true);
+    resetInput();
+    takeThumbsUpAgain();
+    expect(input.stick).toEqual({ x: 1, y: 1 });
+    push("right", false);
+    push("up", false);
+    push("brake", true);
+    resetInput();
+    takeThumbsUpAgain();
+    expect(input.jumpHeld).toBe(true);
+    push("brake", false);
+  });
+
+  it("does not count when it has been lifted, and makes no new hop", () => {
+    push("up", true);
+    push("rise", true);
+    resetInput();
+    push("up", false);
+    takeThumbsUpAgain();
+    expect(input.stick).toEqual({ x: 0, y: 0 });
+    expect(input.jumpHeld).toBe(false);
+    push("rise", false);
+  });
+
+  it("leaves the stick alone when no thumb is on a button: the joystick has it", () => {
+    input.stick.x = 0.4;
+    takeThumbsUpAgain();
+    expect(input.stick.x).toBe(0.4);
+    input.stick.x = 0;
   });
 });
 
