@@ -90,6 +90,20 @@ describe("a thing with rock in it, as it is drawn", () => {
     await on.leave();
   });
 
+  it("waits for another shape when the upgrade is switched on again: the one it had is given back, and what is drawn after that is held for good", async () => {
+    const geometry = rock();
+    const on = await rugged(crowd(geometry), geometry);
+    const first = on.mesh().geometry;
+    set.strengths = { ...STRENGTHS.high, displacement: 0 };
+    await on.show(crowd(geometry));
+    set.strengths = STRENGTHS.high;
+    await on.show(crowd(geometry));
+    expect(on.mesh().geometry).toBe(geometry);
+    await on.until(() => on.mesh().geometry !== geometry);
+    expect(on.mesh().geometry).not.toBe(first);
+    await on.leave();
+  });
+
   it("gives back what was made for it when it goes", async () => {
     const geometry = rock();
     const on = await rugged(single({ geometry }), geometry);

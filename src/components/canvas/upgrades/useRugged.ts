@@ -41,7 +41,12 @@ export function useRugged(geometry: THREE.BufferGeometry, drawn: Drawn = ONCE): 
     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
     const { center, radius } = geometry.boundingSphere!;
     const those = crowd ? crowd(center.length() + radius) : { copies: 1, shaded: casts ? 1 : 0 };
-    return ask({ ...standing, ...those, geometry, world, strength, take: (rugged) => setMade({ rugged, of: geometry, drawn, strength }) });
+    const giveBack = ask({ ...standing, ...those, geometry, world, strength, take: (rugged) => setMade({ rugged, of: geometry, drawn, strength }) });
+    return () => {
+      giveBack();
+      // Or it would be drawn once more when the same is asked for again, and nobody would give it back after that.
+      setMade(null);
+    };
   }, [geometry, drawn, world, strength]);
 
   return made && made.of === geometry && made.drawn === drawn && made.strength === strength ? made.rugged : geometry;
