@@ -60,6 +60,8 @@ module.exports = async (page, h) => {
           const [icon, text] = texts[which];
           await W(([icon, text]) => window.__WONDER__.game.setState({ toasts: [{ id: 900000 + Math.floor(performance.now()), icon, text }] }), [icon, text]);
           await h.wait(450);
+          // It slides in: measured once it has arrived, however long that takes on a busy machine.
+          await W(() => Promise.race([Promise.all((document.querySelector('.toast')?.getAnimations() ?? []).map((one) => one.finished.catch(() => {}))), new Promise((done) => setTimeout(done, 5000))]).then(() => {}));
           const info = await W(() => {
             const t = document.querySelector('.toast');
             if (!t) return null;
