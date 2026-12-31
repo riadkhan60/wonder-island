@@ -20,6 +20,7 @@ describe("a light copy", () => {
     const [copy, ...more] = finish(lightShapes(model, WHITE));
     expect(more).toEqual([]);
     expect(triangles(copy)).toBeLessThan(triangles(model) / 9);
+    expect(Object.keys(copy.attributes).sort()).toEqual(["color", "normal", "position"]);
     const [real, light] = [bounds(corners(model)), bounds(corners(copy))];
     const off = offFor(real);
     for (const end of ["min", "max"] as const) for (const axis of ["x", "y", "z"] as const) expect(Math.abs(light[end][axis] - real[end][axis])).toBeLessThan(off * 1.6);
