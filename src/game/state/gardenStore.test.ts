@@ -126,6 +126,9 @@ describe("Shimmer in Dewdrop Garden", () => {
     expect(actionNow(game())).toBe("wings-out");
     game().setNearbyNpc(GARDEN.npcs[0].id);
     expect(actionNow(game())).toBe("talk");
+    // Once that friend has said everything, the button is there to land her again.
+    for (let i = 0; i < 12 && (i === 0 || game().dialog); i++) game().interact();
+    expect(actionNow(game())).toBe("wings-out");
   });
 
   it("flies to a leaf to wait when Milo goes off to a game on the ground", () => {

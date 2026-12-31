@@ -131,6 +131,26 @@ describe("Domino in Storybook Castle", () => {
     expect(game().drive!.kart.speed).toBeGreaterThan(2);
   });
 
+  it("lets him down beside a friend as well, once that friend has said everything, and is for the talk again when he comes anew", () => {
+    getUp();
+    game().setNearbyNpc("esme");
+    expect(actionNow(game())).toBe("talk");
+    game().interact();
+    for (let i = 0; i < 12 && game().dialog; i++) game().interact();
+    expect(actionNow(game())).toBe("kart-out");
+    // A word with somebody else beside him comes first, and so does the next with her, once he has been away.
+    game().setNearbyNpc("percy");
+    expect(actionNow(game())).toBe("talk");
+    game().setNearbyNpc("esme");
+    expect(actionNow(game())).toBe("talk");
+    // On his feet he can have it all said again at once.
+    for (let i = 0; i < 12 && (i === 0 || game().dialog); i++) game().interact();
+    game().interact();
+    rideOn(2, STILL);
+    expect(atTheWheel(game())).toBe(false);
+    expect(actionNow(game())).toBe("talk");
+  });
+
   it("does not stand between Milo and the music box: from her back the button lets him down there", () => {
     getUp();
     game().setNearMusic(true);

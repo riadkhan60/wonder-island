@@ -207,6 +207,8 @@ interface GameState {
   activity: ActivitySession | null;
   /** The friend Milo is standing next to, if any. */
   nearbyNpc: NpcId | null;
+  /** That friend has said everything there is to say, and Milo has not been away since. */
+  heardOut: boolean;
   /** The place Milo is standing by where the world's job is still waiting, if any. */
   nearbyJob: string | null;
   /** Milo is standing by the hot-air balloon. */
@@ -859,6 +861,7 @@ export const useGameStore = create<GameState>()((set, get) => {
     minigame: null,
     activity: null,
     nearbyNpc: null,
+    heardOut: false,
     nearbyJob: null,
     nearBalloon: false,
     nearMusic: false,
@@ -925,7 +928,7 @@ export const useGameStore = create<GameState>()((set, get) => {
     closePanel: () => set(({ panel }) => ({ panel: null, lastPanel: panel })),
 
     setNearbyNpc: (nearbyNpc) => {
-      if (get().nearbyNpc !== nearbyNpc) set({ nearbyNpc });
+      if (get().nearbyNpc !== nearbyNpc) set({ nearbyNpc, heardOut: false });
     },
 
     setNearbyJob: (nearbyJob) => {
@@ -1005,7 +1008,7 @@ export const useGameStore = create<GameState>()((set, get) => {
         return;
       }
 
-      set({ dialog: null });
+      set({ dialog: null, heardOut: true });
       gameEvents.emit("dialog-closed", {});
       const action = script.action;
       if (!action) return;
@@ -1794,7 +1797,8 @@ export type PlayAction = "talk" | "job" | "music" | "cable" | "balloon" | "kart-
  * What the action does now, so that the button on screen always shows what E
  * would do: a friend comes first, then a helping job, the music box, the cable
  * car, the fair's rides, the balloon and, last, Milo's kart, to hop into when he is beside it and
- * out of from the seat. A tune is copied by hopping from one note to the next on
+ * out of from the seat. Whoever sits in one can get out beside a friend as well, once that friend
+ * has said everything. A tune is copied by hopping from one note to the next on
  * foot, and a ride is got into on foot, so from the seat the music box and the
  * cable car are passed over and the button lets him out instead. Once he has
  * asked to get out of a moving kart it stays the way out until the kart has
@@ -1805,7 +1809,7 @@ export type PlayAction = "talk" | "job" | "music" | "cable" | "balloon" | "kart-
 export function actionNow(
   state: Pick<
     GameState,
-    "phase" | "dialog" | "minigame" | "activity" | "ride" | "celebrations" | "panel" | "flight" | "chapter" | "nearbyNpc" | "nearbyJob" | "nearMusic" | "nearCable" | "nearBalloon" | "drive" | "nearKart" | "shimmer" | "nearShimmer" | "bubble" | "nearBubble" | "fairRide" | "nearFairRide"
+    "phase" | "dialog" | "minigame" | "activity" | "ride" | "celebrations" | "panel" | "flight" | "chapter" | "nearbyNpc" | "heardOut" | "nearbyJob" | "nearMusic" | "nearCable" | "nearBalloon" | "drive" | "nearKart" | "shimmer" | "nearShimmer" | "bubble" | "nearBubble" | "fairRide" | "nearFairRide"
   >,
 ): PlayAction | null {
   // Up in the bubble there is only one thing to ask for: to come down sooner, while there is a hoop on the way.
@@ -1816,7 +1820,8 @@ export function actionNow(
   if (state.chapter?.stage === "party" && state.chapter.party.stage !== "party") return null;
   // Nobody is talked to in flying past: the way out is what the button is for up there.
   const flying = atTheWheel(state) && state.drive?.kart.airborne === true;
-  if (state.nearbyNpc && !flying) return "talk";
+  const seated = atTheWheel(state) || onWings(state);
+  if (state.nearbyNpc && !flying && !(seated && state.heardOut)) return "talk";
   if (state.nearbyJob) return "job";
   if (state.nearMusic && !atTheWheel(state) && !onWings(state)) return "music";
   if (state.nearCable && !atTheWheel(state)) return "cable";
