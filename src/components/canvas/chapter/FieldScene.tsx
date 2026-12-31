@@ -19,12 +19,12 @@ import { Player } from "../characters/Player";
 import { BlobShadow } from "../effects/BlobShadow";
 import { Particles } from "../effects/Particles";
 import { spawnBurst } from "../effects/particleBus";
-import { hazeOf } from "../lib/haze";
 import { Instanced } from "../lib/Instanced";
 import { FRAME } from "../lib/frameOrder";
 import { getBlobShadowMaterial, sceneryMaterial } from "../lib/materials";
 import { SceneWorldProvider } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
+import { Haze } from "../upgrades/Haze";
 import { Balloon } from "../world/Balloon";
 import { SolidBodies } from "../world/Colliders";
 import { Lights } from "../world/Lights";
@@ -149,11 +149,10 @@ function Trees() {
 export function FieldScene({ stock }: { stock: ChapterStock }) {
   const paused = useGameStore((state) => state.phase === "paused");
   const { shadows } = useQuality();
-  const { sky, fogRange } = FIELD_LOOK;
   return (
     <SceneWorldProvider value={SCENE}>
-      <color attach="background" args={[sky.horizon]} />
-      <fog attach="fog" args={[hazeOf(sky.horizon), fogRange[0], fogRange[1]]} />
+      <color attach="background" args={[FIELD_LOOK.sky.horizon]} />
+      <Haze place="field" look={FIELD_LOOK} />
       <Lights />
       <Sky />
       <Water />

@@ -1,4 +1,5 @@
 import type { Patch } from "../lib/look";
+import { hazePatch } from "./hazeShader";
 import { leafCoat } from "./leafCoat";
 
 /**
@@ -6,4 +7,4 @@ import { leafCoat } from "./leafCoat";
  * in which it is added. Asked for only when a shader is made, so that the
  * upgrades may use whatever they like of the rest of the picture.
  */
-export const patches = (): readonly Patch[] => [leafCoat];
+export const patches = (): readonly Patch[] => [leafCoat, hazePatch];

@@ -245,7 +245,7 @@ export const sceneryMaterial = dress(new THREE.MeshLambertMaterial({ vertexColor
 sceneryMaterial.name = "scenery";
 
 /** Unlit and always bright: signs above friends' heads and mini-game highlights. */
-export const signMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });
+export const signMaterial = dress(new THREE.MeshBasicMaterial({ vertexColors: true }), "prize", "prize");
 signMaterial.name = "sign";
 
 /** The note over a little one who calls is there to show the way to it, so it shows through whatever that one hides behind. */
@@ -253,11 +253,7 @@ export const noteMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, de
 noteMaterial.name = "note";
 
 /** Stars glow a little even in the shade. */
-export const starMaterial = new THREE.MeshLambertMaterial({
-  color: STAR.body,
-  emissive: STAR.edge,
-  emissiveIntensity: 0.55,
-});
+export const starMaterial = dress(new THREE.MeshLambertMaterial({ color: STAR.body, emissive: STAR.edge, emissiveIntensity: 0.55 }), "prize", "prize");
 starMaterial.name = "star";
 
 let glowTexture: THREE.Texture | null = null;

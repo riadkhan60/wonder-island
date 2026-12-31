@@ -11,6 +11,7 @@ import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import type { TreasureSpec } from "@/game/world/types";
 import { HOVERS } from "../lib/hovers";
+import { dress } from "../lib/look";
 import { getGlowTexture } from "../lib/materials";
 import { GEM_RAINBOW } from "../lib/palette";
 import { useSceneWorld } from "../lib/sceneWorld";
@@ -63,7 +64,7 @@ export function Treasures() {
   const haloGeometry = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
   const gemMaterial = useMemo(() => {
     // White, so each gem takes its own colour; it glows a little even in the shade.
-    const material = new THREE.MeshLambertMaterial({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: 0.16 });
+    const material = dress(new THREE.MeshLambertMaterial({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: 0.16 }), "prize", "prize");
     material.name = "gem";
     return material;
   }, []);

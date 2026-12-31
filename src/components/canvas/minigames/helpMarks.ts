@@ -9,6 +9,7 @@ import { targetFocusX, type StageLayout } from "@/game/logic/minigames";
 import type { SortTarget } from "@/game/logic/sortingGame";
 import type { MatPuzzleId } from "@/game/world/types";
 import { merge, paint } from "../lib/geometry";
+import { dress } from "../lib/look";
 import { signMaterial } from "../lib/materials";
 import { ROW_HEIGHT, cached } from "./pieceKit";
 import { targetGeometry } from "./pieces";
@@ -68,7 +69,7 @@ export const arrowMark = (): THREE.BufferGeometry =>
   });
 
 /** The arrow is seen whole, even where a friend sits right in front of it. */
-export const arrowMaterial = signMaterial.clone();
+export const arrowMaterial = dress(signMaterial.clone(), "prize", "prize");
 arrowMaterial.name = "arrow";
 arrowMaterial.depthTest = false;
 // Drawn after all that is solid.

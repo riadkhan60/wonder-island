@@ -12,6 +12,7 @@ import { usePictureStore } from "@/game/state/pictureStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import { useSettingsStore } from "@/game/state/settingsStore";
+import type { WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { CameraControls } from "./camera/CameraControls";
 import { CameraRig } from "./camera/CameraRig";
@@ -31,11 +32,11 @@ import { Particles } from "./effects/Particles";
 import { WheelSplash } from "./effects/WheelSplash";
 import { hasWorked } from "./lib/background";
 import { FRAME } from "./lib/frameOrder";
-import { hazeOf } from "./lib/haze";
 import { sharedUniforms } from "./lib/materials";
 import { SceneWorldProvider } from "./lib/sceneWorld";
 import { isWatched, rungsDown, slowFramesCount, tooFewFrames, useQuality, useRung } from "./lib/useQuality";
 import { MinigameStage } from "./minigames/MinigameStage";
+import { Haze } from "./upgrades/Haze";
 import { Leaves } from "./upgrades/Leaves";
 import { Picture } from "./upgrades/Picture";
 import { Balloon } from "./world/Balloon";
@@ -202,7 +203,7 @@ function WorldReady() {
 }
 
 /** One world, from its sky down to the stars hidden in it. */
-function WorldScene({ view }: { view: WorldView }) {
+function WorldScene({ place, view }: { place: WorldId; view: WorldView }) {
   const paused = useGameStore((state) => state.phase === "paused");
   const { shadows } = useQuality();
   const { look, Scenery, Solids } = view;
@@ -210,7 +211,7 @@ function WorldScene({ view }: { view: WorldView }) {
   return (
     <>
       <color attach="background" args={[look.sky.horizon]} />
-      <fog attach="fog" args={[hazeOf(look.sky.horizon), look.fogRange[0], look.fogRange[1]]} />
+      <Haze place={place} look={look} />
       <Lights />
       <Sky />
       <Water />
@@ -276,7 +277,7 @@ export function Scene() {
       <DebugView />
       {stage === null ? (
         <SceneWorldProvider key={worldId} value={scene}>
-          <WorldScene view={view} />
+          <WorldScene place={worldId} view={view} />
         </SceneWorldProvider>
       ) : (
         <ChapterScenes stage={stage} />

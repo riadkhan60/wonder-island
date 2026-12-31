@@ -18,12 +18,12 @@ import { lessMotion } from "../camera/CameraRig";
 import { Milo } from "../characters/Milo";
 import { Particles } from "../effects/Particles";
 import { spawnBurst } from "../effects/particleBus";
-import { hazeOf } from "../lib/haze";
 import { DETAIL_TOLERANCE, sightScale } from "../lib/detail";
 import { FRAME } from "../lib/frameOrder";
 import { sharedUniforms, softMaterial } from "../lib/materials";
 import { SceneWorldProvider } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
+import { Haze } from "../upgrades/Haze";
 import { Lights } from "../world/Lights";
 import { Sky } from "../world/Sky";
 import { Water } from "../world/Water";
@@ -175,11 +175,10 @@ function Buttercup({ shown }: { shown: SeaShown }) {
 /** The wide sea of the last chapter, with the islands made small, everybody asleep under their clouds, and Milo on his way to them. */
 export function SeaScene({ stock }: { stock: ChapterStock }) {
   const [shown] = useState(() => new SeaShown(seaNow()!));
-  const { sky, fogRange } = SEA_LOOK;
   return (
     <SceneWorldProvider value={SCENE}>
-      <color attach="background" args={[sky.horizon]} />
-      <fog attach="fog" args={[hazeOf(sky.horizon), fogRange[0], fogRange[1]]} />
+      <color attach="background" args={[SEA_LOOK.sky.horizon]} />
+      <Haze place="sea" look={SEA_LOOK} />
       <Lights shadows={false} />
       <Sky />
       <SeaBed />

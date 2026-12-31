@@ -21,12 +21,12 @@ import { Player } from "../characters/Player";
 import { BlobShadow } from "../effects/BlobShadow";
 import { Particles } from "../effects/Particles";
 import { spawnBurst } from "../effects/particleBus";
-import { hazeOf } from "../lib/haze";
 import { FRAME } from "../lib/frameOrder";
 import { getBlobShadowMaterial, getGlowTexture, getHaloMaterial, propMaterial, softMaterial } from "../lib/materials";
 import { SceneWorldProvider } from "../lib/sceneWorld";
 import { CHEAP_SHADOW } from "../lib/shadows";
 import { useQuality } from "../lib/useQuality";
+import { Haze } from "../upgrades/Haze";
 import { Balloon } from "../world/Balloon";
 import { Lights } from "../world/Lights";
 import { Signpost } from "../world/Signpost";
@@ -183,11 +183,10 @@ function Album() {
 export function PartyScene({ stock }: { stock: ChapterStock }) {
   const paused = useGameStore((state) => state.phase === "paused");
   const { shadows } = useQuality();
-  const { sky, fogRange } = PARTY_LOOK;
   return (
     <SceneWorldProvider value={SCENE}>
-      <color attach="background" args={[sky.horizon]} />
-      <fog attach="fog" args={[hazeOf(sky.horizon), fogRange[0], fogRange[1]]} />
+      <color attach="background" args={[PARTY_LOOK.sky.horizon]} />
+      <Haze place="party" look={PARTY_LOOK} />
       <Lights />
       <Sky />
       <Water />

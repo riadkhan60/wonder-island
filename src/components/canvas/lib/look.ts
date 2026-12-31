@@ -18,9 +18,10 @@ export type Shader = Parameters<THREE.Material["onBeforeCompile"]>[0];
 /**
  * What a thing is, as far as the look goes: the ground; what is painted on it,
  * such as a road or a rug; somebody, or a vehicle; a single thing that was
- * built; and plants, rocks and all else that stands about in many copies.
+ * built; plants, rocks and all else that stands about in many copies; and what
+ * a child looks for, and what shows the way to it: a star, a gem, a sign.
  */
-export const KINDS = ["ground", "paint", "body", "prop", "scenery"] as const;
+export const KINDS = ["ground", "paint", "body", "prop", "scenery", "prize"] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** What one upgrade adds to shaders. */

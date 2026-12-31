@@ -4,10 +4,11 @@ import { describe, expect, it } from "vitest";
 import { NO_UPGRADES, STRENGTHS } from "@/game/config/graphics";
 import { groundMaterial, carpetMaterial } from "../chapter/fieldFlowers";
 import { newGround } from "../world/groundMaterial";
+import { arrowMaterial } from "../minigames/helpMarks";
 import { newMelting } from "../worlds/funfair/glow";
 import { REEF_LOOK } from "../worlds/reef/look";
 import { lookOf, takeLook } from "./look";
-import { coatsMaterial, newProp, propMaterial, roadMaterial, rugMaterial, sceneryMaterial, solidMaterial, stillMaterial } from "./materials";
+import { coatsMaterial, newProp, propMaterial, roadMaterial, rugMaterial, sceneryMaterial, signMaterial, solidMaterial, starMaterial, stillMaterial } from "./materials";
 
 const folder = join(process.cwd(), "src/components/canvas");
 const files = readdirSync(folder, { recursive: true })
@@ -17,8 +18,6 @@ const files = readdirSync(folder, { recursive: true })
 /** Lit by the sun and yet not dressed, each for a reason of its own. */
 const LEFT_OUT: Readonly<Record<string, string>> = {
   "chapter/SeaScene.tsx": "the bed of the sea is only a color under the water",
-  "collectibles/Treasures.tsx": "gems glow by themselves, in the shade as well",
-  "lib/materials.ts": "stars glow by themselves, in the shade as well",
   "storybook/paints.ts": "the pictures of a book are the same in every look",
   "world/cloudLook.ts": "nothing throws a shadow on a cloud",
   "worlds/funfair/bubble.ts": "the balls are clear",
@@ -35,7 +34,7 @@ describe("what the sun shines on", () => {
     });
     expect(files.length).toBeGreaterThan(300);
     expect([...new Set(bare)].sort()).toEqual(Object.keys(LEFT_OUT).sort());
-    // The shared materials have one of their own that is left out, and the falls and the book two each.
+    // The falls and the book have two each.
     expect(bare.length).toBe(Object.keys(LEFT_OUT).length + 2);
   });
 
@@ -58,6 +57,19 @@ describe("what the sun shines on", () => {
       "field-carpet": "field-carpet-3",
       "reef-sand": "reef-sand",
     });
+  });
+});
+
+describe("what a child looks for", () => {
+  it("has a kind of its own, so that an upgrade can leave it as plain to see as it was: stars, gems, signs, the marks over somebody's head and the arrows of the games", () => {
+    for (const material of [starMaterial, signMaterial, arrowMaterial]) {
+      expect(material.customProgramCacheKey(), material.name).toBe("prize");
+      takeLook(STRENGTHS.high);
+      expect(material.customProgramCacheKey(), material.name).toBe(`prize${lookOf("prize")}`);
+      takeLook(NO_UPGRADES);
+    }
+    const gems = readFileSync(join(folder, "collectibles/Treasures.tsx"), "utf8");
+    expect(gems).toMatch(/gemMaterial = useMemo\(\(\) => \{[\s\S]{0,120}?dress\(new THREE\.MeshLambertMaterial\(\{[^}]*\}\), "prize", "prize"\)/);
   });
 });
 
