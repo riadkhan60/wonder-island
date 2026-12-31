@@ -100,12 +100,12 @@ export const HOUSES: readonly HouseSpec[] = HOUSE_PLOTS.map((plot, i) => ({
 const DOOR_OUT = 5;
 
 const DOOR_HINTS = [
-  "At the house at the west end of the row.",
-  "At the house just west of the main street.",
-  "At the house just east of the main street.",
-  "At the house next to the crane.",
+  "At the last house of the row, past Digby.",
+  "At the house by the main street, near Digby.",
+  "At the house by the main street, near Wilf.",
+  "At the middle house of three, near Nell the Pelican.",
   "At the house beside the brick stacks.",
-  "At the house on the south side of the cross street.",
+  "At the house that stands alone, near Hazel.",
 ];
 
 /**
@@ -342,13 +342,13 @@ export const STARS: readonly StarSpec[] = [
   star("crane", 44, -17.5, 1.2, "Behind the tall crane."),
   star("new-road", 56, -38, 1.2, "At the far end of the new road."),
   star("ramp", -54, 44, 1.2, "Behind the barrel ramp."),
-  star("cross-west", -48, 26, 1.2, "At the west end of the cross street."),
+  star("cross-west", -48, 26, 1.2, "At the end of the cross street, near the barrel ramp."),
   star("weighbridge", 27, 58, 1.2, "Near the weighbridge, on the grass."),
   star("stream", 64, -50, 1.2, "By the stream, close to the sea."),
-  star("meadow", -5, -62, 1.2, "In the far meadow, north of the pond."),
-  edgeStar("sea-nw", 225, "Far out in the north-west, by the sea."),
-  edgeStar("sea-se", 45, "Far out in the south-east, by the sea."),
-  edgeStar("sea-e", 0, "Far out in the east, by the sea."),
+  star("meadow", -5, -62, 1.2, "In the far meadow, past Bea's pond."),
+  edgeStar("sea-nw", 225, "By the sea, behind the big sand hill."),
+  edgeStar("sea-se", 45, "By the sea, near Mabel and Hazel."),
+  edgeStar("sea-e", 0, "By the sea, past the tall crane."),
   star("shed", -18, 61, 1.2, "Beside the digger shed, near Milo's hut."),
 ];
 

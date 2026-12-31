@@ -136,10 +136,10 @@ export const STARS: readonly StarSpec[] = [
   },
   star("beach-star-sandbar", SANDBAR.x, SANDBAR.z, 1.2, "On the little sandbar in the lagoon. Wade over!"),
   star("beach-star-castle", topStep.x, topStep.z, 1.5, "Above the tallest sandcastle. Hop up the towers!"),
-  star("beach-star-dune", bigDune.x, bigDune.z, 1.4, "On top of the big sand dune in the west."),
-  star("beach-star-point", -27, -27, 1.2, "On the sandy point in the north-west."),
-  star("beach-star-east-shore", 35, 10, 1.2, "By the rock pools on the east shore."),
-  star("beach-star-palms", PALM_GROVE.x, PALM_GROVE.z, 1.2, "Under the palm trees, east of the trail."),
+  star("beach-star-dune", bigDune.x, bigDune.z, 1.4, "On top of the big sand dune."),
+  star("beach-star-point", -27, -27, 1.2, "Where the beach ends, far behind Coral the Crab."),
+  star("beach-star-east-shore", 35, 10, 1.2, "By the rock pools, past Mango the Monkey."),
+  star("beach-star-palms", PALM_GROVE.x, PALM_GROVE.z, 1.2, "Under the palm trees, between the pier and Mango."),
 ];
 
 // ---------------------------------------------------------------------------
@@ -155,10 +155,10 @@ const gem = (id: string, x: number, z: number, hint: string) => hideGem(supportH
  */
 export const GEMS: readonly TreasureSpec[] = [
   gem("beach-gem-hut", -9.7, 32.4, "Behind the beach hut."),
-  gem("beach-gem-boat", 29.4, -11, "Beside the little rowing boat."),
-  gem("beach-gem-west", -19.4, -21.8, "Beside the beach ball in the north-west."),
-  gem("beach-gem-parasol", 30.6, 16.6, "Under the parasol on the east shore."),
-  gem("beach-gem-east", 21, -20.5, "Beside the beach ball in the north-east."),
+  gem("beach-gem-boat", 29.4, -11, "Beside the little rowboat."),
+  gem("beach-gem-west", -19.4, -21.8, "Beside the blue and orange beach ball, behind Coral."),
+  gem("beach-gem-parasol", 30.6, 16.6, "Under the purple beach umbrella, by the rock pools."),
+  gem("beach-gem-east", 21, -20.5, "Beside the purple and pink beach ball, past the little boat."),
 ];
 
 // ---------------------------------------------------------------------------
@@ -175,8 +175,8 @@ const spot = (id: string, x: number, z: number, hint: string) => jobSpot(terrain
 export const SAND_PILES: readonly JobSpotSpec[] = [
   spot("beach-castle-towers", -12, 12, "Next to the sandcastle towers."),
   spot("beach-castle-dune", -28, -2, "At the foot of the big sand dune."),
-  spot("beach-castle-west-point", -26, -21, "On the sandy point in the north-west."),
-  spot("beach-castle-east-point", 24, -26, "On the sandy point in the north-east."),
+  spot("beach-castle-west-point", -26, -21, "Behind Coral the Crab, between the beach ball and the sea."),
+  spot("beach-castle-east-point", 24, -26, "Where the beach ends, past the little boat."),
   spot("beach-castle-lighthouse", 25, -1, "Up on the hill, by the lighthouse."),
   spot("beach-castle-palms", 17, 6, "Next to the palm trees."),
 ];

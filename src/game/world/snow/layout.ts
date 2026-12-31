@@ -84,12 +84,12 @@ export const STARS: readonly StarSpec[] = [
     y: iglooTube.y + iglooTube.capHeight + 3.4,
     hint: "High above the bouncy snow tube. Jump on it!",
   },
-  star("snow-star-knoll", snowmanKnoll.x, snowmanKnoll.z, 1.4, "On top of the little hill in the west."),
+  star("snow-star-knoll", snowmanKnoll.x, snowmanKnoll.z, 1.4, "On top of the little snowy hill, past Penny."),
   star("snow-star-steps", topStep.x, topStep.z, 1.5, "Above the tallest block of ice. Hop up the steps!"),
-  star("snow-star-east-shore", 35, 14, 1.2, "By the icy shore in the east."),
-  star("snow-star-north-shore", -8, -32, 1.2, "Far in the north, by the sea."),
-  star("snow-star-pines", -23, 19.5, 1.2, "Among the snowy pines in the west."),
-  star("snow-star-west-shore", -33, -12, 1.2, "By the quiet shore in the west."),
+  star("snow-star-east-shore", 35, 14, 1.2, "By the icy sea, past Wally the Walrus."),
+  star("snow-star-north-shore", -8, -32, 1.2, "By the icy sea, behind Finn the Fox."),
+  star("snow-star-pines", -23, 19.5, 1.2, "Among the snowy pines behind Penny, by the sea."),
+  star("snow-star-west-shore", -33, -12, 1.2, "By the sea, behind the snowman with a red bucket."),
 ];
 
 // ---------------------------------------------------------------------------
@@ -106,8 +106,8 @@ const gem = (id: string, x: number, z: number, hint: string) => hideGem(supportH
 export const GEMS: readonly TreasureSpec[] = [
   gem("snow-gem-igloo", -10.8, 32.2, "Behind the igloo."),
   gem("snow-gem-snowman", -19.2, 9.2, "Behind the snowman next to Penny."),
-  gem("snow-gem-north", 2, -24.7, "Beside the snow tube in the north."),
-  gem("snow-gem-east", 30.8, -8.2, "Beside the snow tube in the east."),
+  gem("snow-gem-north", 2, -24.7, "Beside the blue snow tube, in the trees near Finn."),
+  gem("snow-gem-east", 30.8, -8.2, "Beside the green snow tube, past Wally."),
   gem("snow-gem-ice", 4, -11.3, "On the ice at the far end of the frozen lake."),
 ];
 
@@ -124,8 +124,8 @@ const spot = (id: string, x: number, z: number, hint: string) => jobSpot(terrain
  */
 export const ICE_LANTERNS: readonly JobSpotSpec[] = [
   spot("snow-lantern-penny", -17, 19, "Near Penny, by the snowy pines."),
-  spot("snow-lantern-snowman", -29, -6, "Next to the snowman in the west."),
-  spot("snow-lantern-finn", -6, -23, "Near Finn, in the north."),
+  spot("snow-lantern-snowman", -29, -6, "Next to the snowman with a red bucket on his head."),
+  spot("snow-lantern-finn", -6, -23, "Near Finn the Fox."),
   spot("snow-lantern-hill", 12, -12, "At the foot of the big snowy hill."),
   spot("snow-lantern-ice", 19, 12, "Next to the blocks of ice."),
   spot("snow-lantern-lake", -7, -4, "On the bank of the frozen lake."),

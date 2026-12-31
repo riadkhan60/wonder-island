@@ -27,7 +27,7 @@ export function MainMenu() {
 
   const start = () => {
     // Said aloud the very first time, for children who cannot read the screen yet.
-    if (!returning) gameEvents.emit("say", { text: welcomeLine(world.id, progress) });
+    if (!returning) gameEvents.emit("say", { text: welcomeLine(world.id, progress, touch) });
     play();
   };
 

@@ -248,10 +248,10 @@ const CLOTH_STAR_LIFT = 3.5;
 export const SOFT_ANIMALS: readonly JobSpotSpec[] = [
   jobSpot(terrainHeight, "funfair-animal-1", -12.5, 40.5, "Beside the lantern path, before the lake."),
   jobSpot(terrainHeight, "funfair-animal-2", 15.6, 41.6, "Between the lantern path and the coaster."),
-  jobSpot(terrainHeight, "funfair-animal-3", -15, -32.5, "Between the big wheel and the helter-skelter."),
+  jobSpot(terrainHeight, "funfair-animal-3", -15, -32.5, "Between the big wheel and the big slide."),
   jobSpot(terrainHeight, "funfair-animal-4", 33.4, 23.2, "Between the golf green and the coaster."),
-  jobSpot(terrainHeight, "funfair-animal-5", -73, -8, "Past the marble run, in the west."),
-  jobSpot(terrainHeight, "funfair-animal-6", 73, 33, "Past the coaster, in the east."),
+  jobSpot(terrainHeight, "funfair-animal-5", -73, -8, "Across the marble run, far past Nina's stage."),
+  jobSpot(terrainHeight, "funfair-animal-6", 73, 33, "Across the marble run, past the end of the coaster."),
 ];
 
 /** How a pumped-up animal bounces: its round back, how high it is, and how gently it sends Milo up. */
@@ -273,7 +273,7 @@ export const CHIMES: readonly ChimeSpec[] = Array.from({ length: 8 }, (_, note) 
   return { id: `funfair-lantern-${note + 1}`, x, z, y: terrainHeight(x, z), radius: 0.75, note };
 });
 
-export const MUSIC_BOX: MusicSpec = musicBox(terrainHeight, MUSIC_SITE.x, MUSIC_SITE.z + 1.5, 0, "By the lanterns that sing, south of the lake.");
+export const MUSIC_BOX: MusicSpec = musicBox(terrainHeight, MUSIC_SITE.x, MUSIC_SITE.z + 1.5, 0, "By the lanterns that sing, near Posy.");
 
 // ---------------------------------------------------------------------------
 // Milo's tent, the signpost and the balloon
@@ -316,7 +316,7 @@ export const STARS: readonly StarSpec[] = [
   star("dish", DISH.x, DISH.z, "In the middle of the big grassy dish."),
   star("bowl", RUN_BOWL.x + 1, 68.6, "High up the side of the marble run's bowl."),
   star("hilltop", 49.2, -9, "On the grassy hilltop, along the short way."),
-  star("long-way", 70.4, -3, "Where the marble run swings out in the east."),
+  star("long-way", 70.4, -3, "In the marble run, on the big bend near the sea."),
   // Behind the coaster and not under it, where its light would stand before the hills that are played with.
   star("valley", 53.2, 26.9, "In the marble run, in the valley behind the coaster."),
   star("north-run", -8, -51.4, "In the marble run, far behind the big wheel."),
@@ -328,8 +328,8 @@ export const STARS: readonly StarSpec[] = [
   star("hoops", 33.4, -19.4, "Behind the hoop stall."),
   star("tree", LANTERN_TREE_SITE.x + 3, LANTERN_TREE_SITE.z + 5, "By the old tree that is hung with lanterns."),
   star("wagons", -39, 77.6, "Behind the painted wagons."),
-  edgeStar("sea-w", 168, "Far out in the west, by the sea."),
-  edgeStar("sea-ne", -38, "Far out in the north-east, by the sea."),
+  edgeStar("sea-w", 168, "By the sea, far past the carousel."),
+  edgeStar("sea-ne", -38, "By the sea, far past Vera the Bat."),
 ];
 
 // ---------------------------------------------------------------------------
@@ -353,12 +353,12 @@ const cocoaBack = behind(STALLS[1], 1.5);
 export const GEMS: readonly TreasureSpec[] = [
   gem("tent", tentBack.x, tentBack.z, "Behind Milo's tent."),
   gem("house", houseBack.x, houseBack.z, "Behind the Hanging House."),
-  gem("helter", helterBack.x, helterBack.z, "Behind the helter-skelter."),
+  gem("helter", helterBack.x, helterBack.z, "Behind the big slide."),
   gem("cocoa", cocoaBack.x, cocoaBack.z, "Behind the cocoa stall."),
   gem("coaster", 62.6, 37.6, "Beside the far end of the coaster."),
   gem("green", 39, 17.4, "Up the bank behind the golf green."),
   gem("dish", -38.6, 41.6, "Between the grassy dish and the marble run."),
-  gem("north", 30, -74, "Past the marble run, in the north."),
+  gem("north", 30, -74, "By a pink tree, across the marble run from Vera."),
 ];
 
 // ---------------------------------------------------------------------------

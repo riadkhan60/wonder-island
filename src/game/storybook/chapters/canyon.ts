@@ -310,7 +310,7 @@ export const CANYON = chapter("canyon", [
     fact: "A donkey has a very good memory. It still knows a place, or a friend, after many years.",
     title: "The Last Space",
     story: `
-      Daisy goes to bed when the car park is full.
+      Daisy goes to bed when the parking lot is full.
       Zola was in, and Pepper was in, and Ozzie was nearly in.
       But one space was still empty.
       Daisy waited until supper. She waited until the stars came out.
@@ -321,7 +321,7 @@ export const CANYON = chapter("canyon", [
       "A little to the left," she whispered. "A little more. Stop!"
 
       Now it lay just between the two white lines.
-      The car park was full, and Daisy went to bed.`,
+      The parking lot was full, and Daisy went to bed.`,
     scene: ["garage", "*moon", "kart", "barrelCactus"],
     night: true,
   },

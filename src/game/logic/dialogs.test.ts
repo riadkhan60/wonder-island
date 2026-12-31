@@ -134,7 +134,7 @@ describe("Tilly the Turtle", () => {
       npcDialog("tilly", found.reduce((p, id) => findLittleOne(p, id), startMission(createProgress(), "beach"))).lines[1];
     expect(hintAfter([])).toMatch(/Bubble.*sandcastle/i);
     expect(hintAfter([bubble])).toMatch(/Pebble.*boat/i);
-    expect(hintAfter([bubble, pebble])).toMatch(/Ripple.*parasol/i);
+    expect(hintAfter([bubble, pebble])).toMatch(/Ripple.*yellow beach umbrella/i);
   });
 
   it("welcomes them back once all three follow Milo", () => {
@@ -182,8 +182,8 @@ describe("Hattie the Hedgehog", () => {
     const hintAfter = (found: string[]) =>
       npcDialog("hattie", found.reduce((p, id) => findLittleOne(p, id), startMission(createProgress(), "meadow"))).lines[1];
     expect(hintAfter([])).toMatch(/Prickle.*cart.*bridge/i);
-    expect(hintAfter([prickle])).toMatch(/Tickle.*hay.*south/i);
-    expect(hintAfter([prickle, tickle])).toMatch(/Pickle.*apple.*east/i);
+    expect(hintAfter([prickle])).toMatch(/Tickle.*hay.*pumpkin house/i);
+    expect(hintAfter([prickle, tickle])).toMatch(/Pickle.*apple.*giant pumpkins/i);
   });
 
   it("welcomes them home once all three follow Milo", () => {
@@ -234,11 +234,11 @@ describe("Tessa the Triceratops", () => {
   });
 
   it("points at a place a child can find for each little one, whichever is still out", () => {
-    expect(after([]).lines[1]).toMatch(/Zig.*stone steps.*north-west/i);
-    expect(after([zig]).lines[1]).toMatch(/Zag.*singing stones.*east/i);
-    expect(after([zig, zag]).lines[1]).toMatch(/Zip.*lake.*north-west/i);
-    expect(after([zig, zag, zip]).lines[1]).toMatch(/Zap.*giant ferns.*north-east/i);
-    expect(after([zig, zag, zip, zap]).lines[1]).toMatch(/Zoom.*beach.*south-east/i);
+    expect(after([]).lines[1]).toMatch(/Zig.*stone steps.*eggs/i);
+    expect(after([zig]).lines[1]).toMatch(/Zag.*singing stones.*Rory/i);
+    expect(after([zig, zag]).lines[1]).toMatch(/Zip.*lake.*eggs/i);
+    expect(after([zig, zag, zip]).lines[1]).toMatch(/Zap.*giant ferns.*Annie/i);
+    expect(after([zig, zag, zip, zap]).lines[1]).toMatch(/Zoom.*sea.*egg house.*Rory/i);
     // Found in another order, the hint is for the first one still out.
     expect(after([zoom, zig]).lines[1]).toMatch(/^Zag/);
   });
@@ -293,7 +293,7 @@ describe("Ellie the Elephant", () => {
 
   it("points at a place a child can find for each calf, whichever is still out", () => {
     expect(after([]).lines[1]).toMatch(/Peanut.*top of Table Rock/i);
-    expect(after([peanut]).lines[1]).toMatch(/Biscuit.*drums.*west/i);
+    expect(after([peanut]).lines[1]).toMatch(/Biscuit.*drums.*baobab/i);
     expect(after([peanut, biscuit]).lines[1]).toMatch(/Tumble.*watering hole/i);
     expect(after([peanut, biscuit, tumble]).lines[1]).toMatch(/Popcorn.*tall grass/i);
     expect(after([peanut, biscuit, tumble, popcorn]).lines[1]).toMatch(/Button.*hut/i);
@@ -351,7 +351,7 @@ describe("Lulu the Capybara", () => {
 
   it("points at a place a child can find for each pup, whichever is still out", () => {
     expect(after([]).lines[1]).toMatch(/Splish.*top of the waterfall/i);
-    expect(after([splish]).lines[1]).toMatch(/Splash.*singing logs.*west/i);
+    expect(after([splish]).lines[1]).toMatch(/Splash.*singing logs.*kapok/i);
     expect(after([splish, splash]).lines[1]).toMatch(/Drip.*pool under the waterfall/i);
     expect(after([splish, splash, drip]).lines[1]).toMatch(/Drop.*giant leaves/i);
     expect(after([splish, splash, drip, drop]).lines[1]).toMatch(/Sploosh.*beach.*hut/i);
@@ -411,8 +411,8 @@ describe("Mimi the Moon Mouse", () => {
 
   it("points at a place a child can find for each baby mouse, whichever is still out", () => {
     expect(after([]).lines[1]).toMatch(/Nibble.*Big Crater.*Cosmo/i);
-    expect(after([nibble]).lines[1]).toMatch(/Squeak.*singing crystals.*west/i);
-    expect(after([nibble, squeak]).lines[1]).toMatch(/Whisker.*Star Pool.*east/i);
+    expect(after([nibble]).lines[1]).toMatch(/Squeak.*singing crystals.*rocket/i);
+    expect(after([nibble, squeak]).lines[1]).toMatch(/Whisker.*Star Pool.*trampoline/i);
     expect(after([nibble, squeak, whisker]).lines[1]).toMatch(/Crumb.*giant crystals.*Nova/i);
     expect(after([nibble, squeak, whisker, crumb]).lines[1]).toMatch(/Cheddar.*rocket/i);
     // Found in another order, the hint is for the first one still out.
@@ -475,10 +475,10 @@ describe("Simon the Seahorse", () => {
 
   it("points at a place a child can find for each baby, whichever is still out", () => {
     expect(after([]).lines[1]).toMatch(/Fizz.*sunken ship/i);
-    expect(after([fizz]).lines[1]).toMatch(/Curly.*singing shells.*west/i);
-    expect(after([fizz, curly]).lines[1]).toMatch(/Wiggle.*giant clam.*east/i);
-    expect(after([fizz, curly, wiggle]).lines[1]).toMatch(/Twirl.*giant anemones.*north-east.*Della/i);
-    expect(after([fizz, curly, wiggle, twirl]).lines[1]).toMatch(/Swish.*kelp forest.*north-west/i);
+    expect(after([fizz]).lines[1]).toMatch(/Curly.*singing shells.*submarine/i);
+    expect(after([fizz, curly]).lines[1]).toMatch(/Wiggle.*giant clam.*pearl/i);
+    expect(after([fizz, curly, wiggle]).lines[1]).toMatch(/Twirl.*giant anemones.*Della/i);
+    expect(after([fizz, curly, wiggle, twirl]).lines[1]).toMatch(/Swish.*tall green kelp forest/i);
     // Found in another order, the hint is for the first one still out.
     expect(after([swish, fizz]).lines[1]).toMatch(/^Curly/);
   });
@@ -534,9 +534,9 @@ describe("Ruby the Red Panda", () => {
   });
 
   it("points at a place a child can find for each cub, whichever is still out", () => {
-    expect(after([]).lines[1]).toMatch(/Ginger.*west.*lake/i);
-    expect(after([ginger]).lines[1]).toMatch(/Nutmeg.*east.*Gus/i);
-    expect(after([ginger, nutmeg]).lines[1]).toMatch(/Toffee.*south.*lambs' meadow/i);
+    expect(after([]).lines[1]).toMatch(/Ginger.*far side.*lake/i);
+    expect(after([ginger]).lines[1]).toMatch(/Nutmeg.*Gus.*sea/i);
+    expect(after([ginger, nutmeg]).lines[1]).toMatch(/Toffee.*hay bales/i);
     expect(after([ginger, nutmeg, toffee]).lines[1]).toMatch(/Cocoa.*sled run/i);
     // The top is a long way up: she says how to get there.
     expect(after([ginger, nutmeg, toffee, cocoa]).lines[1]).toMatch(/Fudge.*top of the mountain.*trail.*cable car/i);
@@ -597,11 +597,11 @@ describe("Juno the Fennec Fox", () => {
   });
 
   it("points at a place a child can find for each kit, whichever is still out", () => {
-    expect(after([]).lines[1]).toMatch(/Dash.*oasis.*east/i);
-    expect(after([dash]).lines[1]).toMatch(/Scoot.*house in the east/i);
-    expect(after([dash, scoot]).lines[1]).toMatch(/Rally.*house in the south-west/i);
-    expect(after([dash, scoot, rally]).lines[1]).toMatch(/Bolt.*house in the north.*canyon wall/i);
-    expect(after([dash, scoot, rally, bolt]).lines[1]).toMatch(/Whizz.*tire.*west of Arlo/i);
+    expect(after([]).lines[1]).toMatch(/Dash.*oasis.*palm trees/i);
+    expect(after([dash]).lines[1]).toMatch(/Scoot.*house with the brown roof/i);
+    expect(after([dash, scoot]).lines[1]).toMatch(/Rally.*house with the pink roof/i);
+    expect(after([dash, scoot, rally]).lines[1]).toMatch(/Bolt.*house with the red roof/i);
+    expect(after([dash, scoot, rally, bolt]).lines[1]).toMatch(/Whizz.*tire.*Arlo/i);
     // Found in another order, the hint is for the first one still out.
     expect(after([whizz, dash]).lines[1]).toMatch(/^Scoot/);
   });
@@ -610,30 +610,27 @@ describe("Juno the Fennec Fox", () => {
     const canyon = getWorld("canyon");
     const place = (id: string) => canyon.mission.littleOnes.find((kit) => kit.id === id)!;
     const gap = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
-    // Dash paddles by the oasis pool, which lies in the east of the island.
+    // Dash paddles by the oasis pool.
     expect(gap(place(dash), OASIS)).toBeLessThan(OASIS.radius + 6);
-    expect(OASIS.x).toBeGreaterThan(20);
     // Scoot, Rally and Bolt are each behind a house: the hint names the house that is nearest to the kit.
     const nearestHouse = (id: string) => [...COMPASS].sort((a, b) => gap(place(id), HOUSES[a]) - gap(place(id), HOUSES[b]))[0];
     expect(nearestHouse(scoot)).toBe("east");
     expect(nearestHouse(rally)).toBe("south-west");
     expect(nearestHouse(bolt)).toBe("north");
     for (const id of [scoot, rally, bolt]) expect(gap(place(id), HOUSES[nearestHouse(id)]), id).toBeLessThan(8);
-    expect(after([dash]).lines[1]).toContain(`house in the ${nearestHouse(scoot)},`);
-    expect(after([dash, scoot]).lines[1]).toContain(`house in the ${nearestHouse(rally)},`);
-    expect(after([dash, scoot, rally]).lines[1]).toContain(`house in the ${nearestHouse(bolt)},`);
-    // Whizz is by the bouncy tyre in the lane, and that is west of where Arlo waits (west is the way x falls).
+    expect(after([dash]).lines[1]).toContain("house with the brown roof");
+    expect(after([dash, scoot]).lines[1]).toContain("house with the pink roof");
+    expect(after([dash, scoot, rally]).lines[1]).toContain("house with the red roof");
+    // Whizz is by the bouncy tyre in the lane, not far from where Arlo waits.
     const arlo = canyon.npcs.find((npc) => npc.id === "arlo")!;
     const laneTyre = TYRES.find((tyre) => tyre.id === "lane")!;
     expect(gap(place(whizz), laneTyre)).toBeLessThan(8);
-    expect(place(whizz).x).toBeLessThan(arlo.x);
-    expect(Math.abs(place(whizz).z - arlo.z)).toBeLessThan(Math.abs(place(whizz).x - arlo.x));
+    expect(gap(place(whizz), arlo)).toBeLessThan(30);
   });
 
-  it("names the houses by where they stand, the way the postman does", () => {
-    // Three kits are behind houses: the hints are the first a child hears of north, east and south-west here.
+  it("names the houses by the colors of their roofs: no compass is on the screen until the postman's game", () => {
     const hints = [after([dash]), after([dash, scoot]), after([dash, scoot, rally])].map((script) => script.lines[1]);
-    for (const hint of hints) expect(hint).toMatch(/behind the house in the (north|east|south-west)/);
+    for (const hint of hints) expect(hint).toMatch(/behind the house with the (brown|pink|red) roof/);
   });
 
   it("calls them into the den once all five follow Milo, and not before", () => {
@@ -683,19 +680,19 @@ describe("Marnie the Puffin", () => {
     const at = Object.fromEntries(littleOnes.map((p) => [p.id, p]));
     const hint = (id: string) => after(littleOnes.filter((p) => p.id !== id).map((p) => p.id)).lines[1];
     // North is the way z falls, and east the way x rises.
-    expect(hint("sprat")).toContain("between the harbour office and the boatyard");
+    expect(hint("sprat")).toContain("between the harbor office and the boatyard");
     expect(at.sprat.z).toBeLessThan(OFFICE.z);
     expect(at.sprat.z).toBeGreaterThan(BOATYARD.z);
-    expect(hint("minnow")).toContain("north-east, past the singing floats");
+    expect(hint("minnow")).toContain("far past the singing glass floats");
     expect(at.minnow.z).toBeLessThan(MUSIC_BOX.z);
     expect(at.minnow.x).toBeGreaterThan(30);
-    expect(hint("shrimp")).toContain("south of Sylvie's chart room");
+    expect(hint("shrimp")).toContain("near Sylvie's chart room");
     expect(at.shrimp.z).toBeGreaterThan(CHART_ROOM.z);
     expect(Math.hypot(at.shrimp.x - CHART_ROOM.x, at.shrimp.z - CHART_ROOM.z)).toBeLessThan(18);
-    expect(hint("winkle")).toContain("south of Lottie's shop");
+    expect(hint("winkle")).toContain("between Lottie's shop and the fish market");
     expect(at.winkle.z).toBeGreaterThan(SHOP.z);
     expect(Math.hypot(at.winkle.x - SHOP.x, at.winkle.z - SHOP.z)).toBeLessThan(18);
-    expect(hint("cockle")).toContain("north shore, just west of the drawbridge");
+    expect(hint("cockle")).toContain("close to the drawbridge");
     expect(at.cockle.x).toBeLessThan(DRAWBRIDGE.x);
     expect(Math.hypot(at.cockle.x - DRAWBRIDGE.x, at.cockle.z - DRAWBRIDGE.z)).toBeLessThan(20);
   });
@@ -734,11 +731,11 @@ describe("Bea the Beaver", () => {
   });
 
   it("gives every kit a hiding hint that names a place in the town", () => {
-    expect(after([]).lines[1]).toBe("Birch plays just past the digger shed, west of your hut.");
-    expect(after([birch]).lines[1]).toBe("Willow plays far in the west, past the sand pile in the quarry.");
-    expect(after([birch, willow]).lines[1]).toBe("Rowan plays across the stream, east of the singing pipes.");
-    expect(after([birch, willow, rowan]).lines[1]).toBe("Alder watches Hazel's new road, just over its east fence.");
-    expect(after([birch, willow, rowan, alder]).lines[1]).toBe("Acorn plays just south-east of Mabel's weighbridge.");
+    expect(after([]).lines[1]).toBe("Birch plays in the grass, between the digger shed and Sprout.");
+    expect(after([birch]).lines[1]).toBe("Willow plays in the grass, past the big sand pile.");
+    expect(after([birch, willow]).lines[1]).toBe("Rowan plays across the stream, past the singing pipes.");
+    expect(after([birch, willow, rowan]).lines[1]).toBe("Alder watches Hazel's new road from behind the fence.");
+    expect(after([birch, willow, rowan, alder]).lines[1]).toBe("Acorn plays in the grass, near Mabel and her weighbridge.");
     // Found in another order, the hint is for the first one still out.
     expect(after([acorn, birch]).lines[1]).toMatch(/^Willow/);
   });
@@ -878,13 +875,13 @@ describe("the friends with a game", () => {
     const digby = said("digby");
     expect(digby).toMatch(/digger/i);
     expect(digby).toMatch(/sand pile/i);
-    expect(digby).toMatch(/SCOOP/);
+    expect(digby).toMatch(/Scoop/);
     expect(digby).toMatch(/truck/i);
     expect(digby).toMatch(/count/i);
     const nell = said("nell");
     expect(nell).toMatch(/crane/i);
-    expect(nell).toMatch(/SWING/);
-    expect(nell).toMatch(/LOWER/);
+    expect(nell).toMatch(/Swing the hook/);
+    expect(nell).toMatch(/Lower it/);
     expect(nell).toMatch(/picture/i);
     const hazel = said("hazel");
     expect(hazel).toMatch(/ditch/i);
@@ -894,14 +891,14 @@ describe("the friends with a game", () => {
     const mabel = said("mabel");
     expect(mabel).toMatch(/scale/i);
     expect(mabel).toMatch(/heavier side goes down/i);
-    expect(mabel).toMatch(/ADD A BRICK/);
-    expect(mabel).toMatch(/TAKE ONE OFF/);
+    expect(mabel).toMatch(/add a brick/i);
+    expect(mabel).toMatch(/take one off/);
     expect(mabel).toMatch(/level/i);
     const sprout = said("sprout");
     expect(sprout).toMatch(/ramp/i);
-    expect(sprout).toMatch(/HIGHER/);
-    expect(sprout).toMatch(/LOWER/);
-    expect(sprout).toMatch(/LET GO/);
+    expect(sprout).toMatch(/Higher/);
+    expect(sprout).toMatch(/Lower/);
+    expect(sprout).toMatch(/Let go/);
     expect(sprout).toMatch(/higher.*further/i);
     const wilf = said("wilf");
     expect(wilf).toMatch(/fountain/i);
@@ -933,8 +930,8 @@ describe("the friends with a game", () => {
     // And who Milo races: everyone he has met on the island.
     expect(zola).toMatch(/friends from every world/i);
     // The pedals are new: the first friend with a race names them both, and what each is for.
-    expect(zola).toMatch(/GO to drive/);
-    expect(zola).toMatch(/BRAKE to slow down for the bends/);
+    expect(zola).toMatch(/Go to drive/);
+    expect(zola).toMatch(/Brake to slow down for the bends/);
     expect(zola).toMatch(/Steer left and right/);
     expect(zola).toMatch(/stripe/i);
     expect(zola).toMatch(/laps/i);
@@ -948,7 +945,7 @@ describe("the friends with a game", () => {
     expect(roxy).toMatch(/start lines/i);
     expect(roxy).toMatch(/further back.*further/i);
     expect(roxy).toMatch(/landing pad/i);
-    expect(roxy).toMatch(/press GO/);
+    expect(roxy).toMatch(/press Go/);
     const humphrey = said("humphrey");
     expect(humphrey).toMatch(/parcels/i);
     expect(humphrey).toMatch(/eight houses/i);
@@ -956,7 +953,7 @@ describe("the friends with a game", () => {
     expect(humphrey).toMatch(/compass/i);
     expect(humphrey).toMatch(/mailbox/i);
     const daisy = said("daisy");
-    expect(daisy).toMatch(/car park/i);
+    expect(daisy).toMatch(/parking lot/i);
     expect(daisy).toMatch(/bay/i);
     expect(daisy).toMatch(/number on its sign/i);
     expect(daisy).toMatch(/number puzzle/i);
@@ -966,7 +963,7 @@ describe("the friends with a game", () => {
     expect(arlo).toMatch(/skittles/i);
     // The skittles are bumped over, softly: nothing is smashed.
     expect(arlo).toMatch(/bump the skittles over/i);
-    expect(arlo).toMatch(/two goes/i);
+    expect(arlo).toMatch(/two tries/i);
     expect(arlo).toMatch(/how many fell.*how many are left/i);
     expect(arlo).toMatch(/Tap the number!/);
     // Nobody speaks of winning or losing, of being quick, of a clock, or of breaking anything:

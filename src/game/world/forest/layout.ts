@@ -147,9 +147,9 @@ export const STARS: readonly StarSpec[] = [
     hint: "High above the bouncy mushroom. Jump on it!",
   },
   star("star-pond", POND.x, POND.z, 1.2, "On the tiny island in the duck pond."),
-  star("star-west-shore", -31, -7, 1.2, "By the quiet beach in the west."),
-  star("star-east-beach", 38, 9, 1.2, "On the sunny beach in the east."),
-  star("star-north-woods", 3, -33, 1.2, "Deep in the north woods."),
+  star("star-west-shore", -31, -7, 1.2, "By the sea, below the big sunny hill."),
+  star("star-east-beach", 38, 9, 1.2, "On the sunny beach, past the little lookout hill."),
+  star("star-north-woods", 3, -33, 1.2, "Deep in the woods, past Bruno the Bear."),
   star("star-lookout", lookoutKnoll.x, lookoutKnoll.z, 1.4, "On top of the little lookout hill."),
   star("star-stumps", topStump.x, topStump.z, 1.5, "Above the tallest tree stump. Hop up the steps!"),
 ];
@@ -167,8 +167,8 @@ const gem = (id: string, x: number, z: number, hint: string) => hideGem(supportH
  */
 export const GEMS: readonly TreasureSpec[] = [
   gem("forest-gem-house", -9.7, 31.8, "Behind Milo's house."),
-  gem("forest-gem-woods", -3.2, -31.3, "Beside the bouncy mushroom in the north woods."),
-  gem("forest-gem-east", 27.6, -13.4, "Beside the bouncy mushroom in the east."),
+  gem("forest-gem-woods", -3.2, -31.3, "Beside the bouncy mushroom, over the rainbow bridge."),
+  gem("forest-gem-east", 27.6, -13.4, "Beside the bouncy mushroom near the duck pond."),
   gem("forest-gem-pond", 9.2, -15.4, "On the bank of the duck pond, near Bruno."),
   gem("forest-gem-stumps", -13, 10.4, "Next to the smallest tree stump."),
 ];
@@ -186,9 +186,9 @@ const spot = (id: string, x: number, z: number, hint: string) => jobSpot(terrain
  */
 export const FLOWER_BEDS: readonly JobSpotSpec[] = [
   spot("forest-flowers-signpost", 6, 26, "Next to the signpost."),
-  spot("forest-flowers-olive", -25, 13, "Near Olive, in the west."),
+  spot("forest-flowers-olive", -25, 13, "Near Olive the Owl."),
   spot("forest-flowers-hill", -20, -4, "At the foot of the big sunny hill."),
-  spot("forest-flowers-bruno", 7, -23, "Near Bruno, in the north woods."),
+  spot("forest-flowers-bruno", 7, -23, "Near Bruno the Bear."),
   spot("forest-flowers-lookout", 26, 7, "At the foot of the little lookout hill."),
   spot("forest-flowers-bridge", 3, 4, "Near the rainbow bridge."),
 ];

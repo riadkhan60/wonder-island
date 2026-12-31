@@ -304,7 +304,7 @@ export const CHIMES: readonly ChimeSpec[] = Array.from({ length: 8 }, (_, note) 
 });
 
 /** The music box stands on the open side of the arc, facing the chalet, so Milo sees the bells swing behind it as it plays. */
-export const MUSIC_BOX: MusicSpec = musicBox(terrainHeight, BELL_ARC.x + 1.5, BELL_ARC.z, Math.PI / 2, "By the cowbells, west of the chalet.");
+export const MUSIC_BOX: MusicSpec = musicBox(terrainHeight, BELL_ARC.x + 1.5, BELL_ARC.z, Math.PI / 2, "By the cowbells, near the chalet.");
 
 // ---------------------------------------------------------------------------
 // Stars
@@ -353,13 +353,13 @@ export const STARS: readonly StarSpec[] = [
   runStar("peaks-star-run", 25, "On the sled run, halfway down the mountain."),
   star("peaks-star-lookout", topLookout.x, topLookout.z, 1.2, "On the lookout at the very top. Hop up!"),
   star("peaks-star-trail", trailBend.x, trailBend.z, 1.2, "Halfway up the zigzag trail."),
-  star("peaks-star-north", 24, -55, 1.2, "Round the back of the mountain, in the north."),
-  star("peaks-star-pines", -47, -38, 1.2, "Among the pine trees in the north-west."),
+  star("peaks-star-north", 24, -55, 1.2, "Right behind the mountain. Walk all the way around it!"),
+  star("peaks-star-pines", -47, -38, 1.2, "On the far side of the pine woods, behind the mountain."),
   star("peaks-star-grotto", GROTTO.x + MOUTH_X * 2.6, GROTTO.z + MOUTH_Z * 2.6, 1.2, "At the mouth of the crystal grotto."),
   trampolineStar("peaks-star-crag", 1, "High above the trampoline by Gus's rock."),
   star("peaks-star-bamboo", BAMBOO.x, BAMBOO.z, 1.2, "In the middle of Ruby's bamboo grove."),
-  edgeStar("peaks-star-north-east", -42, "Far out in the north-east, by the sea."),
-  edgeStar("peaks-star-west", 160, "Far out in the west, past the lake."),
+  edgeStar("peaks-star-north-east", -42, "By the sea, far past the crystal grotto."),
+  edgeStar("peaks-star-west", 160, "By the sea, past the end of the sled run."),
   star("peaks-star-bells", BELL_ARC.x, BELL_ARC.z, 1.2, "In the middle of the cowbells."),
   star("peaks-star-cable", CABLE_LINE.bottom.x + 5.5, CABLE_LINE.bottom.z + 1, 1.2, "Beside the cable car at the bottom."),
   skyStar("peaks-star-sky-crag", 0, "High in the sky over Gus's rock. Fly with Skye!"),
@@ -412,12 +412,12 @@ export const BREEZE = 1.75;
  * toss into the breeze and it climbs up and up, and flies there for good.
  */
 export const KITES: readonly JobSpotSpec[] = [
-  kite("peaks-kite-garden", 17, 63.5, "In the garden, east of the chalet."),
+  kite("peaks-kite-garden", 17, 63.5, "In the garden, near the trampoline by the chalet."),
   kite("peaks-kite-lake", -38.5, 17, "On the grass by the lake."),
   kite("peaks-kite-summit", -8, -22.5, "On top of the mountain."),
-  kite("peaks-kite-crag", 58, 26, "North of Ruby, past the trail to Gus."),
-  kite("peaks-kite-bamboo", 29, 52.5, "South of Ruby's den."),
-  kite("peaks-kite-west", -48, 41, "In the west meadow, past Yuki."),
+  kite("peaks-kite-crag", 58, 26, "In the grass, on the way from Ruby to Gus."),
+  kite("peaks-kite-bamboo", 29, 52.5, "In the grass near Ruby's den."),
+  kite("peaks-kite-west", -48, 41, "In the grass, past Yuki the Snow Leopard."),
 ];
 
 // ---------------------------------------------------------------------------

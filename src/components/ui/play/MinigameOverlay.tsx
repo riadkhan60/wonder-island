@@ -30,7 +30,7 @@ const WAY_BACK: Record<WorldId, string> = {
   canyon: "Back to the canyon",
   town: "Back to the building site",
   railway: "Back to the railway",
-  harbour: "Back to the harbour",
+  harbour: "Back to the harbor",
   garden: "Back to the garden",
   city: "Back to the city",
   castle: "Back to the castle",

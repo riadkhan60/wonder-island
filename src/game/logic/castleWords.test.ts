@@ -72,11 +72,11 @@ describe("the words of Storybook Castle", () => {
     const at = Object.fromEntries(DRAGONETS.map((b) => [b.id, b]));
     const hint = (n: number) => npcDialog("esme", found(dragonets.slice(0, n))).lines[1];
     // West is the way x falls, and north the way z falls.
-    expect(hint(0)).toBe("Toasty is inside the castle, just west of the great hall.");
+    expect(hint(0)).toBe("Toasty is inside the castle, near Walter the Wolf.");
     expect(at.toasty.x).toBeLessThan(HALL_SITE.x - HALL_SITE.halfX);
     expect(at.toasty.x).toBeGreaterThan(CASTLE.west);
     expect(Math.abs(at.toasty.z - HALL_SITE.z)).toBeLessThan(HALL_SITE.halfZ);
-    expect(hint(1)).toBe("Dimple is inside the castle, between the library and the pumpkins.");
+    expect(hint(1)).toBe("Dimple is inside the castle, between Pandora and the pumpkins.");
     expect(at.dimple.z).toBeGreaterThan(LIBRARY_SITE.z + LIBRARY_SITE.radius);
     expect(at.dimple.z).toBeLessThan(KITCHEN_GARDEN.z - KITCHEN_GARDEN.halfZ);
     expect(Math.abs(at.dimple.x - LIBRARY_SITE.x)).toBeLessThan(5);
@@ -84,11 +84,11 @@ describe("the words of Storybook Castle", () => {
     expect(insideMoat(at.wisp.x, at.wisp.z)).toBe(false);
     expect(at.wisp.z).toBeLessThan(STABLES.z);
     expect(Math.hypot(at.wisp.x - STABLES.x, at.wisp.z - STABLES.z)).toBeLessThan(18);
-    expect(hint(3)).toBe("Cinder is in the hedge maze, far in the east.");
+    expect(hint(3)).toBe("Cinder is inside the hedge maze.");
     expect(Math.abs(at.cinder.x - MAZE_SITE.x)).toBeLessThan(MAZE_SITE.half);
     expect(Math.abs(at.cinder.z - MAZE_SITE.z)).toBeLessThan(MAZE_SITE.half);
     expect(MAZE_SITE.x).toBeGreaterThan(50);
-    expect(hint(4)).toBe("Waffle plays at the foot of Orchard Hill, far in the north.");
+    expect(hint(4)).toBe("Waffle plays under the apple trees, at the foot of Orchard Hill.");
     expect(Math.hypot(at.waffle.x - HILL.x, at.waffle.z - HILL.z)).toBeLessThan(HILL.radius + 3);
     expect(at.waffle.z).toBeLessThan(-60);
   });

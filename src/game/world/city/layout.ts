@@ -302,7 +302,7 @@ export const CHIMES: readonly ChimeSpec[] = Array.from({ length: 8 }, (_, note) 
   return { id: `city-cog-${note + 1}`, x, z, y: terrainHeight(x, z), radius: 0.75, note, yaw: Math.atan2(Math.cos(angle), Math.sin(angle)) };
 });
 
-export const MUSIC_BOX: MusicSpec = musicBox(terrainHeight, COG_ARC.x, COG_ARC.z + 1.5, 0, "By the singing cogs, in the north-east.");
+export const MUSIC_BOX: MusicSpec = musicBox(terrainHeight, COG_ARC.x, COG_ARC.z + 1.5, 0, "By the singing cogs, past Iris.");
 
 // ---------------------------------------------------------------------------
 // Stars
@@ -331,7 +331,7 @@ export const STARS: readonly StarSpec[] = [
   star("start", 0, 57.2, "Straight up the avenue from the Copper Pot."),
   hopStar("avenue", AVENUE.x, 29, "High over the avenue. Hop there in the racer!"),
   star("pavement", 3.6, 15, "Where the moving pavement comes to an end."),
-  star("square", -9.6, 8.4, "On the west side of Switch Square."),
+  star("square", -9.6, 8.4, "At the edge of Switch Square, across from Greta."),
   star("footbridge", FOOTBRIDGE.x + 0.2, FOOTBRIDGE.z, "On the little bridge by the water wheel."),
   hopStar("canal", canalRoad.x, canalRoad.z, "Over the canal on the race road. Hop, racer!"),
   star("hill", HILL.x, HILL.z, "On top of the round green hill."),
@@ -342,11 +342,11 @@ export const STARS: readonly StarSpec[] = [
   star("garden", GLASS_GARDEN.x, GLASS_GARDEN.z, "In the middle of the Glass Garden."),
   star("hangar", 44.5, 69.5, "Behind Jett's hangar."),
   star("workshop", -48, -45.6, "Round the side of Ada's workshop."),
-  star("north-street", 38.6, -28, "At the east end of North Street."),
-  star("park-gear", PARK_GEAR.x, PARK_GEAR.z, "On the big flat gear in the east park."),
+  star("north-street", 38.6, -28, "At the end of the street, past Iris the Lemur."),
+  star("park-gear", PARK_GEAR.x, PARK_GEAR.z, "On the big flat gear that turns in the park."),
   star("gear-works", -43.6, -9.4, "Round the side of the Gear Works."),
-  star("east-shore", 76, 4, "Far out in the east, past the race road."),
-  star("west-shore", -72, -40, "Far out in the west, past the race road."),
+  star("east-shore", 76, 4, "By the sea, across the race road from Pascal."),
+  star("west-shore", -72, -40, "By the sea, across the race road from Ada's workshop."),
   hopStar("north-road", northRoad.x, northRoad.z, "Over the road behind the tower. Hop, racer!"),
 ];
 
@@ -380,7 +380,7 @@ export const GEMS: readonly TreasureSpec[] = [
   gem("sorting", 40.6, -9.6, "Round the side of the Sorting House, by the road."),
   gem("hangar", 30.6, 72.4, "Round the back of Jett's hangar."),
   gem("garden", -48, 65.4, "Behind the Glass Garden, near the sea."),
-  gem("north-shore", -36, -76.5, "On the north shore, past the race road."),
+  gem("north-shore", -36, -76.5, "By the sea, far behind Ada the Crow."),
   gem("east-shore", 69, 45, "On the shore, past the first bend of the race."),
 ];
 
@@ -427,10 +427,10 @@ const robot = (id: string, x: number, z: number, turn: number, hint: string): Jo
 export const ROBOTS: readonly JobSpotSpec[] = [
   robot("avenue", 10.6, 37.4, -1.33, "By the avenue, next to the race road."),
   robot("spring", -26, 26.6, 3.1, "On the back street, near the copper spring."),
-  robot("west", -54, -13.4, 1.4, "By the race road, west of the Gear Works."),
-  robot("tower", -12.4, -58, 0.7, "On the west side of the Tower of Mirrors."),
+  robot("west", -54, -13.4, 1.4, "By the race road, not far from the water wheels."),
+  robot("tower", -12.4, -58, 0.7, "On the grass, beside the Tower of Mirrors."),
   robot("cogs", 41.6, -39.6, -0.7, "Near the singing cogs, by the race road."),
-  robot("east", 47.6, 9.4, -2.1, "At the east end of the street."),
+  robot("east", 47.6, 9.4, -2.1, "At the end of the street, past Pascal the Platypus."),
 ];
 
 // ---------------------------------------------------------------------------

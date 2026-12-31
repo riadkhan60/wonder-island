@@ -1066,7 +1066,7 @@ describe("levels", () => {
   });
 
   it("has six levels to reach in Puffin Harbour, the last for doing nearly all of it", () => {
-    expect(LEVELS.slice(68, 74).map((l) => l.title)).toEqual(["Deck Hand", "Rope Coiler", "Buoy Spotter", "Chart Reader", "Harbour Pilot", "Hero of Puffin Harbour"]);
+    expect(LEVELS.slice(68, 74).map((l) => l.title)).toEqual(["Deck Hand", "Rope Coiler", "Buoy Spotter", "Chart Reader", "Harbor Pilot", "Hero of Puffin Harbour"]);
     expect(LEVELS.slice(68, 74).map((l) => l.xp)).toEqual([6110, 6210, 6315, 6415, 6520, 6625]);
   });
 

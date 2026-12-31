@@ -243,7 +243,7 @@ export const STARS: readonly StarSpec[] = [
     y: mailbags.y + mailbags.capHeight + MAILBAG_STAR_LIFT,
     hint: "High above the soft mailbags. Bounce!",
   },
-  star("trunks", topTrunk.x, topTrunk.z, "On top of the travelling trunks. Hop up!"),
+  star("trunks", topTrunk.x, topTrunk.z, "On top of the traveling trunks. Hop up!"),
   star("platform", -22, 34.2, "On the station platform."),
   star("sleepers", SLEEPER_ARC.x, SLEEPER_ARC.z, "In the middle of the singing sleepers."),
   star("viaduct", VIADUCT_SITE.x, VIADUCT_SITE.z + 5.5, "On the viaduct, high over the stream."),
@@ -256,11 +256,11 @@ export const STARS: readonly StarSpec[] = [
   star("pond", 36, -31, "On the far side of the pond."),
   star("number-line", -42.5, -39, "Where the number line begins."),
   star("halts", 4, -34, "Behind halt number three."),
-  star("yard", -47, 26, "In the corner past the goods yard."),
-  star("north", 0, -64, "Far out in the north, past the number line."),
-  edgeStar("sea-e", 0, "Far out in the east, by the sea."),
-  edgeStar("sea-se", 45, "Far out in the south-east, by the sea."),
-  edgeStar("sea-w", 180, "Far out in the west, by the sea."),
+  star("yard", -47, 26, "In the corner past the train yard."),
+  star("north", 0, -64, "Among the trees, far behind the 50 on the number line."),
+  edgeStar("sea-e", 0, "By the sea, past the end of the viaduct."),
+  edgeStar("sea-se", 45, "By the sea, past the traveling trunks."),
+  edgeStar("sea-w", 180, "By the sea, past the water tower."),
 ];
 
 // ---------------------------------------------------------------------------
@@ -291,7 +291,7 @@ export const GEMS: readonly TreasureSpec[] = [
   gemBehind("clock", CLOCK_TOWER, "Behind the clock tower."),
   gemBehind("signal", SIGNAL_BOX, "Behind the signal box."),
   gemBehind("water", WATER_TOWER, "Behind the water tower."),
-  gem("trunks", topTrunk.x, topTrunk.z - 4.5, "Behind the travelling trunks."),
+  gem("trunks", topTrunk.x, topTrunk.z - 4.5, "Behind the traveling trunks."),
   gem("viaduct", VIADUCT_SITE.x + 7, VIADUCT_SITE.z + 13, "Beside the end of the viaduct."),
   gem("tunnel", TUNNEL.x - TUNNEL.halfWidth - 2.2, TUNNEL.z, "Behind the hill with the tunnel."),
 ];
@@ -304,7 +304,7 @@ const bell = (n: number, x: number, z: number, hint: string) => jobSpot(terrainH
 
 /** Milo's helping job here: six brass bells, gone dull, each on its own little stand. */
 export const BELLS: readonly JobSpotSpec[] = [
-  bell(1, 7.5, 47, "By the level crossing."),
+  bell(1, 7.5, 47, "Where the path crosses the train tracks."),
   bell(2, -9.5, 24, "Beside the station house."),
   bell(3, -44, -5.5, "Between the tunnel and the turntable."),
   bell(4, 47, 14, "Past the singing sleepers."),

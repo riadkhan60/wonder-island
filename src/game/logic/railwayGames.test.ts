@@ -203,7 +203,7 @@ describe("what is said in the railway's games", () => {
     const clock = startActivity("chiming", 1, 1, 0);
     expect(words({ game: "chiming", event: { type: "slip", minutes: 60, target: 180 } }, clock)).toBe("It says 1 o'clock. The train is at 3 o'clock!");
     const line = startActivity("stopping", 1, 1, 0);
-    expect(words({ game: "stopping", event: { type: "slip", at: 52, target: 40, side: "past" } }, line)).toBe("This is 52. Hold BRAKE to back up to 40!");
+    expect(words({ game: "stopping", event: { type: "slip", at: 52, target: 40, side: "past" } }, line)).toBe("This is 52. Hold Brake to back up to 40!");
     const yard = startActivity("shunting", 1, 1, 0);
     expect(words({ game: "shunting", event: { type: "slip", front: 6, truck: 3, makes: 9, goal: 10 } }, yard)).toBe("6 and 3 make 9. Try a truck with more!");
     if (line.id === "stopping") expect(stopGlow({ ...line.state, lit: true })).toBe(line.state.target);

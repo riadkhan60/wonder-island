@@ -10,6 +10,7 @@ import { howManyFollow, type FieldState } from "@/game/chapter/field";
 import { howManyHere } from "@/game/chapter/party";
 import type { SeaState } from "@/game/chapter/rescue";
 import { fieldWelcome, fieldWords, nameWords, partyWelcome, partyWords, seaWelcome, seaWords } from "@/game/chapter/words";
+import { isTouchMode } from "@/game/input/touchMode";
 import { rollSpeed } from "@/game/logic/ball";
 import { chimeRate, starRate } from "@/game/logic/chimes";
 import { partyHop } from "@/game/logic/matParty";
@@ -1189,7 +1190,7 @@ export function connectAudio(): () => void {
       // What was still to be said on the island he has left is old news: so is a card that sent him here.
       turns.clear();
       flyOff();
-      voice.speak(welcomeLine(world, useProgressStore.getState().progress));
+      voice.speak(welcomeLine(world, useProgressStore.getState().progress, isTouchMode()));
     }),
     // The last chapter: out over the wide sea, at the party, the names on its last card, and Friendship Field. What is said is what is shown.
     gameEvents.on("chapter", ({ again }) => {

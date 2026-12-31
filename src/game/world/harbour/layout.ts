@@ -163,7 +163,7 @@ const BERTH_BACK = 2.6;
 /** How far from the middle of the jetty, towards the boat, Milo stands. */
 const STAND_OUT = 0.6;
 
-const LANDING_NAMES = ["the harbour jetty", "the boatyard jetty", "the north jetty", "the chart room jetty", "Puffin Rock"];
+const LANDING_NAMES = ["the harbor jetty", "the boatyard jetty", "the north jetty", "the chart room jetty", "Puffin Rock"];
 
 /** The side of each jetty the boat ties up on: 1 is the right of someone walking out along it, -1 the left. */
 const LANDING_SIDES = [1, 1, 1, -1, 1];
@@ -237,7 +237,7 @@ export const CHIMES: readonly ChimeSpec[] = Array.from({ length: 8 }, (_, note) 
   return { id: `harbour-float-${note + 1}`, x, z, y: terrainHeight(x, z), radius: 0.75, note, yaw: Math.atan2(Math.cos(angle), Math.sin(angle)) };
 });
 
-export const MUSIC_BOX: MusicSpec = musicBox(terrainHeight, FLOAT_ARC.x - 1.5, FLOAT_ARC.z, -Math.PI / 2, "By the singing glass floats, on the east shore.");
+export const MUSIC_BOX: MusicSpec = musicBox(terrainHeight, FLOAT_ARC.x - 1.5, FLOAT_ARC.z, -Math.PI / 2, "By the singing glass floats, past Gulliver.");
 
 // ---------------------------------------------------------------------------
 // Stars
@@ -255,25 +255,25 @@ const ring = LIFE_RINGS[0];
 
 /** The twenty stars of the harbour. The first waits a few steps up the lane from where Milo starts; three are out on the water. */
 export const STARS: readonly StarSpec[] = [
-  star("lane", 0, 52, "Up the harbour lane from Milo's house."),
+  star("lane", 0, 52, "Up the harbor lane from Milo's house."),
   { id: "harbour-star-ring", x: ring.x, z: ring.z, y: ring.y + ring.capHeight + RING_STAR_LIFT, hint: "High above the big life-ring. Bounce!" },
   star("crates", STEPS[2].x, STEPS[2].z, "On top of the stacks of crates. Hop up!"),
   star("clock", 8, 43.5, "Behind the clock tower."),
   star("shop", 24, 45, "Behind Lottie's shop."),
   star("market", 44, 47.5, "Behind the fish market."),
   star("hill", HILL.x, HILL.z, "On top of Cottage Hill."),
-  star("jetty", 0, 12.4, "At the far end of the harbour jetty."),
+  star("jetty", 0, 12.4, "At the far end of the harbor jetty."),
   star("drawbridge", 0, -64, "In the middle of the drawbridge."),
   star("rock", -26.5, -27, "On Puffin Rock. Take the footbridge."),
   star("floats", FLOAT_ARC.x, FLOAT_ARC.z, "In the middle of the singing glass floats."),
-  star("boatyard", 66, -13, "Round the north side of the boatyard."),
+  star("boatyard", 66, -13, "Round the side of the boatyard, near Gulliver."),
   star("chart-room", -67.5, 4, "Behind Sylvie's chart room."),
-  star("sea-nw", -52, -60, "Far out in the north-west, by the sea."),
-  star("sea-ne", 37, -73, "Far out in the north-east, by the sea."),
-  star("sea-se", 58, 49, "Far out in the south-east, by the sea."),
+  star("sea-nw", -52, -60, "By the sea, far past Marnie's burrow."),
+  star("sea-ne", 37, -73, "By the sea, between the drawbridge and the glass floats."),
+  star("sea-se", 58, 49, "By the sea, behind the stacks of crates."),
   star("west-jetty", -34.4, 4, "At the far end of the chart room jetty."),
   waterStar("bay", 10, -14, "Out in the middle of the bay. Take the boat!"),
-  waterStar("bay-ne", 35, -42, "Out on the water in the north-east. Take the boat!"),
+  waterStar("bay-ne", 35, -42, "On the water, near the singing glass floats. Take the boat!"),
   waterStar("bay-nw", -37, -43, "Out on the water behind Puffin Rock. Take the boat!"),
 ];
 
@@ -295,8 +295,8 @@ const gem = (id: string, x: number, z: number, hint: string) => hideGem(supportH
 /** Eight gems, each tucked away behind something a child can name. */
 export const GEMS: readonly TreasureSpec[] = [
   gem("home", -12.8, 61.7, "Behind Milo's upside-down boat house."),
-  gem("market", 35.5, 45.5, "Behind the fish market."),
-  gem("office", 66.4, 21, "Behind the harbour office."),
+  gem("market", 35.5, 45.5, "Round the side of the fish market, near Flora."),
+  gem("office", 66.4, 21, "Behind the harbor office."),
   gem("boatyard", 68.4, -5, "Behind the boatyard."),
   gem("burrow", -66.4, -30, "Behind Marnie's burrow."),
   gem("hill", -56, 38, "At the foot of Cottage Hill."),
@@ -349,12 +349,12 @@ const net = (id: string, x: number, z: number, turn: number, hint: string): JobS
 
 /** Milo's helping job here: six fishing nets hung up on racks, each with a hole for him to mend. */
 export const NETS: readonly JobSpotSpec[] = [
-  net("quay", -21, 39.5, 0.2, "By the west wharf, up from Winnie's boats."),
+  net("quay", -21, 39.5, 0.2, "By the wharf, near Winnie the Manatee."),
   net("clock", 14, 45.5, -0.45, "Between the clock tower and the balloon."),
-  net("office", 57, 8, -1.3, "On the east shore, near the harbour office."),
-  net("floats", 56.5, -51, -2, "North of the singing glass floats."),
-  net("north-east", 26, -73, Math.PI, "On the north shore, past the drawbridge."),
-  net("north-west", -31, -73.5, 2.45, "On the north shore, behind the north jetty."),
+  net("office", 57, 8, -1.3, "Near the harbor office."),
+  net("floats", 56.5, -51, -2, "Just past the singing glass floats."),
+  net("north-east", 26, -73, Math.PI, "On the grass, across the drawbridge."),
+  net("north-west", -31, -73.5, 2.45, "By the sea, behind the jetty across from Puffin Rock."),
 ];
 
 // ---------------------------------------------------------------------------

@@ -1297,9 +1297,9 @@ describe("the task on screen in a town game", () => {
     expect(taskCard(withState(higher, { phase: "back" }))).toEqual(taskCard(higher));
   });
 
-  it("is to join the tap to the fountain, until the water runs", () => {
+  it("is to bring the water to the fountain, until the water runs", () => {
     const yard = townGame("piping");
-    expect(taskCard(yard)).toEqual({ who: "wilf", words: "Join the tap to the fountain!", sum: null, way: false });
+    expect(taskCard(yard)).toEqual({ who: "wilf", words: "Bring water to the fountain!", sum: null, way: false });
     expect(taskCard(withState(yard, { phase: "flow" }))).toBeNull();
   });
 

@@ -180,8 +180,8 @@ export function placeWord(place: number): string {
 
 /** What Zola tells a child who gets no further round: each pedal by the word that is on it. */
 const CUP_HELP: Readonly<Record<Help, string>> = {
-  go: "Hold GO to drive on!",
-  back: "Hold BRAKE to back up, then steer round!",
+  go: "Hold Go to drive on!",
+  back: "Hold Brake to back up, then steer round!",
   arrows: "Follow the arrows round the road!",
 };
 
@@ -513,7 +513,7 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
           // Back for a first go there is a set newly stood up, or a go that touched nothing, and each has words of its own.
           return event.go === 2 ? { line: "Now for the ones still standing!", tone: "go" } : null;
         case "miss":
-          return { line: "All still standing! Have another go!", tone: "oops" };
+          return { line: "All still standing! Try once more!", tone: "oops" };
         case "ask":
           return { line: skittleAskLine(whole - event.sum.answer, event.about), tone: "call" };
         case "right":
@@ -710,7 +710,7 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
       const event = activity.event;
       switch (event.type) {
         case "ask":
-          return { line: event.first ? "Turn the pipes to join the tap to the fountain!" : "A new yard! Join the tap to the fountain!", tone: "call" };
+          return { line: event.first ? "Turn the pipes, and bring the water to the fountain!" : "A new yard! Bring the water to the fountain!", tone: "call" };
         case "joined":
           return { line: "Joined! Here comes the water!", tone: "good" };
         case "glow":

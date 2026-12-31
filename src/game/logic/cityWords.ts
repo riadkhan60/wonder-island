@@ -2,8 +2,7 @@
  * What the friends of Cogwheel City say as their games go: Jett calling the
  * bends, Ada reading out her cards, Gordon by his gears, Greta sending sparks
  * round her square, Iris waking the flowers and Pascal by his machine. As
- * everywhere, a try that is not it is met with what happened and what to try;
- * here it is a prototype, too.
+ * everywhere, a try that is not it is met with what happened and what to try.
  */
 import type { CityGameId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
@@ -99,13 +98,13 @@ function missWords(why: OrdersMiss, who: string): string {
     case "still":
       return `${who} stayed just there. Try a card that goes on!`;
     case "beyond":
-      return "Right past the mat! A fine prototype. Try fewer steps!";
+      return "A good try! It went past the mat. Use fewer steps!";
     case "past":
-      return "Right past the mat! A fine prototype. Change a card!";
+      return "A good try! It went past the mat. Change a card!";
     case "bump":
       return "Bump! Something was in the way. Turn before it!";
     case "elsewhere":
-      return "A fine prototype! It ends somewhere else. Change a card!";
+      return "A good try! It ends somewhere else. Change a card!";
   }
 }
 

@@ -174,7 +174,7 @@ describe("celebrationFromRewards", () => {
 
   it("says 'a' before every one of Puffin Harbour's level names", () => {
     const harbour = LEVELS.slice(68, 74);
-    expect(harbour.map((level) => level.title)).toEqual(["Deck Hand", "Rope Coiler", "Buoy Spotter", "Chart Reader", "Harbour Pilot", "Hero of Puffin Harbour"]);
+    expect(harbour.map((level) => level.title)).toEqual(["Deck Hand", "Rope Coiler", "Buoy Spotter", "Chart Reader", "Harbor Pilot", "Hero of Puffin Harbour"]);
     for (const level of harbour) {
       const card = celebrationFromRewards([{ type: "level-up", level: level.level, title: level.title }])!;
       expect(card.subtitle, level.title).toBe(`You are now a ${level.title}!`);

@@ -421,24 +421,24 @@ const ridgeTop = PATHS[PATHS.length - 1][PATHS[PATHS.length - 1].length - 1];
 export const STARS: readonly StarSpec[] = [
   star("reef-star-submarine", SPAWN.x, SPAWN.z - 7, 1.2, "Right in front of Milo's submarine."),
   ventStar("reef-star-vent", 0, "High above the bubble vent by the submarine."),
-  star("reef-star-mound", sandyMound.x, sandyMound.z, 1.4, "On top of the sandy mound, east of the submarine."),
+  star("reef-star-mound", sandyMound.x, sandyMound.z, 1.4, "On top of the sandy mound, near the seahorse nursery."),
   edgeStar("reef-star-south", 88, "On the sandy edge behind the submarine."),
   star("reef-star-shells", CHIME_ARC.x, CHIME_ARC.z, 1.2, "In the middle of the singing shells."),
   star("reef-star-rings", 0.9, 30, SWIM_HEIGHT, "High over the trail. Swim up through the hoops!"),
   star("reef-star-tables", topTable.x, topTable.z, 1.2, "On top of the table corals. Hop up, up, up!"),
-  star("reef-star-jellies", -52, 28, 8.4, "High up among the jellyfish, in the west. Swim up!"),
+  star("reef-star-jellies", -52, 28, 8.4, "High up among the jellyfish, not far from Otis. Swim up!"),
   star("reef-star-pearl", GIANT_CLAM.x, GIANT_CLAM.z, 1.6, "Over the giant clam's pearl. Hop onto the clam!"),
   ventStar("reef-star-vent-east", 2, "High above the bubble vent near the giant clam."),
-  edgeStar("reef-star-east", -3, "On the sandy edge in the east, past Polly."),
-  edgeStar("reef-star-west", 176, "On the sandy edge in the west, past Otis."),
+  edgeStar("reef-star-east", -3, "Where the sand ends, past Polly the Pufferfish."),
+  edgeStar("reef-star-west", 176, "Where the sand ends, past Otis the Otter."),
   { id: "reef-star-mast", x: MAST.x, z: MAST.z, y: MAST.y + MAST.height + 1.2, hint: "At the top of the ship's mast. Swim up!" },
   star("reef-star-arch", ARCH.x, ARCH.z, ARCH_STAR_HEIGHT, "Under the stone arch, past Della. Swim up!"),
   star("reef-star-ridge", ridgeTop.x, ridgeTop.z, 1.3, "On top of the coral ridge, where the trail ends."),
   star("reef-star-kelp", KELP_FOREST.x, KELP_FOREST.z, 7.6, "High in the middle of the kelp forest. Swim up!"),
-  edgeStar("reef-star-north", 278, "On the quiet sandy edge in the north."),
+  edgeStar("reef-star-north", 278, "Where the sand ends, far past Opal's garden."),
   star("reef-star-garden", GARDEN.x, GARDEN.z, 1.2, "Among the giant anemones, past Della."),
   ventStar("reef-star-vent-west", 1, "High above the bubble vent near Otis."),
-  ventStar("reef-star-vent-north", 3, "High above the bubble vent north of Della."),
+  ventStar("reef-star-vent-north", 3, "High above the bubble vent near Della."),
 ];
 
 // ---------------------------------------------------------------------------
@@ -460,7 +460,7 @@ export const HOME: HomeSpec = {
 /** Eight rainbow gems, each tucked away somewhere with a name a child can remember. */
 export const GEMS: readonly TreasureSpec[] = [
   gem("reef-gem-submarine", 10.3, 61.8, "Behind Milo's submarine."),
-  gem("reef-gem-corals", CORALS_MIDDLE.x, CORALS_MIDDLE.z, "Between the big brain corals, north of Otis."),
+  gem("reef-gem-corals", CORALS_MIDDLE.x, CORALS_MIDDLE.z, "In the middle of the big brain corals, near Otis."),
   gem("reef-gem-chest", (CHEST.x + HELMET.x) / 2 + 0.1, (CHEST.z + HELMET.z) / 2, "Between the treasure chest and the old helmet."),
   gem("reef-gem-deck", STERN_DECK.x - 0.6, SHIP.z, "On the deck of the sunken ship, by the wheel."),
   gem("reef-gem-ridge", -48, -54, "Behind the coral ridge, at the edge of the reef."),
@@ -482,7 +482,7 @@ const clam = (id: string, x: number, z: number, hint: string) => jobSpot(terrain
 export const CLAMS: readonly JobSpotSpec[] = [
   clam("reef-clam-chest", -30.5, 21, "Near the treasure chest."),
   clam("reef-clam-corals", -50.6, -6.4, "Next to the big brain corals."),
-  clam("reef-clam-mound", farMound.x + 0.6, farMound.z + 0.4, "On top of the far mound, in the north."),
+  clam("reef-clam-mound", farMound.x + 0.6, farMound.z + 0.4, "On top of the sandy hill, far behind Della."),
   clam("reef-clam-simon", 12, 28, "Near Simon."),
   clam("reef-clam-sandy", 26, 44, "At the foot of the sandy mound."),
   clam("reef-clam-kelp", -21.5, -18.5, "Just outside the kelp forest."),

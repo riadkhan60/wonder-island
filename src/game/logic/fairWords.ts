@@ -185,7 +185,7 @@ function golfWords(event: GolfEvent, state: GolfState): ActionWords | null {
     case "along":
       return { line: event.go === "nearer" ? "Too far along the wall! Pick a lamp nearer to you!" : "Too near to you! Pick a lamp further along the wall!", tone: "oops" };
     case "side":
-      return { line: `Out ${OUT_WORDS[event.came]}! Turn the chute ${event.quarters === 2 ? "half way round" : `a quarter to the ${event.turn}`}!`, tone: "oops" };
+      return { line: `Out ${OUT_WORDS[event.came]}! Turn the chute ${event.quarters === 2 ? "halfway round" : `a quarter to the ${event.turn}`}!`, tone: "oops" };
     case "right":
       return { line: state.round === 1 ? "In it goes! Just hard enough!" : state.round === 2 ? "Off the wall, and in it goes!" : "Through the mill, and in it goes!", tone: "good" };
     case "remind":

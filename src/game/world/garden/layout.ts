@@ -273,14 +273,14 @@ export const STARS: readonly StarSpec[] = [
   star("apple", 59, -20, "Behind the fallen apple."),
   star("watering-can", 61, -1, "Near the giant watering can."),
   star("village", 57, 34, "Behind the flowerpot village."),
-  potStar("east", "On the tall pot in the east. Fly with Shimmer!"),
-  potStar("west", "On the tall pot in the west. Fly with Shimmer!"),
+  potStar("east", "On the tall pot by the giant watering can. Fly with Shimmer!"),
+  potStar("west", "On the tall pot past the vegetable patch. Fly with Shimmer!"),
   potStar("north", "On the tall pot past the pond. Fly with Shimmer!"),
   star("far-bank", -26, -66, "Over the pond, on the far bank."),
   star("drum", 25, -64, "Behind Griff's leaf drum."),
-  edgeStar("sea-w", 206, "Far out in the west, by the sea."),
-  edgeStar("sea-se", 45, "Far out in the south-east, by the sea."),
-  edgeStar("sea-sw", 130, "Far out in the south-west, by the sea."),
+  edgeStar("sea-w", 206, "By the sea, behind Ember the Firefly."),
+  edgeStar("sea-se", 45, "By the sea, near the flowerpot village."),
+  edgeStar("sea-sw", 130, "By the sea, far past Milo's teapot."),
 ];
 
 // ---------------------------------------------------------------------------
@@ -314,7 +314,7 @@ export const GEMS: readonly TreasureSpec[] = [
 /** The six seedlings that droop and want a twig to lean on: Milo's helping job here. */
 export const SEEDLINGS: readonly JobSpotSpec[] = [
   jobSpot(terrainHeight, "garden-seedling-1", -18.5, 57, "Past Milo's teapot."),
-  jobSpot(terrainHeight, "garden-seedling-2", -28, 44, "South of the vegetable patch."),
+  jobSpot(terrainHeight, "garden-seedling-2", -28, 44, "Between the vegetable patch and Milo's teapot."),
   jobSpot(terrainHeight, "garden-seedling-3", 45, 14, "Between the pots and the watering can."),
   jobSpot(terrainHeight, "garden-seedling-4", 44, -13, "Near the fallen apple."),
   jobSpot(terrainHeight, "garden-seedling-5", -52, -23, "Behind the toadstools, in the shade."),
@@ -332,7 +332,7 @@ function friend(id: keyof typeof FRIEND_SPOTS, name: string, species: NpcSpec["s
 
 /** The seven friends of the garden, each looking at where Milo walks up. Lacey waits by her nest; the others by their games. */
 export const NPCS: readonly NpcSpec[] = [
-  friend("lacey", "Lacey the Ladybird", "ladybird", PATHS[0][2]),
+  friend("lacey", "Lacey the Ladybug", "ladybird", PATHS[0][2]),
   friend("darcy", "Darcy the Dragonfly", "dragonfly", PATHS[0][2]),
   friend("anton", "Anton the Ant", "ant", { x: -14, z: 28 }),
   friend("ember", "Ember the Firefly", "firefly", PATHS[4][2]),

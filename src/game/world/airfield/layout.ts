@@ -294,7 +294,7 @@ const pinwheel = (n: number, x: number, z: number, hint: string): JobSpotSpec =>
 /** The six pinwheels that are stuck until Milo gives them a spin: his helping job here. The second and the fifth keep well to the side of the way into the hangars, for planes rise over them. */
 export const PINWHEELS: readonly JobSpotSpec[] = [
   pinwheel(1, -7, 51, "Beside the path, before the terminal."),
-  pinwheel(2, -45, 30.6, "Between the windmill and the west hangar."),
+  pinwheel(2, -45, 30.6, "Between the windmill and the blue hangar."),
   pinwheel(3, -47.4, 69, "On the grass above the pier."),
   pinwheel(4, -59, -21, "Between the Big Fan and the fields."),
   pinwheel(5, 58, 7.6, "Between the runway and the pine wood."),
@@ -317,7 +317,7 @@ export const CHIMES: readonly ChimeSpec[] = Array.from({ length: 8 }, (_, note) 
   return { id: `airfield-propeller-${note + 1}`, x, z, y: terrainHeight(x, z), radius: 0.75, note };
 });
 
-export const MUSIC_BOX: MusicSpec = musicBox(terrainHeight, MUSIC_SITE.x, MUSIC_SITE.z + 1.5, 0, "By the propellers that sing, east of the tower.");
+export const MUSIC_BOX: MusicSpec = musicBox(terrainHeight, MUSIC_SITE.x, MUSIC_SITE.z + 1.5, 0, "By the propellers that sing, not far from the cargo plane.");
 
 // ---------------------------------------------------------------------------
 // Milo's cabin, the signpost and the balloon
@@ -360,17 +360,17 @@ export const STARS: readonly StarSpec[] = [
   star("pier", PIER.x, PIER.to - 1.6, "At the end of the long pier, over the sea."),
   star("lighthouse", LIGHTHOUSE_SITE.x + 3, LIGHTHOUSE_SITE.z + 3, "By the lighthouse, over the long footbridge."),
   star("windmill", WINDMILL_SITE.x - 3.6, WINDMILL_SITE.z - 4.6, "Behind the old windmill, up on its hill."),
-  star("hangar", HANGARS[0].x - 3, HANGARS[0].z, "Inside the hangar in the west."),
+  star("hangar", HANGARS[0].x - 3, HANGARS[0].z, "Inside the blue hangar."),
   star("africa", africa.x + 2.7, africa.z + 0.6, "On Africa, beside the giraffe hedge."),
   star("australia", australia.x - 2.8, australia.z, "On Australia, beside the kangaroo hedge."),
-  star("runway", RUNWAY.x - RUNWAY.halfLength + 3, RUNWAY.z, "At the far west end of the runway."),
+  star("runway", RUNWAY.x - RUNWAY.halfLength + 3, RUNWAY.z, "At the end of the runway, near the big landing cushion."),
   star("spiral", SPIRAL.x, SPIRAL.z, "In the middle of the hedge that goes round and round."),
   star("propellers", MUSIC_SITE.x, MUSIC_SITE.z - 0.6, "In the middle of the propellers that sing."),
   star("wood", NEST_TREE_SITE.x + 5, NEST_TREE_SITE.z - 8, "In the pine wood, behind the tallest tree."),
   star("heart", HEART_BED.x, HEART_BED.z, "In the middle of the big heart of flowers."),
   { id: "airfield-star-cloud", x: topCloud.x, z: topCloud.z, y: topCloud.y + 1.2, hint: "On the highest cloud, over the Big Fan.", ride: "fan" },
   // This one is inside, and not to be had by flying over the roof.
-  { ...skyStar("through", HANGARS[1].x, HANGARS[1].z, 7, "High up inside the east hangar. Fly through!"), wide: undefined },
+  { ...skyStar("through", HANGARS[1].x, HANGARS[1].z, 7, "High up inside the red hangar. Fly through!"), wide: undefined },
   skyStar("light", LIGHTHOUSE_SITE.x + 10, LIGHTHOUSE_SITE.z + 11, 12, "High up beside the lighthouse. Fly there!"),
   skyStar("sea", PIER.x, PIER.to + 13, 7, "Far out over the sea, past the pier. Fly there!"),
   skyStar("garden", -28, LAGOON.z + 2, 14, "High over the World Garden. Fly there!"),
@@ -398,7 +398,7 @@ export const GEMS: readonly TreasureSpec[] = [
   gem("mast", 19.4, 33.4, "Between the control tower and the tall mast."),
   gem("greenland", -13.1, -81.4, "On Greenland, in the World Garden."),
   gem("tents", 80.4, -28, "Behind the three striped tents."),
-  gem("fields", -72, -20.8, "Between the fields in the west."),
+  gem("fields", -72, -20.8, "Between the fields of flowers."),
   gem("beach", -45.6, 82, "On the beach, beside the pier."),
   gem("cargo", CARGO_SITE.x + 6, CARGO_SITE.z + 7.4, "Behind the big cargo plane."),
 ];

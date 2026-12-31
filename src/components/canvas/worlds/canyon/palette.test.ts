@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { CACTUS_TINTS, TUFT_TINTS } from "@/game/world/canyon/scenery";
+import { HOUSES } from "@/game/world/canyon/sites";
 import { COMPASS } from "@/game/world/compass";
 import { WORLD_IDS } from "@/game/world/types";
+import { getWorld } from "@/game/world/worlds";
 import { apart, blueness, lightness, seen, strength } from "@/test/colours";
 import { MUSIC_BOX_COLOURS, MUSIC_GOLD } from "../../lib/palette";
 import { ADOBE, CACTUS, CARAVAN, DEN, GAME_PIECES, GROUND, HOUSE_COLOURS, JACKRABBIT, KART_TRIM, KARTS, LIGHT, MEERKAT, PALM, POST_PAINT, ROAD, ROCKS, SKY, STRATA, TORTOISE, TRACK, TUFTS, WATER, WORKSHOP } from "./palette";
@@ -243,6 +245,29 @@ describe("the village of Turbo Canyon", () => {
       const next = COMPASS[(i + 1) % COMPASS.length];
       expect(apart(HOUSE_COLOURS[point], HOUSE_COLOURS[next]), `${point} and ${next}`).toBeGreaterThan(0.2);
     });
+  });
+
+  it("paints the roofs the hints speak of in the colors they are called by", () => {
+    const channels = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+    const [red, pink, brown, blue, blueGreen] = (["north", "south-west", "east", "west", "north-east"] as const).map((point) => channels(HOUSE_COLOURS[point]));
+    expect(red[0]).toBeGreaterThan(2 * Math.max(red[1], red[2]));
+    expect(pink[0]).toBeGreaterThan(pink[2]);
+    expect(pink[2]).toBeGreaterThan(pink[1] + 60);
+    expect(Math.max(...brown)).toBeLessThan(140);
+    expect(brown[0]).toBeGreaterThan(brown[1]);
+    expect(brown[1]).toBeGreaterThan(brown[2]);
+    expect(blue[2]).toBeGreaterThan(blue[1] + 60);
+    expect(Math.abs(blueGreen[1] - blueGreen[2])).toBeLessThan(20);
+    // What is said of them, and where: the house a hint names is the one nearest to what it is about.
+    const { stars, hunt } = getWorld("canyon");
+    const said = [...stars, ...(hunt?.items ?? [])].filter(({ hint }) => /roof/.test(hint));
+    const words = { blue: "west", "blue-green": "north-east" } as const;
+    expect(said.length).toBeGreaterThan(0);
+    for (const { id, hint, x, z } of said) {
+      const [nearest] = [...COMPASS].sort((a, b) => Math.hypot(HOUSES[a].x - x, HOUSES[a].z - z) - Math.hypot(HOUSES[b].x - x, HOUSES[b].z - z));
+      const word = /with the ([a-z-]+) roof/.exec(hint)?.[1] as keyof typeof words;
+      expect(words[word], id).toBe(nearest);
+    }
   });
 
   it("builds every house of cream adobe, lighter than any sand, its foot dusted with sand, on a pale terrace", () => {

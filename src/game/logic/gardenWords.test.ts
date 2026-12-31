@@ -35,18 +35,18 @@ describe("the words of Dewdrop Garden", () => {
   it("gives every buglet a hint that is true", () => {
     const at = Object.fromEntries(garden.mission.littleOnes.map((b) => [b.id, b]));
     // West is the way x falls, and north the way z falls.
-    expect(npcDialog("lacey", found([])).lines[1]).toBe("Fleck plays in the grass, west of your teapot.");
+    expect(npcDialog("lacey", found([])).lines[1]).toBe("Fleck plays in the grass, not far from your teapot.");
     expect(at.fleck.x).toBeLessThan(TEAPOT.x - 10);
     expect(Math.abs(at.fleck.z - TEAPOT.z)).toBeLessThan(10);
-    expect(npcDialog("lacey", found(["fleck"])).lines[1]).toBe("Freckle is by the sea in the west, north of the mossy hill.");
+    expect(npcDialog("lacey", found(["fleck"])).lines[1]).toBe("Freckle is by the sea, close to the mossy hill.");
     expect(at.freckle.z).toBeLessThan(HILL.z - HILL.radius);
     expect(garden.coastRadius(Math.atan2(at.freckle.z, at.freckle.x)) - Math.hypot(at.freckle.x, at.freckle.z)).toBeLessThan(25);
-    expect(npcDialog("lacey", found(["fleck", "freckle"])).lines[1]).toBe("Smudge plays in the east, between the apple and the stream.");
+    expect(npcDialog("lacey", found(["fleck", "freckle"])).lines[1]).toBe("Smudge plays in the grass, between the fallen apple and the stream.");
     expect(at.smudge.z).toBeLessThan(APPLE.z);
     expect(at.smudge.z).toBeGreaterThan(STREAM.points[3].z);
     expect(npcDialog("lacey", found(["fleck", "freckle", "smudge"])).lines[1]).toMatch(/^Pippin.*far side of the pond/);
     expect(at.pippin.z).toBeLessThan(POND.z - POND.radius);
-    expect(npcDialog("lacey", found(["fleck", "freckle", "smudge", "pippin"])).lines[1]).toBe("Polka plays south of Bert's flowerpot village.");
+    expect(npcDialog("lacey", found(["fleck", "freckle", "smudge", "pippin"])).lines[1]).toBe("Polka plays in the grass, past Bert the Beetle.");
     for (const pot of POT_HOUSES) expect(at.polka.z).toBeGreaterThan(pot.z + 10);
   });
 

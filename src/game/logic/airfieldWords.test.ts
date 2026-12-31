@@ -45,7 +45,7 @@ describe("the words of Skylark Airfield", () => {
     expect(jobAsk("spin")).toMatch(/spin\?$/);
     expect(jobAction("spin")).toMatch(/spin/i);
     expect(jobLine("spin", 1, n)).toMatch(/^Round and round/);
-    expect(jobLine("spin", n / 2, n)).toMatch(/^Three .* half way there!$/);
+    expect(jobLine("spin", n / 2, n)).toMatch(/^Three .*! Three more to go!$/);
     expect(jobLine("spin", n, n)).toMatch(/^All six /);
     expect(welcomeLine("airfield", found([]))).toMatch(/^Welcome back to Skylark Airfield! Six .* pinwheels .*\?$/);
     expect(welcomeLine("airfield", found([])).length).toBeLessThanOrEqual(95);
@@ -70,20 +70,20 @@ describe("the words of Skylark Airfield", () => {
     const hint = (before: number) => npcDialog("suki", found(gliders.slice(0, before))).lines[1];
     const between = (p: { x: number; z: number }, a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(p.x - a.x, p.z - a.z) + Math.hypot(p.x - b.x, p.z - b.z) - Math.hypot(a.x - b.x, a.z - b.z);
     // West is the way x falls, and north the way z falls.
-    expect(hint(0)).toMatch(/^Puff .* far in the west, between the flower spiral and the windmill\.$/);
+    expect(hint(0)).toMatch(/^Puff .* between the windmill and the hedge that goes round and round\.$/);
     expect(at.puff.x).toBeLessThan(-70);
     expect(between(at.puff, SPIRAL, WINDMILL_SITE)).toBeLessThan(5);
-    expect(hint(1)).toMatch(/^Gust .* past the east end of the runway\.$/);
+    expect(hint(1)).toMatch(/^Gust .* between Suki and the striped tents\.$/);
     expect(at.gust.x - (RUNWAY.x + RUNWAY.halfLength)).toBeGreaterThan(5);
     expect(at.gust.x - (RUNWAY.x + RUNWAY.halfLength)).toBeLessThan(15);
     expect(Math.abs(at.gust.z - RUNWAY.z)).toBeLessThan(15);
-    expect(hint(2)).toMatch(/^Breeze .* between the west hangar and the windmill\.$/);
+    expect(hint(2)).toMatch(/^Breeze .* between the blue hangar and the windmill\.$/);
     const west = HANGARS.reduce((a, b) => (a.x < b.x ? a : b));
     expect(between(at.breeze, west, WINDMILL_SITE)).toBeLessThan(5);
-    expect(hint(3)).toMatch(/^Flit .* far in the north-west, past the patchwork fields\.$/);
+    expect(hint(3)).toMatch(/^Flit .* by the sea, past the fields of flowers\.$/);
     expect(at.flit.x).toBeLessThan(-60);
     for (const field of PATCHWORKS) expect(at.flit.z).toBeLessThan(field.z - 12);
-    expect(hint(4)).toMatch(/^Drift .* just east of the big cargo plane\.$/);
+    expect(hint(4)).toMatch(/^Drift .* near the big cargo plane\.$/);
     expect(at.drift.x - (CARGO_SITE.x + CARGO_SITE.radius)).toBeGreaterThan(2);
     expect(at.drift.x - (CARGO_SITE.x + CARGO_SITE.radius)).toBeLessThan(10);
     expect(Math.abs(at.drift.z - CARGO_SITE.z)).toBeLessThan(5);

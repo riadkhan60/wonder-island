@@ -21,7 +21,7 @@ const FIRST_WELCOME: Record<WorldId, string> = {
   // The moon pulls half as hard: the first thing a child should know there is how high Milo jumps.
   moon: "Welcome to Stardust Moon! Here you can jump twice as high. Find the stars and the gems!",
   // Under the sea Milo swims: the first thing a child should know there is how to go up.
-  reef: "Welcome to Sparkle Reef! Hold jump to swim up. Find the stars and the gems!",
+  reef: "Welcome to Sparkle Reef! Hold the bubble button to swim up. Find the stars and the gems!",
   // The mountain's friends play their games out on its slopes and in its sky, not on play mats.
   peaks: "Welcome to Breezy Peaks! Race, fly and climb with new friends. Find the stars and gems!",
   // The canyon is for driving: the first thing a child should know there is that the kart is theirs.
@@ -51,8 +51,9 @@ const FIRST_WELCOME: Record<WorldId, string> = {
  * them is found. That is how a child who finished a world before its gems
  * were hidden or its jobs were added hears there is something new to do.
  */
-export function welcomeLine(world: WorldId, progress: Progress): string {
-  if (!hasStarted(progress, world)) return FIRST_WELCOME[world];
+export function welcomeLine(world: WorldId, progress: Progress, touch = true): string {
+  // Whoever plays with keys has no button with bubbles on it.
+  if (!hasStarted(progress, world)) return touch ? FIRST_WELCOME[world] : FIRST_WELCOME[world].replace("the bubble button", "Space");
   const def = getWorld(world);
   const page = progress[world];
   const hello = `Welcome back to ${def.name}!`;
@@ -83,7 +84,7 @@ function capitalised(word: string): string {
 export function starLine(count: number, total: number): string | null {
   if (count === total) return `All ${numberWord(total)} stars! You are a super star!`;
   if (count === 1) return `You found a star! Can you find all ${numberWord(total)}?`;
-  if (count * 2 === total) return `${capitalised(numberWord(count))} stars! You are half way there!`;
+  if (count * 2 === total) return `${capitalised(numberWord(count))} stars! ${capitalised(numberWord(total - count))} more to go!`;
   return null;
 }
 
@@ -97,7 +98,7 @@ export function treasureLine(kind: TreasureKind, count: number, total: number): 
   const words = TREASURE_WORDS[kind];
   if (count === total) return `All ${numberWord(total)} ${words.many}! You are ${words.finder}!`;
   if (count === 1) return `You found ${words.one}! Can you find all ${numberWord(total)}?`;
-  if (count * 2 === total) return `${capitalised(numberWord(count))} ${words.many}! You are half way there!`;
+  if (count * 2 === total) return `${capitalised(numberWord(count))} ${words.many}! ${capitalised(numberWord(total - count))} more to go!`;
   return null;
 }
 
@@ -121,7 +122,7 @@ const JOB_WORDS: Record<
     ask: "These flowers are thirsty. Can you water them?",
     action: "Water the flowers",
     first: (n) => `The flowers are blooming! Can you water all ${n} beds?`,
-    half: (n) => `${n} flower beds watered! You are half way there!`,
+    half: (n) => `${n} flower beds watered! ${n} more to go!`,
     last: (n) => `All ${n} flower beds are blooming! Thank you for helping!`,
   },
   light: {
@@ -129,7 +130,7 @@ const JOB_WORDS: Record<
     ask: "This lantern has gone dark. Can you light it?",
     action: "Light the lantern",
     first: (n) => `The lantern is glowing! Can you light all ${n}?`,
-    half: (n) => `${n} lanterns lit! You are half way there!`,
+    half: (n) => `${n} lanterns lit! ${n} more to go!`,
     last: (n) => `All ${n} lanterns are glowing! Thank you for helping!`,
   },
   build: {
@@ -137,7 +138,7 @@ const JOB_WORDS: Record<
     ask: "Here is a bucket of sand. Can you build a sandcastle?",
     action: "Build a sandcastle",
     first: (n) => `What a lovely sandcastle! Can you build all ${n}?`,
-    half: (n) => `${n} sandcastles built! You are half way there!`,
+    half: (n) => `${n} sandcastles built! ${n} more to go!`,
     last: (n) => `All ${n} sandcastles are built! Thank you for helping!`,
   },
   plant: {
@@ -145,7 +146,7 @@ const JOB_WORDS: Record<
     ask: "Here is a pumpkin seed. Can you plant it?",
     action: "Plant the seed",
     first: (n) => `A pumpkin is growing! Can you plant all ${n} seeds?`,
-    half: (n) => `${n} seeds planted! You are half way there!`,
+    half: (n) => `${n} seeds planted! ${n} more to go!`,
     last: (n) => `All ${n} pumpkins are growing! Thank you for helping!`,
   },
   dig: {
@@ -153,7 +154,7 @@ const JOB_WORDS: Record<
     ask: "Something is buried here. Can you dig it up?",
     action: "Dig it up",
     first: (n) => `You found a fossil! Can you dig up all ${n}?`,
-    half: (n) => `${n} fossils found! You are half way there!`,
+    half: (n) => `${n} fossils found! ${n} more to go!`,
     last: (n) => `All ${n} fossils found! You are a real fossil hunter!`,
   },
   fill: {
@@ -161,7 +162,7 @@ const JOB_WORDS: Record<
     ask: "This drinking pool is dry. Can you fill it?",
     action: "Fill the pool",
     first: (n) => `A bird came for a drink! Can you fill all ${n} pools?`,
-    half: (n) => `${n} pools filled! You are half way there!`,
+    half: (n) => `${n} pools filled! ${n} more to go!`,
     last: (n) => `All ${n} pools are full! The animals say thank you!`,
   },
   hang: {
@@ -169,7 +170,7 @@ const JOB_WORDS: Record<
     ask: "This birdhouse fell down. Can you hang it up?",
     action: "Hang it up",
     first: (n) => `A bird flew home! Can you hang up all ${n} birdhouses?`,
-    half: (n) => `${n} birdhouses hung up! You are half way there!`,
+    half: (n) => `${n} birdhouses hung up! ${n} more to go!`,
     last: (n) => `All ${n} birdhouses are up! The birds say thank you!`,
   },
   launch: {
@@ -177,7 +178,7 @@ const JOB_WORDS: Record<
     ask: "This toy rocket is ready. Can you launch it?",
     action: "Launch the rocket",
     first: (n) => `Whoosh, up it goes! Can you launch all ${n} rockets?`,
-    half: (n) => `${n} rockets launched! You are half way there!`,
+    half: (n) => `${n} rockets launched! ${n} more to go!`,
     last: (n) => `All ${n} rockets are up among the stars! Well done!`,
   },
   wake: {
@@ -185,7 +186,7 @@ const JOB_WORDS: Record<
     ask: "This clam is fast asleep. Can you wake it up?",
     action: "Wake the clam",
     first: (n) => `Look, a shiny pearl! Can you wake all ${n} clams?`,
-    half: (n) => `${n} clams awake! You are half way there!`,
+    half: (n) => `${n} clams awake! ${n} more to go!`,
     last: (n) => `All ${n} clams are awake! See their pearls shine!`,
   },
   fly: {
@@ -193,15 +194,15 @@ const JOB_WORDS: Record<
     ask: "This kite is lying in the grass. Can you fly it?",
     action: "Fly the kite",
     first: (n) => `Up it goes, high in the breeze! Can you fly all ${n} kites?`,
-    half: (n) => `${n} kites flying! You are half way there!`,
-    last: (n) => `All ${n} kites are flying! What a colourful sky!`,
+    half: (n) => `${n} kites flying! ${n} more to go!`,
+    last: (n) => `All ${n} kites are flying! What a colorful sky!`,
   },
   raise: {
     waiting: (n) => `${n} race flags have slid down. Can you raise them?`,
     ask: "This flag has slid down its pole. Can you raise it?",
     action: "Raise the flag",
     first: (n) => `Up it goes, flapping in the wind! Can you raise all ${n} flags?`,
-    half: (n) => `${n} flags raised! You are half way there!`,
+    half: (n) => `${n} flags raised! ${n} more to go!`,
     last: (n) => `All ${n} flags are flying! The canyon is ready to race!`,
   },
   paint: {
@@ -209,7 +210,7 @@ const JOB_WORDS: Record<
     ask: "This new door is still bare wood. Can you paint it?",
     action: "Paint the door",
     first: (n) => `What a bright new door! Can you paint all ${n}?`,
-    half: (n) => `${n} doors painted! You are half way there!`,
+    half: (n) => `${n} doors painted! ${n} more to go!`,
     last: (n) => `All ${n} doors are painted! The houses look lovely!`,
   },
   polish: {
@@ -217,7 +218,7 @@ const JOB_WORDS: Record<
     ask: "This brass bell has gone dull. Can you polish it?",
     action: "Polish the bell",
     first: (n) => `What a shiny bell! Can you polish all ${n}?`,
-    half: (n) => `${n} bells polished! You are half way there!`,
+    half: (n) => `${n} bells polished! ${n} more to go!`,
     last: (n) => `All ${n} bells are shining! Hear them ring along the line!`,
   },
   mend: {
@@ -225,15 +226,15 @@ const JOB_WORDS: Record<
     ask: "This fishing net has a hole in it. Can you mend it?",
     action: "Mend the net",
     first: (n) => `Good as new! Can you mend all ${n} nets?`,
-    half: (n) => `${n} nets mended! You are half way there!`,
-    last: (n) => `All ${n} nets are mended! The harbour says thank you!`,
+    half: (n) => `${n} nets mended! ${n} more to go!`,
+    last: (n) => `All ${n} nets are mended! The harbor says thank you!`,
   },
   prop: {
     waiting: (n) => `${n} seedlings are drooping. Can you prop them up?`,
     ask: "This seedling is drooping. Can you give it a twig to lean on?",
     action: "Prop it up",
     first: (n) => `Up it stands, with a flower on top! Can you prop up all ${n}?`,
-    half: (n) => `${n} seedlings standing tall! You are half way there!`,
+    half: (n) => `${n} seedlings standing tall! ${n} more to go!`,
     last: (n) => `All ${n} seedlings are standing tall! What a pretty garden!`,
   },
   wind: {
@@ -241,7 +242,7 @@ const JOB_WORDS: Record<
     ask: "This clockwork robot has run down. Can you wind it up?",
     action: "Wind it up",
     first: (n) => `Tick, tock, it waves hello! Can you wind up all ${n} robots?`,
-    half: (n) => `${n} robots wound up! You are half way there!`,
+    half: (n) => `${n} robots wound up! ${n} more to go!`,
     last: (n) => `All ${n} robots are up and about! The city says thank you!`,
   },
   open: {
@@ -249,7 +250,7 @@ const JOB_WORDS: Record<
     ask: "This window is still asleep. Can you open its shutters?",
     action: "Open the shutters",
     first: (n) => `Good morning, window! Can you open all ${n}?`,
-    half: (n) => `${n} windows open! You are half way there!`,
+    half: (n) => `${n} windows open! ${n} more to go!`,
     last: (n) => `All ${n} windows are open! What a sunny castle!`,
   },
   pump: {
@@ -257,7 +258,7 @@ const JOB_WORDS: Record<
     ask: "This soft animal is lying flat. Can you pump it up?",
     action: "Pump it up",
     first: (n) => `Up it comes, and now you can bounce on it! Can you pump up all ${n}?`,
-    half: (n) => `${n} animals pumped up! You are half way there!`,
+    half: (n) => `${n} animals pumped up! ${n} more to go!`,
     last: (n) => `All ${n} soft animals are up! Have a bounce on every one!`,
   },
   spin: {
@@ -265,7 +266,7 @@ const JOB_WORDS: Record<
     ask: "This pinwheel is standing still. Can you make it spin?",
     action: "Spin the pinwheel",
     first: (n) => `Round and round it goes! Can you spin all ${n}?`,
-    half: (n) => `${n} pinwheels spinning! You are half way there!`,
+    half: (n) => `${n} pinwheels spinning! ${n} more to go!`,
     last: (n) => `All ${n} pinwheels are spinning! The wind loves it!`,
   },
 };

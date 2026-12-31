@@ -458,7 +458,7 @@ export const CHIMES: readonly ChimeSpec[] = Array.from({ length: 8 }, (_, note) 
   return { id: `castle-cushion-${note + 1}`, x, z, y: terrainHeight(x, z), radius: 0.72, note, yaw: Math.atan2(Math.cos(angle), Math.sin(angle)) };
 });
 
-export const MUSIC_BOX: MusicSpec = musicBox(terrainHeight, CUSHION_ARC.x, CUSHION_ARC.z + 1, Math.PI, "By the singing cushions, inside the castle's south wall.");
+export const MUSIC_BOX: MusicSpec = musicBox(terrainHeight, CUSHION_ARC.x, CUSHION_ARC.z + 1, Math.PI, "By the singing cushions, inside the castle.");
 
 // ---------------------------------------------------------------------------
 // Stars
@@ -483,9 +483,9 @@ export const STARS: readonly StarSpec[] = [
   star("drive", 0, 65, "Up the drive from Milo's house."),
   { id: "castle-star-haystack", x: hay.x, z: hay.z, y: hay.y + hay.capHeight + HAY_STAR_LIFT, hint: "High above the haystack behind the stables. Bounce!" },
   star("books", lastStack.x, lastStack.z, "On top of the giant books. Hop up!"),
-  hedgeStar(0, "Over a hedge west of the moat. Leap it on Domino!"),
-  hedgeStar(1, "Over a hedge in the south-west. Leap it on Domino!"),
-  hedgeStar(2, "Over a hedge in the south-east. Leap it on Domino!"),
+  hedgeStar(0, "Over the hedge between the moat and Esme. Leap it on Domino!"),
+  hedgeStar(1, "Over the hedge past Milo's book house. Leap it on Domino!"),
+  hedgeStar(2, "Over the hedge past the balloon. Leap it on Domino!"),
   star("great-bridge", 0, 21.5, "In the middle of the great bridge."),
   star("well", 0, -11, "Behind the well in the courtyard."),
   // To one side, so that they do not stand before the tapestry and the shelf when those are played with.
@@ -497,10 +497,10 @@ export const STARS: readonly StarSpec[] = [
   star("maze", MAZE_SITE.x, MAZE_SITE.z, "In the middle of the hedge maze."),
   star("orchard", HILL.x, HILL.z, "On top of Orchard Hill."),
   star("pool", -69.4, 13, "Behind the bubble pool, by Esme's den."),
-  star("meadow", -24.6, 34.2, "At the north side of the riding meadow."),
-  star("sea-nw", -58, -54, "Far out in the north-west, by the sea."),
-  star("sea-ne", 65, -44, "Far out in the north-east, by the sea."),
-  star("sea-e", 76, 12, "Far out in the east, by the sea."),
+  star("meadow", -24.6, 34.2, "At the castle end of the riding meadow."),
+  star("sea-nw", -58, -54, "By the sea, far past Esme and her den."),
+  star("sea-ne", 65, -44, "By the sea, behind the hedge maze."),
+  star("sea-e", 76, 12, "By the sea, under the oak trees near the hedge maze."),
 ];
 
 // ---------------------------------------------------------------------------
@@ -526,8 +526,8 @@ export const GEMS: readonly TreasureSpec[] = [
   gem("garden", 18.6, 5, "In a corner of the kitchen garden."),
   gem("maze", MAZE_SITE.x + 8, MAZE_SITE.z - 8, "In a corner of the hedge maze."),
   gem("orchard", -1, -83.6, "At the back of Orchard Hill."),
-  gem("spring", 28.8, -47, "By the spring north of the moat."),
-  gem("moat", -41.6, -13.6, "On the west bank of the moat, north of the stones."),
+  gem("spring", 28.8, -47, "By the little spring, behind the castle."),
+  gem("moat", -41.6, -13.6, "By the moat, close to the hedge that Domino can leap."),
 ];
 
 // ---------------------------------------------------------------------------
@@ -592,12 +592,12 @@ const shutters = (word: JoinedWord, x: number, z: number, turn: number, hint: st
 
 /** Milo's helping job here: six little sleepy towers, each with a pair of shutters for him to open. */
 export const SHUTTERS: readonly (JobSpotSpec & { word: JoinedWord })[] = [
-  shutters({ left: "rain", right: "bow" }, -16, 63.6, 1.6, "Along the grass west of the drive."),
-  shutters({ left: "sun", right: "flower" }, 13.6, 9.5, Math.PI, "In the courtyard, south of the kitchen garden."),
-  shutters({ left: "star", right: "fish" }, -45.4, -6, 0.45, "By the moat, north of the stepping stones."),
-  shutters({ left: "snow", right: "man" }, 19, -50.4, -1.2, "Behind the castle, east of the small bridge."),
+  shutters({ left: "rain", right: "bow" }, -16, 63.6, 1.6, "On the grass, not far from Milo's book house."),
+  shutters({ left: "sun", right: "flower" }, 13.6, 9.5, Math.PI, "In the courtyard, beside the kitchen garden."),
+  shutters({ left: "star", right: "fish" }, -45.4, -6, 0.45, "By the moat, near Cordelia the Swan."),
+  shutters({ left: "snow", right: "man" }, 19, -50.4, -1.2, "Behind the castle, across the small bridge."),
   shutters({ left: "cup", right: "cake" }, 48.4, 21, -1.8, "On the way from the stables to the maze."),
-  shutters({ left: "butter", right: "fly" }, -27, -70, 1.03, "West of Orchard Hill."),
+  shutters({ left: "butter", right: "fly" }, -27, -70, 1.03, "Beside Orchard Hill, where the apple trees end."),
 ];
 
 // ---------------------------------------------------------------------------

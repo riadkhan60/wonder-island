@@ -153,7 +153,7 @@ export function GrownUpsPanel() {
             </ul>
           </details>
           <details className="fold">
-            <summary>What children practise</summary>
+            <summary>What children practice</summary>
             <ul className="dots">
               {practices().map((line) => (
                 <li key={line}>{line}</li>

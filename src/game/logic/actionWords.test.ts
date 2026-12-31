@@ -401,8 +401,8 @@ describe("Zola at the Canyon Cup", () => {
   it("tells a child who gets no further round what to do, naming the pedal by the word on it", () => {
     const cup = started("laps");
     const help = (how: "go" | "back" | "arrows") => say({ game: "laps", event: { type: "help", how } }, cup);
-    expect(help("go")).toEqual({ line: "Hold GO to drive on!", tone: "help" });
-    expect(help("back")).toEqual({ line: "Hold BRAKE to back up, then steer round!", tone: "help" });
+    expect(help("go")).toEqual({ line: "Hold Go to drive on!", tone: "help" });
+    expect(help("back")).toEqual({ line: "Hold Brake to back up, then steer round!", tone: "help" });
     expect(help("arrows")).toEqual({ line: "Follow the arrows round the road!", tone: "help" });
   });
 
@@ -694,7 +694,7 @@ describe("Arlo at Kart Skittles", () => {
 
   it("is kind about a go that touched nothing, and sends the kart at the ones still standing", () => {
     const game = started("skittles");
-    expect(say({ game: "skittles", event: { type: "miss", misses: 1 } }, game)).toEqual({ line: "All still standing! Have another go!", tone: "oops" });
+    expect(say({ game: "skittles", event: { type: "miss", misses: 1 } }, game)).toEqual({ line: "All still standing! Try once more!", tone: "oops" });
     expect(say({ game: "skittles", event: { type: "back", go: 2 } }, game)).toEqual({ line: "Now for the ones still standing!", tone: "go" });
     // Back for a first go there is a set newly stood up, or a miss, and each has words of its own.
     expect(say({ game: "skittles", event: { type: "back", go: 1 } }, game)).toBeNull();

@@ -1718,7 +1718,7 @@ describe("game definitions", () => {
       "Drive to the ditch. Which plank fits across?",
       "Add bricks until the scale is level. Just the same!",
       "Set the ramp, then let the barrel go. Roll it into the cart!",
-      "Tap the pipes to turn them. Join the tap to the fountain!",
+      "Tap the pipes to turn them. Bring the water to the fountain!",
     ]);
     const friends = getWorld("town").npcs.map((npc) => npc.id);
     for (const id of BUILDING_GAMES) {

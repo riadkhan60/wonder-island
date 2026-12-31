@@ -122,8 +122,8 @@ describe("where the gems of Rainbow Forest hide", () => {
   it("lays one beside each bouncy mushroom that has no star above it", () => {
     expectBeside(gem("forest-gem-woods"), forest.BOUNCE_MUSHROOMS[1]);
     expectBeside(gem("forest-gem-east"), forest.BOUNCE_MUSHROOMS[2]);
-    expect(gem("forest-gem-woods").hint).toMatch(/north woods/);
-    expect(gem("forest-gem-east").hint).toMatch(/east/);
+    expect(gem("forest-gem-woods").hint).toMatch(/woods|bridge/);
+    expect(gem("forest-gem-east").hint).toMatch(/bouncy mushroom/);
   });
 
   it("lays one on the dry bank of the duck pond, on Bruno's side", () => {
@@ -181,8 +181,8 @@ describe("where the gems of Snowflake Hills hide", () => {
   it("lays one beside each snow tube that has no star above it", () => {
     expectBeside(gem("snow-gem-north"), snow.SNOW_TUBES[1]);
     expectBeside(gem("snow-gem-east"), snow.SNOW_TUBES[2]);
-    expect(gem("snow-gem-north").hint).toMatch(/north/);
-    expect(gem("snow-gem-east").hint).toMatch(/east/);
+    expect(gem("snow-gem-north").hint).toMatch(/snow tube/);
+    expect(gem("snow-gem-east").hint).toMatch(/snow tube/);
   });
 
   it("leaves one out on the ice, at the end of the lake farthest from the igloo", () => {
@@ -224,8 +224,8 @@ describe("where the gems of Seashell Bay hide", () => {
   it("lays one beside each beach ball that has no star above it", () => {
     expectBeside(gem("beach-gem-west"), beach.BEACH_BALLS[1]);
     expectBeside(gem("beach-gem-east"), beach.BEACH_BALLS[2]);
-    expect(gem("beach-gem-west").hint).toMatch(/north-west/);
-    expect(gem("beach-gem-east").hint).toMatch(/north-east/);
+    expect(gem("beach-gem-west").hint).toMatch(/beach ball/);
+    expect(gem("beach-gem-east").hint).toMatch(/beach ball/);
   });
 
   it("hides one in the shade of the parasol on the east shore, clear of its pole", () => {
@@ -266,7 +266,7 @@ describe("where the gems of Maple Meadow hide", () => {
     const g = gem("meadow-gem-leaves");
     const westPile = meadow.LEAF_PILES.reduce((a, b) => (a.x < b.x ? a : b));
     expectBeside(g, westPile);
-    expect(g.hint).toMatch(/west/);
+    expect(g.hint).toMatch(/leaves/);
   });
 
   it("lays one on the east bank of the quiet pond", () => {

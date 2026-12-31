@@ -42,7 +42,7 @@ describe("the words of Lantern Fair", () => {
     expect(jobAsk("pump")).toMatch(/pump it up\?$/);
     expect(jobAction("pump")).toBe("Pump it up");
     expect(jobLine("pump", 1, n)).toMatch(/bounce/);
-    expect(jobLine("pump", n / 2, n)).toMatch(/^Three .* half way there!$/);
+    expect(jobLine("pump", n / 2, n)).toMatch(/^Three .*! Three more to go!$/);
     expect(jobLine("pump", n, n)).toMatch(/^All six /);
     expect(welcomeLine("funfair", found([]))).toMatch(/^Welcome back to Lantern Fair! Six .* pump them up\?$/);
   });
@@ -65,17 +65,17 @@ describe("the words of Lantern Fair", () => {
     // West is the way x falls, and north the way z falls.
     expect(hint(0)).toMatch(/^Dusky .* by the lantern arch\.$/);
     expect(Math.hypot(at.dusky.x - START_ARCH.x, at.dusky.z - START_ARCH.north)).toBeLessThan(5);
-    expect(hint(1)).toMatch(/^Velvet .* just west of the helter-skelter\.$/);
+    expect(hint(1)).toMatch(/^Velvet .* next to the big slide\.$/);
     expect(at.velvet.x).toBeLessThan(HELTER_SITE.x - HELTER_SITE.radius);
     expect(Math.hypot(at.velvet.x - HELTER_SITE.x, at.velvet.z - HELTER_SITE.z)).toBeLessThan(9);
-    expect(hint(2)).toMatch(/^Echo .* by the sea in the east, far past Tulip's hoops\.$/);
+    expect(hint(2)).toMatch(/^Echo .* by the sea, far past Tulip's hoops\.$/);
     expect(at.echo.x).toBeGreaterThan(HOOPS_SITE.x + 30);
     expect(Math.abs(at.echo.z - HOOPS_SITE.z)).toBeLessThan(8);
     expect(fair.coastRadius(Math.atan2(at.echo.z, at.echo.x)) - Math.hypot(at.echo.x, at.echo.z)).toBeLessThan(25);
-    expect(hint(3)).toMatch(/^Inky .* far in the west, past the big grassy dish\.$/);
+    expect(hint(3)).toMatch(/^Inky .* far past the big grassy dish\.$/);
     expect(at.inky.x).toBeLessThan(DISH.x - DISH.radius - 20);
     expect(Math.abs(at.inky.z - DISH.z)).toBeLessThan(10);
-    expect(hint(4)).toMatch(/^Tinsel .* just south of the coaster\.$/);
+    expect(hint(4)).toMatch(/^Tinsel .* right beside the coaster\.$/);
     expect(at.tinsel.x).toBeGreaterThan(COASTER_SITE.from);
     expect(at.tinsel.x).toBeLessThan(COASTER_SITE.to);
     expect(at.tinsel.z).toBeGreaterThan(COASTER_SITE.z);
@@ -322,7 +322,7 @@ describe("what is said is true", () => {
     for (const type of ["wide", "bump", "side"]) {
       const turns = everySaid<Extract<GolfEvent, { type: "side" }>>("putting", type);
       expect(turns.length, type).toBeGreaterThan(0);
-      for (const { event, line } of turns) expect(line).toMatch(event.quarters === 2 ? /half way round/ : new RegExp(`to the ${event.turn}`));
+      for (const { event, line } of turns) expect(line).toMatch(event.quarters === 2 ? /halfway round/ : new RegExp(`to the ${event.turn}`));
     }
     // A ball that went to one side of the hole may have stopped long before it: only which side the hole is on is true of them all.
     for (const { line } of everySaid("putting", "wide")) expect(line).toMatch(/^The hole is more to the (left|right)\. Turn the arrow that way!$/);

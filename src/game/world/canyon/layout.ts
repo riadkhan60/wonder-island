@@ -354,7 +354,7 @@ export const CHIMES: readonly ChimeSpec[] = Array.from({ length: 8 }, (_, note) 
 });
 
 /** The music box stands on the open side of the arc, facing the caravan. */
-export const MUSIC_BOX: MusicSpec = musicBox(terrainHeight, BARREL_ARC.x + 1.5, BARREL_ARC.z, Math.PI / 2, "By the barrels, west of the caravan.");
+export const MUSIC_BOX: MusicSpec = musicBox(terrainHeight, BARREL_ARC.x + 1.5, BARREL_ARC.z, Math.PI / 2, "By the barrels, near the caravan.");
 
 // ---------------------------------------------------------------------------
 // Stars
@@ -400,13 +400,13 @@ const outerRidge = CANYON_BANKS[1].ridge[0].z;
 /** The twenty stars of Turbo Canyon. The first one is right in front of Milo's caravan. */
 export const STARS: readonly StarSpec[] = [
   star("caravan", SPAWN.x, SPAWN.z - 8, 1.2, "Right in front of Milo's caravan."),
-  tyreStar("tyre-village", 0, "High above the big tyre by the caravan."),
+  tyreStar("tyre-village", 0, "High above the big tire by the caravan."),
   star("podium", firstPlace.x, firstPlace.z, 1.2, "On top of the winners' podium. Hop up!"),
-  star("dune-east", dune("dune-south-east").x, dune("dune-south-east").z, 1.2, "On top of the big dune in the south-east."),
-  star("dune-west", dune("dune-south-west").x, dune("dune-south-west").z, 1.2, "On top of the big dune in the south-west."),
+  star("dune-east", dune("dune-south-east").x, dune("dune-south-east").z, 1.2, "On top of the big dune, past the winners' podium."),
+  star("dune-west", dune("dune-south-west").x, dune("dune-south-west").z, 1.2, "On top of the big dune, past the garage."),
   star("barrels", BARREL_ARC.x, BARREL_ARC.z, 1.2, "In the middle of the singing barrels."),
   star("oasis", OASIS.x, OASIS.z, 1.2, "Over the middle of the oasis pool. Splash!"),
-  roadStar("east-straight", { x: 62, z: 8 }, "On the race track, on the east straight."),
+  roadStar("east-straight", { x: 62, z: 8 }, "On the race track, right by Ozzie the Ostrich."),
   roadStar("s-bend", { x: 42, z: -32 }, "On the race track, in the middle of the S-bend."),
   roadStar("arch", ROCK_ARCH, "Under the rock arch, where the canyon begins."),
   roadStar("canyon", { x: 0, z: innerRidge - 14 }, "On the race track, deep in the canyon."),
@@ -422,10 +422,10 @@ export const STARS: readonly StarSpec[] = [
   },
   star("pads", jumpPadX(JUMP_STRIP.count), JUMP_STRIP.z, 1.2, "On the last landing pad of the jump strip."),
   star("hairpin", -33, 5, 1.2, "In the middle of the hairpin bend."),
-  tyreStar("tyre-lane", 1, "High above the big tyre by the skittle lane."),
+  tyreStar("tyre-lane", 1, "High above the big tire by the skittle lane."),
   star("last-bend", dune("dune-last-bend").x, dune("dune-last-bend").z, 1.2, "On the dune inside the last bend of the track."),
-  edgeStar("north-east", -35, "Far out in the north-east, by the sea."),
-  edgeStar("west", 165, "Far out in the west, by the sea."),
+  edgeStar("north-east", -35, "By the big dune, near the house with the blue-green roof."),
+  edgeStar("west", 165, "By a tall cactus, near the house with the blue roof."),
 ];
 
 // ---------------------------------------------------------------------------
@@ -453,7 +453,7 @@ export const GEMS: readonly TreasureSpec[] = [
   gem("oasis", 48.5, 17.5, "Under the palm trees at the oasis."),
   gem("hay", 24.6, 28.6, "Behind the hay bales at the skittle lane."),
   gem("wall", 12, outerRidge, "On top of the far wall of the canyon."),
-  gem("west", westHouse.x - 4.5, westHouse.z, "Behind the house in the west."),
+  gem("west", westHouse.x - 4.5, westHouse.z, "Behind the house with the blue roof."),
   gem("jump", JUMP_STRIP.west - 2.5, JUMP_STRIP.z, "Behind the start lines of the jump strip."),
 ];
 
@@ -477,10 +477,10 @@ export const BREEZE = 2.3;
 export const FLAGS: readonly JobSpotSpec[] = [
   flag("pits", 24.5, 58.5, "By the winners' podium, near the pit lane."),
   flag("oasis", 48.8, 32.8, "Inside the first bend, by the oasis."),
-  flag("east", 71.5, 14, "Beside the east straight, across from Ozzie."),
+  flag("east", 71.5, 14, "Beside the race track, across from Ozzie."),
   flag("canyon", -28.5, -48, "Where the track comes out of the canyon."),
   flag("hairpin", -11, 5, "Outside the hairpin bend, by the post office."),
-  flag("last-bend", -67, 31, "Outside the last bend, in the west."),
+  flag("last-bend", -67, 31, "Past the tires, outside the last bend of the race track."),
 ];
 
 // ---------------------------------------------------------------------------

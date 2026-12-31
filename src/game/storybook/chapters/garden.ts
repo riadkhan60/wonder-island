@@ -3,12 +3,12 @@ import { chapter } from "../types";
 export const GARDEN = chapter("garden", [
   {
     who: "lacey",
-    kind: "Ladybird",
+    kind: "Ladybug",
     says: "Flitter, flutter!",
     loves: "clean spots",
     goodAt: "counting children by their dots",
     friend: "daphne",
-    fact: "A ladybird's red coat is a warning. It tells the birds that ladybirds taste horrible.",
+    fact: "A ladybug's red coat is a warning. It tells the birds that ladybugs taste horrible.",
     title: "Twenty-Three Spots",
     story: `
       Lacey's five children have four spots each, and that makes twenty.
@@ -32,7 +32,7 @@ export const GARDEN = chapter("garden", [
     loves: "the spout of Milo's teapot",
     goodAt: "dropping in for breakfast",
     friend: "shrimp",
-    fact: "A brand-new ladybird is yellow all over. Its spots come out a few hours later.",
+    fact: "A brand-new ladybug is yellow all over. Its spots come out a few hours later.",
     title: "Breakfast at the End of the Slide",
     story: `
       In Dewdrop Garden Milo lives in a teapot, and its spout is the longest slide there is.
@@ -54,7 +54,7 @@ export const GARDEN = chapter("garden", [
     loves: "looking out to sea",
     goodAt: "being a dot",
     friend: "dapple",
-    fact: "You cannot tell how old a ladybird is from its spots. It has the same number all its life.",
+    fact: "You cannot tell how old a ladybug is from its spots. It has the same number all its life.",
     title: "A Dot on the Sea",
     story: `
       Far out on the sea there was a small dot.
@@ -75,7 +75,7 @@ export const GARDEN = chapter("garden", [
     loves: "mud, jam and paint, in that order",
     goodAt: "making things look different",
     friend: "inky",
-    fact: "A ladybird's red back is only a lid. Its real wings are folded up under it.",
+    fact: "A ladybug's red back is only a lid. Its real wings are folded up under it.",
     title: "Not Me",
     story: `
       There were six muddy footprints on the white toadstool.
@@ -97,7 +97,7 @@ export const GARDEN = chapter("garden", [
     loves: "the far side of the pond",
     goodAt: "swapping places",
     friend: "pip",
-    fact: "In winter ladybirds sleep close together, hundreds of them in one crack.",
+    fact: "In winter ladybugs sleep close together, hundreds of them in one crack.",
     title: "The Other Side of the Pond",
     story: `
       Pippin wanted to know what it is like on the other side of the pond.
@@ -119,7 +119,7 @@ export const GARDEN = chapter("garden", [
     loves: "one, two, three and hop",
     goodAt: "not walking",
     friend: "twirl",
-    fact: "A ladybird can eat fifty aphids in a day. Gardeners are very pleased about that.",
+    fact: "A ladybug can eat fifty aphids in a day. Gardeners are very pleased about that.",
     title: "Polka Fetches the Flour",
     story: `
       Polka cannot walk. She has tried.

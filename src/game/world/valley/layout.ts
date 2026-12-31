@@ -291,23 +291,23 @@ export const STARS: readonly StarSpec[] = [
   star("valley-star-house", SPAWN.x, SPAWN.z - 7, 1.2, "Right in front of the egg house."),
   fountainStar("valley-star-fountain", 0, "High above the bubble fountain by the egg house."),
   star("valley-star-lookout", lookoutHill.x, lookoutHill.z, 1.4, "On top of the lookout hill, near the egg house."),
-  star("valley-star-south-shore", 3, 57, 1.2, "On the south shore, behind the egg house."),
+  star("valley-star-south-shore", 3, 57, 1.2, "At the edge of the sea, not far from the egg house."),
   star("valley-star-chimes", CHIME_ARC.x, CHIME_ARC.z, 1.2, "In the middle of the singing stones."),
   star("valley-star-bridge", riverBridge.x, riverBridge.z, 1.3, "On the wooden bridge over the river."),
-  star("valley-star-pillars", topPillar.x, topPillar.z, 1.5, "Above the tallest stone step. Hop up, up, up!"),
-  star("valley-star-beach", 30, 46, 1.2, "On the beach in the south-east, behind Rory."),
+  star("valley-star-pillars", topPillar.x, topPillar.z, 1.5, "Above the tall stone steps near Tessa. Hop up, up, up!"),
+  star("valley-star-beach", 30, 46, 1.2, "On the beach, behind Rory the Rex."),
   star("valley-star-east-bridge", eastBridge.x, eastBridge.z, 1.3, "On the second bridge, on the way to Annie."),
   fountainStar("valley-star-fountain-east", 2, "High above the bubble fountain near Annie."),
-  star("valley-star-sunrise", sunriseHill.x, sunriseHill.z, 1.4, "On top of the sunny hill in the east."),
-  star("valley-star-east-shore", 55, -6, 1.2, "On the sunny shore in the east, past Annie."),
-  star("valley-star-west-shore", -52, 12, 1.2, "On the sandy shore in the west."),
+  star("valley-star-sunrise", sunriseHill.x, sunriseHill.z, 1.4, "On top of the sunny hill, on the way to Annie."),
+  star("valley-star-east-shore", 55, -6, 1.2, "By the sea, past Annie the Ankylosaurus."),
+  star("valley-star-west-shore", -52, 12, 1.2, "On the sandy shore, behind the giant spotted eggs."),
   star("valley-star-lake", middleStone.x, middleStone.z, 1.4, "In the middle of the lake. Hop along the stones!"),
   star("valley-star-arch", ARCH.x, ARCH.z, 1.3, "Under the stone arch, on the trail to Benny."),
-  fountainStar("valley-star-fountain-lake", 1, "High above the bubble fountain in the north-west."),
-  star("valley-star-north-shore", -14, -50, 1.2, "On the quiet shore in the north."),
-  star("valley-star-trail", 2.6, -15.5, 1.3, "Half-way up Bubble Mountain, on the trail."),
+  fountainStar("valley-star-fountain-lake", 1, "High above the bubble fountain near Benny."),
+  star("valley-star-north-shore", -14, -50, 1.2, "By the sea, past the ring of tall trees."),
+  star("valley-star-trail", 2.6, -15.5, 1.3, "Halfway up Bubble Mountain, on the trail."),
   fountainStar("valley-star-mountain", 3, "High above Bubble Mountain. Jump in the fountain!"),
-  star("valley-star-ferns", 40, -25, 1.2, "Among the giant ferns in the north-east."),
+  star("valley-star-ferns", 40, -25, 1.2, "In the middle of the giant ferns, past Annie."),
 ];
 
 // ---------------------------------------------------------------------------
@@ -321,13 +321,13 @@ const gemPillar = EAST_PILLARS[EAST_PILLARS.length - 1];
 /** Eight rainbow gems, each tucked away somewhere with a name a child can remember. */
 export const GEMS: readonly TreasureSpec[] = [
   gem("valley-gem-house", -10.2, 48.7, "Behind Milo's egg house."),
-  gem("valley-gem-eggs", -36, 17, "Between the giant spotted eggs, north of Stella."),
+  gem("valley-gem-eggs", -36, 17, "In the middle of the giant spotted eggs."),
   gem("valley-gem-lake", -49, -6, "On the far side of the lake."),
-  gem("valley-gem-pillars", gemPillar.x, gemPillar.z, "On top of the stone steps in the north-east."),
+  gem("valley-gem-pillars", gemPillar.x, gemPillar.z, "On top of the tall stone steps, by the giant ferns."),
   gem("valley-gem-river", 44, 33.2, "Where the river runs into the sea."),
   gem("valley-gem-mountain", 10, -55.5, "On the little beach behind Bubble Mountain."),
   gem("valley-gem-trees", GROVE.x, GROVE.z, "In the ring of tall trees, behind Benny."),
-  gem("valley-gem-rocks", 49, -15, "Among the big round rocks, east of Annie."),
+  gem("valley-gem-rocks", 49, -15, "In the middle of the big round rocks, near Annie."),
 ];
 
 // ---------------------------------------------------------------------------

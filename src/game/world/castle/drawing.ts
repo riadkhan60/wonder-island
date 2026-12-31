@@ -279,7 +279,7 @@ function numbers(line: string, words: readonly string[], least: number, most: nu
 }
 
 export function inkOf(name: string, line = name): string {
-  if (!(name in INKS)) throw wrong(line, `for there is no colour ${name}`);
+  if (!(name in INKS)) throw wrong(line, `for there is no color ${name}`);
   return INKS[name as Ink];
 }
 

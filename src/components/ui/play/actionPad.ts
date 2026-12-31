@@ -466,7 +466,7 @@ export function taskCard(game: ActivityGame): TaskCard | null {
     }
     case "piping": {
       const { state } = game;
-      return state.said && state.phase === "turn" ? { who: ACTIVITY_HOSTS.piping, words: "Join the tap to the fountain!", sum: null, way: false } : null;
+      return state.said && state.phase === "turn" ? { who: ACTIVITY_HOSTS.piping, words: "Bring water to the fountain!", sum: null, way: false } : null;
     }
     default:
       return railwayTask(game) ?? harbourTask(game) ?? gardenTask(game) ?? cityTask(game) ?? castleTask(game) ?? fairTask(game) ?? airfieldTask(game);

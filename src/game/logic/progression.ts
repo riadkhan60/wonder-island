@@ -404,7 +404,7 @@ export const LEVELS: readonly LevelInfo[] = [
   { level: 70, title: "Rope Coiler", xp: 6210 },
   { level: 71, title: "Buoy Spotter", xp: 6315 },
   { level: 72, title: "Chart Reader", xp: 6415 },
-  { level: 73, title: "Harbour Pilot", xp: 6520 },
+  { level: 73, title: "Harbor Pilot", xp: 6520 },
   { level: 74, title: "Hero of Puffin Harbour", xp: 6625 },
   { level: 75, title: "Dew Catcher", xp: 6735 },
   { level: 76, title: "Leaf Lander", xp: 6835 },
@@ -1147,7 +1147,7 @@ export const BADGES: Record<BadgeId, BadgeInfo> = {
   "cup-racer": {
     id: "cup-racer",
     title: "Cup Racer",
-    description: "You raced the Canyon Cup, lap after lap, to the chequered flag!",
+    description: "You raced the Canyon Cup, lap after lap, to the checkered flag!",
     icon: "🏁",
   },
   "sum-driver": {
@@ -1159,7 +1159,7 @@ export const BADGES: Record<BadgeId, BadgeInfo> = {
   "long-jumper": {
     id: "long-jumper",
     title: "Long Jumper",
-    description: "You can count in twos and in tens, all the way down the landing strip!",
+    description: "You can count in twos and in tens, all down the landing strip!",
     icon: "🦘",
   },
   "special-delivery": {
@@ -1244,7 +1244,7 @@ export const BADGES: Record<BadgeId, BadgeInfo> = {
   "pipe-fitter": {
     id: "pipe-fitter",
     title: "Pipe Fitter",
-    description: "You turned the pipes and joined the tap to the fountain!",
+    description: "You turned the pipes and brought the water to the fountain!",
     icon: "🚰",
   },
   "town-gems": {
@@ -1345,8 +1345,8 @@ export const BADGES: Record<BadgeId, BadgeInfo> = {
   },
   "harbour-star": {
     id: "harbour-star",
-    title: "Harbour Star",
-    description: "All twenty harbour stars found!",
+    title: "Harbor Star",
+    description: "All twenty harbor stars found!",
     icon: "⚓",
   },
   "burrow-helper": {
@@ -1393,7 +1393,7 @@ export const BADGES: Record<BadgeId, BadgeInfo> = {
   },
   "harbour-gems": {
     id: "harbour-gems",
-    title: "Harbour Gem Finder",
+    title: "Harbor Gem Finder",
     description: "You found all eight gems in Puffin Harbour!",
     icon: "💎",
   },
@@ -1411,7 +1411,7 @@ export const BADGES: Record<BadgeId, BadgeInfo> = {
   },
   "harbour-tunes": {
     id: "harbour-tunes",
-    title: "Harbour Music Maker",
+    title: "Harbor Music Maker",
     description: "You copied all three singing float tunes!",
     icon: "🎵",
   },

@@ -214,11 +214,11 @@ export const STARS: readonly StarSpec[] = [
     hint: "High above the big pile of leaves. Jump in!",
   },
   star("meadow-star-hay", topStack.x, topStack.z, 1.5, "Above the tallest hay bales. Hop up the stacks!"),
-  star("meadow-star-pond", -14.5, -29, 1.2, "By the quiet pond in the north."),
-  star("meadow-star-pumpkins", 25.5, -17.5, 1.2, "Among the giant pumpkins in the north-east."),
+  star("meadow-star-pond", -14.5, -29, 1.2, "Between the quiet pond and the sea."),
+  star("meadow-star-pumpkins", 25.5, -17.5, 1.2, "In the middle of the giant pumpkins."),
   star("meadow-star-scarecrow", scarecrowKnoll.x - 0.4, scarecrowKnoll.z + 0.4, 1.4, "On the little hill, next to the scarecrow."),
-  star("meadow-star-orchard", ORCHARD.x, ORCHARD.z, 1.2, "Under the apple trees in the east."),
-  star("meadow-star-west-shore", -34.6, 4.8, 1.2, "On the sunny shore in the west."),
+  star("meadow-star-orchard", ORCHARD.x, ORCHARD.z, 1.2, "In the middle of the apple trees."),
+  star("meadow-star-west-shore", -34.6, 4.8, 1.2, "By the sea, past Sadie the Squirrel."),
 ];
 
 // ---------------------------------------------------------------------------
@@ -235,8 +235,8 @@ const gem = (id: string, x: number, z: number, hint: string) => hideGem(supportH
 export const GEMS: readonly TreasureSpec[] = [
   gem("meadow-gem-house", -10.6, 31.9, "Behind the pumpkin house."),
   gem("meadow-gem-windmill", -22.2, -16.9, "Behind the windmill, up on the hill."),
-  gem("meadow-gem-leaves", -32.7, -5.2, "Beside the pile of leaves in the west."),
-  gem("meadow-gem-pond", 3.3, -22.6, "On the east bank of the quiet pond."),
+  gem("meadow-gem-leaves", -32.7, -5.2, "Beside the pile of leaves by the sea, below the windmill."),
+  gem("meadow-gem-pond", 3.3, -22.6, "By the quiet pond, on Rosie's side."),
   gem("meadow-gem-hay", -12.6, 14.4, "Behind the hay bales."),
 ];
 
@@ -253,10 +253,10 @@ const spot = (id: string, x: number, z: number, hint: string) => jobSpot(terrain
  */
 export const SEED_PATCHES: readonly JobSpotSpec[] = [
   spot("meadow-patch-hay", -5, 21, "In front of the hay bales."),
-  spot("meadow-patch-sadie", -28, 8, "Near Sadie, in the west."),
+  spot("meadow-patch-sadie", -28, 8, "Near Sadie the Squirrel."),
   spot("meadow-patch-windmill", -14, -21, "Between the windmill and the quiet pond."),
-  spot("meadow-patch-rosie", 14, -31, "Near Rosie, in the north."),
-  spot("meadow-patch-orchard", 31, -1, "By the apple trees in the east."),
+  spot("meadow-patch-rosie", 14, -31, "Behind Rosie the Raccoon."),
+  spot("meadow-patch-orchard", 31, -1, "Between the apple trees and the brook."),
   spot("meadow-patch-cart", 17, -11, "Next to the pumpkin cart."),
 ];
 

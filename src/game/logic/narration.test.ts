@@ -86,7 +86,9 @@ describe("welcomeLine", () => {
 
   it("tells a child how to swim, the first time on Sparkle Reef", () => {
     const line = welcomeLine("reef", createProgress());
-    expect(line).toBe("Welcome to Sparkle Reef! Hold jump to swim up. Find the stars and the gems!");
+    expect(line).toBe("Welcome to Sparkle Reef! Hold the bubble button to swim up. Find the stars and the gems!");
+    // With keys there is no such button.
+    expect(welcomeLine("reef", createProgress(), false)).toBe("Welcome to Sparkle Reef! Hold Space to swim up. Find the stars and the gems!");
     expect(line.length).toBeLessThanOrEqual(95);
   });
 
@@ -220,37 +222,37 @@ function withAJob(progress: Progress): Progress {
 describe("jobLine", () => {
   it("cheers for the first job, the half-way one and the last one, in the words of each job", () => {
     expect(jobLine("water", 1, 6)).toBe("The flowers are blooming! Can you water all six beds?");
-    expect(jobLine("water", 3, 6)).toBe("Three flower beds watered! You are half way there!");
+    expect(jobLine("water", 3, 6)).toBe("Three flower beds watered! Three more to go!");
     expect(jobLine("water", 6, 6)).toBe("All six flower beds are blooming! Thank you for helping!");
     expect(jobLine("light", 1, 6)).toBe("The lantern is glowing! Can you light all six?");
-    expect(jobLine("light", 3, 6)).toBe("Three lanterns lit! You are half way there!");
+    expect(jobLine("light", 3, 6)).toBe("Three lanterns lit! Three more to go!");
     expect(jobLine("light", 6, 6)).toBe("All six lanterns are glowing! Thank you for helping!");
     expect(jobLine("build", 1, 6)).toBe("What a lovely sandcastle! Can you build all six?");
-    expect(jobLine("build", 3, 6)).toBe("Three sandcastles built! You are half way there!");
+    expect(jobLine("build", 3, 6)).toBe("Three sandcastles built! Three more to go!");
     expect(jobLine("build", 6, 6)).toBe("All six sandcastles are built! Thank you for helping!");
     expect(jobLine("plant", 1, 6)).toBe("A pumpkin is growing! Can you plant all six seeds?");
-    expect(jobLine("plant", 3, 6)).toBe("Three seeds planted! You are half way there!");
+    expect(jobLine("plant", 3, 6)).toBe("Three seeds planted! Three more to go!");
     expect(jobLine("plant", 6, 6)).toBe("All six pumpkins are growing! Thank you for helping!");
     expect(jobLine("dig", 1, 6)).toBe("You found a fossil! Can you dig up all six?");
-    expect(jobLine("dig", 3, 6)).toBe("Three fossils found! You are half way there!");
+    expect(jobLine("dig", 3, 6)).toBe("Three fossils found! Three more to go!");
     expect(jobLine("dig", 6, 6)).toBe("All six fossils found! You are a real fossil hunter!");
     expect(jobLine("fill", 1, 6)).toBe("A bird came for a drink! Can you fill all six pools?");
-    expect(jobLine("fill", 3, 6)).toBe("Three pools filled! You are half way there!");
+    expect(jobLine("fill", 3, 6)).toBe("Three pools filled! Three more to go!");
     expect(jobLine("fill", 6, 6)).toBe("All six pools are full! The animals say thank you!");
     expect(jobLine("hang", 1, 6)).toBe("A bird flew home! Can you hang up all six birdhouses?");
-    expect(jobLine("hang", 3, 6)).toBe("Three birdhouses hung up! You are half way there!");
+    expect(jobLine("hang", 3, 6)).toBe("Three birdhouses hung up! Three more to go!");
     expect(jobLine("hang", 6, 6)).toBe("All six birdhouses are up! The birds say thank you!");
     expect(jobLine("launch", 1, 6)).toBe("Whoosh, up it goes! Can you launch all six rockets?");
-    expect(jobLine("launch", 3, 6)).toBe("Three rockets launched! You are half way there!");
+    expect(jobLine("launch", 3, 6)).toBe("Three rockets launched! Three more to go!");
     expect(jobLine("launch", 6, 6)).toBe("All six rockets are up among the stars! Well done!");
     expect(jobLine("wake", 1, 6)).toBe("Look, a shiny pearl! Can you wake all six clams?");
-    expect(jobLine("wake", 3, 6)).toBe("Three clams awake! You are half way there!");
+    expect(jobLine("wake", 3, 6)).toBe("Three clams awake! Three more to go!");
     expect(jobLine("wake", 6, 6)).toBe("All six clams are awake! See their pearls shine!");
     expect(jobLine("fly", 1, 6)).toBe("Up it goes, high in the breeze! Can you fly all six kites?");
-    expect(jobLine("fly", 3, 6)).toBe("Three kites flying! You are half way there!");
-    expect(jobLine("fly", 6, 6)).toBe("All six kites are flying! What a colourful sky!");
+    expect(jobLine("fly", 3, 6)).toBe("Three kites flying! Three more to go!");
+    expect(jobLine("fly", 6, 6)).toBe("All six kites are flying! What a colorful sky!");
     expect(jobLine("raise", 1, 6)).toBe("Up it goes, flapping in the wind! Can you raise all six flags?");
-    expect(jobLine("raise", 3, 6)).toBe("Three flags raised! You are half way there!");
+    expect(jobLine("raise", 3, 6)).toBe("Three flags raised! Three more to go!");
     expect(jobLine("raise", 6, 6)).toBe("All six flags are flying! The canyon is ready to race!");
   });
 
@@ -258,7 +260,7 @@ describe("jobLine", () => {
     expect(jobAsk("paint")).toBe("This new door is still bare wood. Can you paint it?");
     expect(jobAction("paint")).toBe("Paint the door");
     expect(jobLine("paint", 1, 6)).toBe("What a bright new door! Can you paint all six?");
-    expect(jobLine("paint", 3, 6)).toBe("Three doors painted! You are half way there!");
+    expect(jobLine("paint", 3, 6)).toBe("Three doors painted! Three more to go!");
     expect(jobLine("paint", 6, 6)).toBe("All six doors are painted! The houses look lovely!");
   });
 
@@ -323,7 +325,7 @@ describe("jumpAction and jumpHint", () => {
 describe("starLine", () => {
   it("cheers for the first star, the half-way star and the last one", () => {
     expect(starLine(1, 10)).toBe("You found a star! Can you find all ten?");
-    expect(starLine(5, 10)).toBe("Five stars! You are half way there!");
+    expect(starLine(5, 10)).toBe("Five stars! Five more to go!");
     expect(starLine(10, 10)).toBe("All ten stars! You are a super star!");
   });
 
@@ -333,7 +335,7 @@ describe("starLine", () => {
 
   it("counts whatever a world holds", () => {
     expect(starLine(1, 6)).toBe("You found a star! Can you find all six?");
-    expect(starLine(3, 6)).toBe("Three stars! You are half way there!");
+    expect(starLine(3, 6)).toBe("Three stars! Three more to go!");
     expect(starLine(6, 6)).toBe("All six stars! You are a super star!");
     // No half-way cheer where there is no half.
     expect(starLine(3, 7)).toBeNull();
@@ -343,7 +345,7 @@ describe("starLine", () => {
 describe("treasureLine", () => {
   it("cheers for the first gem, the half-way gem and the last one", () => {
     expect(treasureLine("gem", 1, 8)).toBe("You found a hidden gem! Can you find all eight?");
-    expect(treasureLine("gem", 4, 8)).toBe("Four gems! You are half way there!");
+    expect(treasureLine("gem", 4, 8)).toBe("Four gems! Four more to go!");
     expect(treasureLine("gem", 8, 8)).toBe("All eight gems! You are a gem hunter!");
   });
 
@@ -355,7 +357,7 @@ describe("treasureLine", () => {
 describe("starLine in a big world", () => {
   it("counts to twenty in words", () => {
     expect(starLine(1, 20)).toBe("You found a star! Can you find all twenty?");
-    expect(starLine(10, 20)).toBe("Ten stars! You are half way there!");
+    expect(starLine(10, 20)).toBe("Ten stars! Ten more to go!");
     expect(starLine(20, 20)).toBe("All twenty stars! You are a super star!");
   });
 });

@@ -227,7 +227,7 @@ describe("the words of Robot Orders", () => {
     expect((["forward", "left", "right", "until"] as const).map((card) => orders({ type: "lay", card, at: 0 }))).toEqual(["Forward!", "Turn left!", "Turn right!", "On until something is in the way!"]);
   });
 
-  it("call a row that is not right yet a prototype, and say what it did", () => {
+  it("call a row that ends elsewhere a good try, and say what it did", () => {
     const why: Record<OrdersMiss, RegExp> = { one: /One is home/, still: /stayed/, beyond: /past.*fewer/, past: /past.*Change/, bump: /bump|in the way/i, elsewhere: /somewhere/ };
     const told = (Object.keys(why) as OrdersMiss[]).map((miss) => {
       const line = orders({ type: "other", why: miss })!;
@@ -235,7 +235,9 @@ describe("the words of Robot Orders", () => {
       return line;
     });
     expect(new Set(told).size).toBe(6);
-    expect(told.some((line) => /prototype/i.test(line))).toBe(true);
+    expect(told.filter((line) => /^A good try!/.test(line))).toHaveLength(3);
+    // A long word at that moment would be one thing more to find out.
+    for (const line of told) expect(line).not.toMatch(/prototype/i);
   });
 
   it("send a child with a full row, or with the right one, to the Go button, and never ask them for another card or to take one back first", () => {
@@ -690,22 +692,22 @@ describe("the words of Cogwheel City", () => {
     const hint = (upTo: number) => npcDialog("kora", found(joeys.slice(0, upTo))).lines[1];
     // West is the way x falls, and north the way z falls.
     expect(joeys).toEqual(["widget", "gadget", "gizmo", "sprocket", "rivet"]);
-    expect(hint(0)).toBe("Widget plays by the glass garden, west of here.");
+    expect(hint(0)).toBe("Widget plays in the Glass Garden, by a big plant in a pot.");
     expect(Math.hypot(at.widget.x - GLASS_GARDEN_SITE.x, at.widget.z - GLASS_GARDEN_SITE.z)).toBeLessThan(GLASS_GARDEN_SITE.radius + 4);
     expect(at.widget.x).toBeLessThan(here.x - 20);
     expect(Math.abs(at.widget.z - here.z)).toBeLessThan(10);
-    expect(hint(1)).toBe("Gadget is watching the racers by the hangar, east of here.");
+    expect(hint(1)).toBe("Gadget is watching the racers, beside Jett's hangar.");
     expect(Math.hypot(at.gadget.x - HANGAR.x, at.gadget.z - HANGAR.z)).toBeLessThan(HANGAR.radius + 5);
     expect(at.gadget.x).toBeGreaterThan(here.x + 20);
     expect(Math.abs(at.gadget.z - here.z)).toBeLessThan(12);
-    expect(hint(2)).toBe("Gizmo is far in the east, past the big turning gear in the park.");
+    expect(hint(2)).toBe("Gizmo is by the race road, past the big gear in the park.");
     expect(at.gizmo.x).toBeGreaterThan(PARK_GEAR_SITE.x + 15);
     expect(Math.abs(at.gizmo.z - PARK_GEAR_SITE.z)).toBeLessThan(10);
-    expect(hint(3)).toMatch(/^Sprocket is by Ada's workshop, .*north-west/);
+    expect(hint(3)).toMatch(/^Sprocket is by Ada's workshop, next to the race road/);
     expect(Math.hypot(at.sprocket.x - WORKSHOP.x, at.sprocket.z - WORKSHOP.z)).toBeLessThan(WORKSHOP.radius + 7);
     expect(at.sprocket.z).toBeLessThan(here.z - 40);
     expect(at.sprocket.x).toBeLessThan(here.x - 30);
-    expect(hint(4)).toMatch(/^Rivet is hiding behind the Tower of Mirrors, .*north/);
+    expect(hint(4)).toMatch(/^Rivet is hiding behind the Tower of Mirrors/);
     expect(at.rivet.z).toBeLessThan(TOWER.z);
     expect(Math.hypot(at.rivet.x - TOWER.x, at.rivet.z - TOWER.z)).toBeLessThan(TOWER.radius + 6);
     expect(GEAR_WORKS).toBeDefined();

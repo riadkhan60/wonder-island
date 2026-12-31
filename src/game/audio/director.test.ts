@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import * as touchMode from "@/game/input/touchMode";
 import { activityWords, againWords, type ActionWords } from "@/game/logic/actionWords";
 import { startActivity, type ActivityEvent, type ActivityGame } from "@/game/logic/activities";
 import { CANYON_ROADS, KART_HOME } from "@/game/logic/canyonDriving";
@@ -338,7 +339,7 @@ describe("the helping jobs", () => {
     done("water", 6);
     expect(said()).toEqual([
       "The flowers are blooming! Can you water all six beds?",
-      "Three flower beds watered! You are half way there!",
+      "Three flower beds watered! Three more to go!",
       "All six flower beds are blooming! Thank you for helping!",
     ]);
   });
@@ -649,7 +650,14 @@ describe("the balloon", () => {
   it("explains Sparkle Reef, and how to swim, the first time Milo lands there", () => {
     gameEvents.emit("travel", { world: "reef" });
     expect(played()).toEqual(["whoosh"]);
-    expect(said()[0]).toContain("Welcome to Sparkle Reef! Hold jump to swim up.");
+    expect(said()[0]).toContain("Welcome to Sparkle Reef! Hold the bubble button to swim up.");
+  });
+
+  it("tells a child who plays with keys which key swims up", () => {
+    vi.spyOn(touchMode, "isTouchMode").mockReturnValue(false);
+    gameEvents.emit("travel", { world: "reef" });
+    expect(played()).toEqual(["whoosh"]);
+    expect(said()[0]).toContain("Welcome to Sparkle Reef! Hold Space to swim up.");
   });
 
   it("explains Breezy Peaks the first time Milo lands there", () => {
@@ -1438,7 +1446,7 @@ describe("the driving games", () => {
       playing("laps");
       for (const how of ["go", "back", "arrows"] as const) happen({ game: "laps", event: { type: "help", how } });
       expect(played()).toEqual([]);
-      expect(said()[0]).toBe("Hold GO to drive on!");
+      expect(said()[0]).toBe("Hold Go to drive on!");
     });
 
     it("bonks softly when Milo's kart touches another, louder the harder they meet", () => {
