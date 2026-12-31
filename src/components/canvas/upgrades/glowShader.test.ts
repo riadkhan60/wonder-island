@@ -101,6 +101,12 @@ const together = (seen: number, alpha: number, glow: number, strong = glow): num
   return seen + worksOut(given(LAST, "more"), "glow", "strong", "takes", "seen")(glow, strong, takes, { rgb: seen });
 };
 
+/** How strong the light gets where so much of it has been spread, and there is so much of it all about. */
+const strengthOf = (most: number, about: number): number => {
+  const mist = worksOut(given(SPREAD, "mist"), "about")({ r: about, g: about, b: about });
+  return worksOut(given(SPREAD, "strong"), "clear")(worksOut(given(SPREAD, "clear"), "most", "mist")(most, mist));
+};
+
 /** The color that the light of something has: of what is that bright, and says so much that it shines. */
 function lightOf(color: readonly number[], shine: number): number[] {
   const seen = { a: 1 - shine };
@@ -135,17 +141,27 @@ describe("the light that spills over", () => {
   });
 
   it("is seen of a small lamp too, and a large bright window is not as strong as it could be", () => {
-    const strong = worksOut(given(SPREAD, "strong"), "most");
-    expect(strong(0.01) / 0.01).toBeGreaterThan(8);
+    // One lamp alone in the picture is hardly anything of all of it.
+    expect(strengthOf(0.01, 0.001) / 0.01).toBeGreaterThan(7);
     let before = 0;
     for (let most = 0.05; most <= 1; most += 0.05) {
-      expect(strong(most)).toBeGreaterThan(before);
-      before = strong(most);
+      const strong = strengthOf(most, 0.1 * most);
+      expect(strong).toBeGreaterThan(before);
+      before = strong;
     }
-    expect(strong(1)).toBeGreaterThan(0.6);
-    expect(strong(1)).toBeLessThan(0.8);
+    expect(strengthOf(1, 0.1)).toBeGreaterThan(0.6);
+    expect(strengthOf(1, 0.1)).toBeLessThan(0.8);
     // All that is taken of the copies together is the light there was, spread.
     expect(REACH.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1);
+  });
+
+  it("does not add up to a mist between the many lanterns of a fair, and is as strong as ever right beside each", () => {
+    const [fair, alone] = [0.02, 0.001];
+    expect(strengthOf(0.012, fair)).toBeLessThan(0.35 * strengthOf(0.012, alone));
+    expect(strengthOf(0.12, fair)).toBeGreaterThan(0.8 * strengthOf(0.12, alone));
+    // It is known of the copy that is so small that the whole picture has but a few dots there.
+    expect(SPREAD).toMatch(/vec3 about = soft\( 6 \);/);
+    expect(strengthOf(0, 0)).toBe(0);
   });
 
   it("is not there where nothing shines: such a picture is the same, dot for dot", () => {

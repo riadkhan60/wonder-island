@@ -114,8 +114,14 @@ void main() {
  */
 export const REACH = [0.05, 0.12, 0.22, 0.3, 0.31] as const;
 
-/** How many times as strong a little light gets where it has been spread, and how strong any can get at the most: a lamp far off is seen to shine, and a lit window close by does not dazzle. */
-export const STRENGTH = { small: 10, most: 0.75 } as const;
+/**
+ * How many times as strong a little light gets where it has been spread, and
+ * how strong any can get at the most: a lamp far off is seen to shine, and a
+ * lit window close by does not dazzle. `mist` is how little is left out of the
+ * faintest where much shines all about: the light of two hundred lanterns
+ * would lie over a whole fair like a mist, and none would be seen to shine.
+ */
+export const STRENGTH = { small: 10, most: 0.75, mist: 2 } as const;
 
 /** Lays the copies over each other, each made smooth, and keeps the root of it: so there are more steps for faint light. */
 export const SPREAD = /* glsl */ `
@@ -142,7 +148,11 @@ vec3 soft( int copy ) {
 void main() {
 	vec3 light = ${REACH.map((share, copy) => `${share} * soft( ${copy} )`).join(" + ")};
 	float most = max( light.r, max( light.g, light.b ) );
-	float strong = ${STRENGTH.most.toFixed(2)} * ( 1.0 - exp( - ${(STRENGTH.small / STRENGTH.most).toFixed(2)} * most ) );
+	// The smallest copy has but a few dots for the whole picture, and says how much light is about.
+	vec3 about = soft( 6 );
+	float mist = ${STRENGTH.mist.toFixed(1)} * max( about.r, max( about.g, about.b ) );
+	float clear = most * most / max( most + mist, 0.0001 );
+	float strong = ${STRENGTH.most.toFixed(2)} * ( 1.0 - exp( - ${(STRENGTH.small / STRENGTH.most).toFixed(2)} * clear ) );
 	gl_FragColor = vec4( sqrt( light * strong / max( most, 0.0001 ) ), 1.0 );
 }`;
 
