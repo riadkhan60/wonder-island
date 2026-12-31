@@ -30,6 +30,12 @@ module.exports = async (page, world, settings, url = page.url()) => {
       WebAssembly[name] = (...args) => { window.__making++; const over = () => { window.__making--; }; const made = real.apply(WebAssembly, args); made.then(over, over); return made; };
     }
   });
+  // three tells whoever listens of every scene that is made: `window.__scenes`, for those who want to leave something out.
+  await own.addInitScript(() => {
+    window.__scenes = [];
+    window.__THREE_DEVTOOLS__ = new EventTarget();
+    window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail }) => { if (detail.isScene) window.__scenes.push(detail); });
+  });
   // Whatever three makes gets a name made of chance, so a look drawn with more things would use up the chance the game goes
   // by: sparks would fly another way, and carts would stand elsewhere at the start. The names have a chance of their own here.
   let named = 0;
