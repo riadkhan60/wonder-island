@@ -6,14 +6,16 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
 import { clamp, dampAngle, expDamp } from "@/game/core/math";
+import { voice } from "@/game/audio/voice";
 import { npcMood, placeToldOf } from "@/game/logic/dialogs";
+import { bumpedInto, newBump, newCalls, whoCalls, type Caller } from "@/game/logic/friendCalls";
 import { MINIGAMES } from "@/game/logic/minigames";
 import type { Progress } from "@/game/logic/progression";
 import { nearestWithin } from "@/game/logic/proximity";
 import { gameEvents } from "@/game/state/events";
-import { useGameStore } from "@/game/state/gameStore";
+import { isInputBlocked, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
-import { runtime } from "@/game/state/runtime";
+import { carried, runtime } from "@/game/state/runtime";
 import type { NpcId, NpcSpec, Point2, Species } from "@/game/world/types";
 import { BlobShadow } from "../effects/BlobShadow";
 import { DETAIL_TOLERANCE, sightScale, type Sight } from "../lib/detail";
@@ -23,13 +25,13 @@ import { useSceneWorld } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
 import { farLevel, useFarShapes } from "./farShapes";
 import { getFriendModel, getMarkerGeometries, inOnePiece } from "./friendParts";
-
-/** Whether a friend is off with Milo in one of the games, so not in their usual place. */
-const isAway = (id: NpcId) => runtime.racing || runtime.away.includes(id);
+import { isAway } from "./isAway";
 
 /** Friends turn to watch Milo when he is this close. */
-const LOOK_RANGE = 10;
+const LOOK_RANGE = 14;
 const WAVE_SECONDS = 1.3;
+/** One who waves from further off looks at him for so many seconds. */
+const LOOKS_ON = 4;
 /** For so long a friend looks to where the next thing to do is. */
 const LOOK_SECONDS = 4.5;
 const HOP_SECONDS = 0.45;
@@ -76,6 +78,7 @@ function Friend({ npc, index, far, moodOf }: { npc: NpcSpec; index: number; far:
     offset: index * 3.7,
     /** How simply they are drawn: 0 with every part by itself, more in one piece (see `farShapes`). */
     level: 0,
+    bump: newBump(),
   });
 
   // A simple, generous shape to tap on.
@@ -101,6 +104,20 @@ function Friend({ npc, index, far, moodOf }: { npc: NpcSpec; index: number; far:
       }),
       gameEvents.on("rescue-complete", (rescue) => {
         if (rescue.world === world.id && npc.id === world.mission.host) hop(3);
+      }),
+      // Touched in the picture, or with something to tell Milo: here I am!
+      gameEvents.on("touched", ({ kind, id }) => {
+        if (kind !== "friend" || id !== npc.id) return;
+        hop(1);
+        pose.current.waveAt = runtime.time;
+      }),
+      gameEvents.on("friend-calls", ({ id }) => {
+        if (id !== npc.id) return;
+        hop(2);
+        pose.current.waveAt = runtime.time + HOP_SECONDS;
+      }),
+      gameEvents.on("friend-bumped", ({ id }) => {
+        if (id === npc.id) hop(2);
       }),
       gameEvents.on("next-thing", (next) => {
         if (next.npc !== npc.id) return;
@@ -135,7 +152,7 @@ function Friend({ npc, index, far, moodOf }: { npc: NpcSpec; index: number; far:
     // --- Turn to watch Milo (or the play mat while hosting a game) ---
     if (a.lookAt && (now > a.lookTill || talking || hosting)) a.lookAt = null;
     const looksTo = talking ? placeToldOf(game.dialog) : a.lookAt;
-    const wantYaw = looksTo ? Math.atan2(looksTo.x - npc.x, looksTo.z - npc.z) : hosting ? (game.minigame?.party ? Math.sin(now * 7) * PARTY_TURN : 0) : inWorld && distance < LOOK_RANGE ? Math.atan2(dx, dz) + (talking ? runtime.talkTurn : 0) : npc.yaw;
+    const wantYaw = looksTo ? Math.atan2(looksTo.x - npc.x, looksTo.z - npc.z) : hosting ? (game.minigame?.party ? Math.sin(now * 7) * PARTY_TURN : 0) : inWorld && (distance < LOOK_RANGE || now - a.waveAt < LOOKS_ON) ? Math.atan2(dx, dz) + (talking ? runtime.talkTurn : 0) : npc.yaw;
     a.yaw = dampAngle(a.yaw, wantYaw, 5, dt);
     turn.current.rotation.y = a.yaw;
 
@@ -145,6 +162,10 @@ function Friend({ npc, index, far, moodOf }: { npc: NpcSpec; index: number; far:
     a.wasInReach = inReach;
     const wave = clamp((now - a.waveAt) / WAVE_SECONDS, 0, 1);
     const waveArc = wave > 0 && wave < 1 ? Math.sin(wave * Math.PI) : 0;
+
+    // --- It tickles when he runs into them ---
+    const bumped = bumpedInto(a.bump, distance, model.radius + PLAYER.radius, now, dt);
+    if (bumped && !away && game.activity === null && !isInputBlocked(game) && Math.abs(view.y - npc.y) < 1) gameEvents.emit("friend-bumped", { id: npc.id });
 
     // --- Happy hops ---
     const hop = clamp((now - a.hopAt) / (HOP_SECONDS * a.hops), 0, 1);
@@ -240,7 +261,8 @@ function Friend({ npc, index, far, moodOf }: { npc: NpcSpec; index: number; far:
         visible={false}
         onClick={onTap}
         onPointerOver={() => {
-          if (useGameStore.getState().nearbyNpc === npc.id) document.body.style.cursor = "pointer";
+          const { phase, dialog, nearbyNpc } = useGameStore.getState();
+          if (nearbyNpc === npc.id || (phase === "playing" && !dialog)) document.body.style.cursor = "pointer";
         }}
         onPointerOut={() => {
           document.body.style.cursor = "";
@@ -259,7 +281,11 @@ export function Friends({ moodOf = npcMood }: { moodOf?: MoodOf }) {
   const shapes = useFarShapes("friend", () => [...new Set(npcs.map((npc) => npc.species))].map((species) => [species, () => inOnePiece(getFriendModel(species))]));
   const sight = useRef<Sight>({ scale: 1, tolerance: 1 });
 
-  useFrame(({ camera, gl }) => {
+  const progress = useProgressStore((state) => state.progress);
+  const callers = useMemo<(Caller & { id: NpcId })[]>(() => npcs.map(({ id, x, y, z }) => ({ id, x, y, z, asking: moodOf(id, progress) === "asking" })), [npcs, moodOf, progress]);
+  const calls = useRef(newCalls());
+
+  useFrame(({ camera, gl }, delta) => {
     sight.current.scale = sightScale(gl.domElement.height, (camera as THREE.PerspectiveCamera).fov);
     sight.current.tolerance = DETAIL_TOLERANCE[tier];
     const game = useGameStore.getState();
@@ -270,6 +296,10 @@ export function Friends({ moodOf = npcMood }: { moodOf?: MoodOf }) {
     // A friend who is off with Milo in a game is not there to talk to.
     const near = nearestWithin(runtime.player, runtime.racing || runtime.away.length > 0 ? npcs.filter((npc) => !isAway(npc.id)) : npcs, PLAYER.interactRadius);
     game.setNearbyNpc(near ? near.id : null);
+    // Whoever still wants something calls to him from further off, when there is nothing else to listen to.
+    const quiet = near === null && game.activity === null && game.celebrations.length === 0 && game.tune === null && runtime.errand === null && runtime.away.length === 0 && !runtime.racing && carried() === null && !isInputBlocked(game);
+    const caller = whoCalls(calls.current, callers, runtime.player, runtime.time, Math.min(delta, 0.1), quiet && !voice.talking);
+    if (caller) gameEvents.emit("friend-calls", { id: caller });
     // Bringing all the little ones back to their mum starts the happy reunion by itself.
     if (near?.id === host && game.celebrations.length === 0) game.reuniteLittleOnes();
   });

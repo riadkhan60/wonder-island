@@ -5,6 +5,7 @@ import { invitedProgress } from "@/test/invited";
 import { bringHome, collectStar, collectTreasure, createProgress, doJob, startMission, type Progress } from "./progression";
 import {
   balloonLine,
+  readyLine,
   jobAction,
   jobAsk,
   jobLine,
@@ -562,5 +563,11 @@ describe("the music box", () => {
     expect(tuneCopiedLine(1)).toBe("You played it!");
     expect(tuneCopiedLine(TUNE_ROUNDS - 1)).toBeNull();
     expect(tuneCopiedLine(TUNE_ROUNDS)).toBe("What a lovely tune!");
+  });
+});
+
+describe("the balloon that can fly somewhere new", () => {
+  it("says so in a few words, by the island's name", () => {
+    expect(readyLine("snow")).toBe("The balloon is ready! Let's fly to Snowflake Hills!");
   });
 });

@@ -30,8 +30,10 @@ export function useFirstSteps(world: WorldId, touch: boolean, onFoot: boolean): 
   useEffect(() => {
     if (!teach) return;
     const { player } = runtime;
-    const [x, z] = [player.x, player.z];
+    let { x, z } = player;
     const timer = window.setInterval(() => {
+      // Where he goes by himself, to what has been touched, nobody has steered him yet.
+      if (runtime.errand) ({ x, z } = player);
       if (Math.hypot(player.x - x, player.z - z) >= FIRST_STEPS.walked) {
         useSettingsStore.getState().update({ walked: true });
         return;

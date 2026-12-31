@@ -6,6 +6,7 @@
 import type { FieldCrowd } from "@/game/chapter/fieldCrowd";
 import type { Meadow } from "@/game/chapter/flowers";
 import { CAMERA } from "@/game/config/player";
+import type { Errand } from "@/game/logic/errand";
 import type { TalkView } from "@/game/logic/homecoming";
 import type { CameraRange, NpcId, World } from "@/game/world/types";
 import { activeWorld } from "@/game/world/worlds";
@@ -183,6 +184,10 @@ export const runtime = {
   view: { x: START.x, y: 0, z: START.z } as ViewRuntime,
   /** Set to move Milo instantly; the controller consumes it on the next step. */
   teleport: null as TeleportRequest | null,
+  /** Where he is on his way to by himself, because a child has touched it; any other wish of the child's ends it. */
+  errand: null as Errand | null,
+  /** Which way he is to turn where he stands, to what he is helping with; null once he has, or as soon as he walks. */
+  turnTo: null as number | null,
   /** Set while the game carries Milo, every frame before the physics steps; null on his own feet. */
   carry: null as CarryRuntime | null,
   /** Set while the balloon takes him along or brings him, whatever else is going on where it stands. */
@@ -197,6 +202,8 @@ export const runtime = {
    * be counted with Milo's kart beyond them.
    */
   shotKeepsMilo: true,
+  /** The little ones of this island as they are drawn, wherever they are just now. */
+  littleOnes: [] as readonly Readonly<{ id: string; x: number; y: number; z: number }>[],
   /** Friends a game is drawing somewhere else just now, so not in their usual places: Skye, while she flies Milo about, or those who are up in their planes. */
   away: [] as readonly NpcId[],
   /** Whether every friend of this world is off racing in the Canyon Cup, their little ones riding with them: drawn on the track, not in their usual places. */
@@ -277,6 +284,8 @@ export function placeAtSpawn(world: World): void {
   }
   runtime.camera.stepsBack = false;
   runtime.teleport = null;
+  runtime.errand = null;
+  runtime.turnTo = null;
   runtime.carry = null;
   runtime.lifted = null;
   runtime.shot = null;

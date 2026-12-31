@@ -18,6 +18,7 @@ import { CameraRig } from "./camera/CameraRig";
 import { ChapterScenes } from "./chapter/ChapterScenes";
 import { FriendColliders, Friends } from "./characters/Friends";
 import { ParkedVehicle } from "./characters/ParkedVehicle";
+import { Touches } from "./characters/Touches";
 import { LittleOnes } from "./characters/LittleOnes";
 import { Player } from "./characters/Player";
 import { Stars } from "./collectibles/Stars";
@@ -223,6 +224,7 @@ function WorldScene({ view }: { view: WorldView }) {
       </Suspense>
       <Friends />
       <LittleOnes />
+      <Touches />
       <MinigameStage />
       <Stars />
       <Treasures />

@@ -36,8 +36,13 @@ const FOLLOW_MILO = 1.25;
 const FOLLOW_SIBLING = 0.85;
 /** Further away than this (after Milo is whisked to a play mat, say) they simply reappear beside him. */
 const CATCH_UP_DISTANCE = 24;
-/** Little ones notice Milo and start hopping when he is this close. */
-const NOTICE_RANGE = 9;
+/** Little ones notice Milo and turn to him when he is this close; and when he is as close as the second they hop and hop. */
+const NOTICE_RANGE = 14;
+const EXCITED_RANGE = 9;
+/** One that is touched, or that calls from further off, makes a single hop: so many seconds long, and as high as this. */
+const SINGLE_HOP = { seconds: 0.5, high: 0.3 } as const;
+/** In hiding they look to where Milo comes from, but for a little to one side or the other. */
+const LOOKS_ASIDE = 0.35;
 /** Under the sea, the first in line swims this far above Milo's feet: level with his tummy. */
 const BESIDE_MILO = 0.25;
 /** One that sails lies on its tummy, its head this far forward; and it rocks a little on the air. */
@@ -45,6 +50,7 @@ const BELLY_DOWN = 1.28;
 const ROCKS = { up: 0.07, side: 0.06, pace: 1.7 } as const;
 
 interface LittleState {
+  id: string;
   x: number;
   y: number;
   z: number;
@@ -53,6 +59,8 @@ interface LittleState {
   pace: number;
   placed: boolean;
   offset: number;
+  /** When it was last touched. */
+  touchedAt: number;
   /** Of a kind that hangs: how far up to its rail it is, from 0 on the ground to 1 hanging. */
   up: number;
   /** Of a kind that sails behind Milo when he is up in the air: how far it has stretched out to do so, and how far it leans to the right. */
@@ -61,6 +69,12 @@ interface LittleState {
   /** How simply it is drawn: 0 as it is made, more the further off it is (see `farShapes`). */
   level: number;
 }
+
+/** Which way one of them looks as long as nobody is near: to where Milo comes from. */
+const outlook = (place: { x: number; z: number }, spawn: { x: number; z: number }, i: number) => Math.atan2(spawn.x - place.x, spawn.z - place.z) + (i % 2 === 0 ? LOOKS_ASIDE : -LOOKS_ASIDE);
+
+/** How high a single hop is, so many seconds after it began. */
+const singleHop = (since: number) => (since > 0 && since < SINGLE_HOP.seconds ? Math.sin((since / SINGLE_HOP.seconds) * Math.PI) * SINGLE_HOP.high : 0);
 
 /**
  * The little ones of this world's rescue: Dottie's ducklings, or Penny's
@@ -82,11 +96,22 @@ export function LittleOnes() {
   const sight = useRef<Sight>({ scale: 1, tolerance: 1 });
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
   const little = useRef<LittleState[]>(
-    littleOnes.map((d, i) => ({ x: d.x, y: d.y, z: d.z, yaw: i * 2.1, pace: 0, placed: false, offset: i * 1.9, up: 0, sails: 0, lean: 0, level: 0 })),
+    littleOnes.map((d, i) => ({ id: d.id, x: d.x, y: d.y, z: d.z, yaw: outlook(d, world.spawn, i), pace: 0, placed: false, offset: i * 1.9, touchedAt: -10, up: 0, sails: 0, lean: 0, level: 0 })),
   );
   /** How they came along last frame, and where Milo was then. */
   const flock = useRef<{ how: Following; milo: { x: number; y: number; z: number } }>({ how: "walk", milo: { x: 0, y: 0, z: 0 } });
 
+  useEffect(() => {
+    runtime.littleOnes = little.current;
+    const off = gameEvents.on("touched", ({ kind: what, id }) => {
+      const one = what === "little" ? little.current.find((d) => d.id === id) : undefined;
+      if (one) one.touchedAt = runtime.time;
+    });
+    return () => {
+      off();
+      runtime.littleOnes = [];
+    };
+  }, []);
   /** Where each of them stands while their grown-up says hello to them, from the moment that the picture of that talk is known. */
   const welcome = useRef<(Point3 | null)[] | null>(null);
   const calls = useRef(newCalls());
@@ -289,10 +314,12 @@ export function LittleOnes() {
       }
 
       // --- Draw: waddle, paddle, swim, or hop with excitement ---
-      const excited = hello || (mode === "hiding" && toMilo < NOTICE_RANGE && game.phase !== "menu") ? 1 : 0;
+      const excited = hello || (mode === "hiding" && toMilo < EXCITED_RANGE && game.phase !== "menu") ? 1 : 0;
+      // Touched, or while it calls from further off, it makes a hop.
+      const called = singleHop(t - d.touchedAt) + (mode === "hiding" && excited === 0 && i === calls.current.who ? singleHop(t - calls.current.at) : 0);
       if (swim) {
         // Upright like their dad, leaning into the way they swim, and bobbing for joy when Milo comes.
-        const bob = Math.sin(t * 2.4 + d.offset) * 0.05 + Math.max(0, Math.sin(t * 7 + d.offset)) * 0.14 * excited * (1 - d.pace);
+        const bob = Math.sin(t * 2.4 + d.offset) * 0.05 + Math.max(0, Math.sin(t * 7 + d.offset)) * 0.14 * excited * (1 - d.pace) + called;
         mesh.position.set(d.x, d.y + bob, d.z);
         mesh.rotation.set(0.28 * d.pace, d.yaw, Math.sin(t * 1.7 + d.offset) * 0.06);
         continue;
@@ -301,8 +328,9 @@ export function LittleOnes() {
       const hop =
         Math.abs(waddle) * 0.05 * d.pace +
         Math.max(0, Math.sin(t * 9 + d.offset)) * 0.16 * excited * (1 - d.pace) +
-        (mode === "home" ? Math.max(0, Math.sin(t * 2.2 + d.offset * 2)) * 0.03 : 0);
-      const bobbing = swimming ? Math.sin(t * 2.4 + d.offset) * 0.03 : 0;
+        (mode === "home" ? Math.max(0, Math.sin(t * 2.2 + d.offset * 2)) * 0.03 : 0) +
+        called;
+      const bobbing = swimming ? Math.sin(t * 2.4 + d.offset) * 0.03 + called * 0.5 : 0;
       mesh.position.set(d.x, d.y + (swimming ? bobbing : hop), d.z);
       // On their way down from the air they draw themselves up again, and only then do they waddle.
       const feet = 1 - d.sails;

@@ -16,6 +16,7 @@ import type { PlaneEvent } from "@/game/logic/plane";
 import type { PonyEvent } from "@/game/logic/pony";
 import type { EngineEvent } from "@/game/logic/railEngine";
 import type { FairRideId, FairRidePart } from "@/game/logic/fairRides";
+import type { TouchedKind } from "@/game/logic/touched";
 import type { ShimmerEvent } from "@/game/logic/dragonflyFlight";
 import type { ActionGameId, JobKind, LittleKind, NpcId, Point2, PuzzleId, Surface, TreasureKind, WorldId } from "@/game/world/types";
 
@@ -149,6 +150,14 @@ export interface GameEventMap {
   "story-hello": { who: string };
   /** The 3D view was tapped, in one place: from -1 to 1 across it and up it. */
   "view-tap": { x: number; y: number };
+  /** Somebody or something in the picture has been touched, and answers: Milo himself, a friend, a star, a little one or the balloon. Of Milo the `id` says what he does: "wave" or "giggle". */
+  touched: { kind: TouchedKind; id: string };
+  /** A friend who still wants something calls to Milo as he comes nearer. */
+  "friend-calls": { id: NpcId };
+  /** Milo has bumped into a friend, who finds it funny. */
+  "friend-bumped": { id: NpcId };
+  /** The nearest star that is still there shows itself, some moments after another one has been caught. */
+  "star-calls": { id: string };
   /** Milo is held back where the water is too deep for him. */
   deep: Record<string, never>;
   /** A word of help while Milo is on foot, to be read aloud and shown for as long. */

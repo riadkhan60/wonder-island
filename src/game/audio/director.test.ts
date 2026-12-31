@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import * as touchMode from "@/game/input/touchMode";
-import { activityWords, againWords, type ActionWords } from "@/game/logic/actionWords";
+import { activityWords, againWords, herdAskLine, type ActionWords } from "@/game/logic/actionWords";
 import { startActivity, type ActivityEvent, type ActivityGame } from "@/game/logic/activities";
 import { CANYON_ROADS, KART_HOME } from "@/game/logic/canyonDriving";
 import { waitingKart, type DriveMode } from "@/game/logic/freeDrive";
@@ -1146,7 +1146,11 @@ describe("the mountain games", () => {
         happen(event);
         const words = activityWords(event, game);
         expect(words, `${event.game} ${event.event.type}`).not.toBeNull();
-        expect(said(), `${event.game} ${event.event.type}`).toEqual([words!.line]);
+        // Where more is said than the line shows, the rest of it stands on the friend's card.
+        const { line, say = line } = words!;
+        const onTheCard = event.game === "herding" ? ` ${herdAskLine(["blue"])}` : "";
+        expect([line, line + onTheCard], `${event.game} ${event.event.type}`).toContain(say);
+        expect(said(), `${event.game} ${event.event.type}`).toEqual([say]);
         vi.advanceTimersByTime(10_000);
       }
     });
@@ -2350,6 +2354,40 @@ describe("a word of help while he is on foot", () => {
     talking.mockReturnValue(false);
     gameEvents.emit("tip", { line: "Push the blue ball up!" });
     expect(said()).toEqual(["Push the blue ball up!"]);
+  });
+});
+
+describe("whoever is touched, called or bumped into", () => {
+  it("answers softly with a voice of their own, and nothing is said", () => {
+    const { mission } = getWorld("forest");
+    gameEvents.emit("touched", { kind: "friend", id: "olive" });
+    gameEvents.emit("touched", { kind: "little", id: mission.littleOnes[0].id });
+    gameEvents.emit("touched", { kind: "star", id: "star-1" });
+    gameEvents.emit("touched", { kind: "balloon", id: "balloon" });
+    gameEvents.emit("friend-calls", { id: "dottie" });
+    gameEvents.emit("friend-bumped", { id: "bruno" });
+    gameEvents.emit("star-calls", { id: "star-2" });
+    expect(played()).toEqual(["hoot", "peep", "chime", "whoosh", "quack", "bear", "chime"]);
+    for (const volume of volumes()) expect(volume).toBeLessThan(0.75);
+    // From further off a friend calls more softly than from close by.
+    expect(volumes()[4]).toBeLessThan(volumes()[0]);
+    // Whoever giggles is a little higher than when they say hello.
+    expect(rates()[5]).toBeGreaterThan(1.1);
+    expect(said()).toEqual([]);
+  });
+
+  it("hears Milo say hello as he waves, and giggle", () => {
+    vi.useFakeTimers();
+    gameEvents.emit("touched", { kind: "milo", id: "wave" });
+    vi.advanceTimersByTime(1500);
+    expect(played()).toEqual(["jump"]);
+    play.mockClear();
+    gameEvents.emit("touched", { kind: "milo", id: "giggle" });
+    vi.advanceTimersByTime(1500);
+    // Hee, hee, hee.
+    expect(played()).toEqual(["peep", "peep", "peep"]);
+    expect(Math.max(...volumes())).toBeLessThan(0.6);
+    vi.useRealTimers();
   });
 });
 

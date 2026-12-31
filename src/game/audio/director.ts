@@ -42,7 +42,7 @@ import { gameEvents } from "@/game/state/events";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
-import { isAirfieldGame, isFunfairGame, type GardenGameId, type Surface } from "@/game/world/types";
+import { type NpcId, isAirfieldGame, isFunfairGame, type GardenGameId, type Surface } from "@/game/world/types";
 import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { BUFFERS_LINE } from "@/game/logic/railwayWords";
 import { engineSounds, railwaySounds, steamSound } from "./railwaySounds";
@@ -1085,6 +1085,16 @@ function cardWords(title: string, subtitle: string, stickers: readonly string[] 
 const OLD_NEWS: readonly Turn[] = ["answer", "call", "round"];
 const EVERY_TURN: readonly Turn[] = ["aside", "word", "answer", "call", "asked", "round", "end", "card"];
 
+/** What a friend says hello with. */
+const helloOf = (id: NpcId): SfxId => GREETINGS[worldOfNpc(id).npc(id).species];
+
+/** Milo giggles: hee, hee, hee. */
+const GIGGLE: readonly Sound[] = [
+  ["peep", { volume: 0.4, rate: 1.3, each: true }],
+  ["peep", { volume: 0.45, rate: 1.42, each: true }, 170],
+  ["peep", { volume: 0.4, rate: 1.36, each: true }, 340],
+];
+
 /** Who has the voice while the sound is connected. */
 let live: ReturnType<typeof speechTurns> | null = null;
 
@@ -1296,6 +1306,20 @@ export function connectAudio(): () => void {
       flyOff();
       turns.say(welcomeLine(world, useProgressStore.getState().progress, isTouchMode()), "round");
     }),
+    // Whoever is touched answers with a voice of their own, but nothing is said: a child may touch again and again.
+    gameEvents.on("touched", ({ kind, id }) => {
+      if (kind === "milo") {
+        if (id === "giggle") GIGGLE.forEach(sound);
+        else audio.play("jump", { volume: 0.7, rate: 1.2 });
+      } else if (kind === "friend") audio.play(helloOf(id as NpcId), { volume: 0.7 });
+      else if (kind === "little") audio.play("peep", { volume: 0.7, rate: PEEPS[getWorld(useProgressStore.getState().world).mission.kind] });
+      else if (kind === "star") audio.play("chime", { volume: 0.6, rate: 1.5 });
+      else audio.play("whoosh", { volume: 0.35, rate: 1.15 });
+    }),
+    // Softly, from over there.
+    gameEvents.on("friend-calls", ({ id }) => audio.play(helloOf(id), { volume: 0.42 })),
+    gameEvents.on("friend-bumped", ({ id }) => audio.play(helloOf(id), { volume: 0.5, rate: 1.18 })),
+    gameEvents.on("star-calls", () => audio.play("chime", { volume: 0.4, rate: 1.5 })),
     // The last chapter: out over the wide sea, at the party, the names on its last card, and Friendship Field. What is said is what is shown.
     gameEvents.on("chapter", ({ again }) => {
       const { chapter } = useGameStore.getState();

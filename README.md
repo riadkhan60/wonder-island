@@ -375,6 +375,7 @@ site of your own, and the folder when the game has to live somewhere that only t
 | Jump | `Space`; hold it to hop on and on | Jump button, bottom right, held in the same way |
 | Swim up (Sparkle Reef) | Hold `Space`; let go to sink slowly | Hold the same button, called Swim up there |
 | Talk, next line | `E` or `Enter` | Talk button, then Next in the speech bubble |
+| Say hello, and send Milo over | Click Milo, a friend, a star, a little one or the balloon in the picture; the walking keys call him off | Tap them; the joystick calls him off |
 | Balloon ride | `E` next to the balloon | Balloon button, shown next to the balloon |
 | Help out (water, light, build, plant, dig, fill, hang up, launch, wake, fly, raise, paint, polish, mend, prop up, wind up, open, pump up, spin) | `E` next to the place | The button shown next to it |
 | Music box: play a tune, hear it again | `E` next to the box | Music button, shown next to the box |
@@ -453,13 +454,18 @@ button lets a parcel go or takes the photo.
 In every world:
 
 - **Milo**, with walking, running, jumping, landing and idle animations. He slows down and splashes
-  in shallow water, glides a little on ice, on the moon jumps twice as high and floats down
-  slowly, under the sea puts on a bubble helmet and swims, and on the mountain sits in a sled, rides
-  on an eagle's back, climbs and rides in a cable car, in the canyon drives his own kart, in
-  the town his own digger and at the junction his own steam engine, in the harbour sails his own
-  boat, in the garden rides on a dragonfly, in the city hovers about in a racer with no wheels, at
-  the castle rides a pony, at the fair runs along inside a big clear ball and at the airfield flies
-  a plane of his own.
+  in shallow water, glides a little on ice, on the moon jumps twice as high and floats down slowly,
+  under the sea puts on a bubble helmet and swims, and on the mountain sits in a sled, rides on an
+  eagle's back, climbs and rides in a cable car, in the canyon drives his own kart, in the town his
+  own digger and at the junction his own steam engine, in the harbour sails his own boat, in the
+  garden rides on a dragonfly, in the city hovers about in a racer with no wheels, at the castle
+  rides a pony, at the fair runs along inside a big clear ball and at the airfield flies a plane of
+  his own. He says hello as the game begins, helps with his own paws, hops for joy over what he
+  finds, and sits down and yawns when he is left alone for a while.
+- **Everybody answers.** Touch Milo, a friend, a star, a little one or the balloon in the picture
+  and they answer, and Milo walks over by himself. A friend who still wants something waves and
+  calls when he comes near, after a star golden sparkles run on towards the next one, and the
+  balloon says when it can fly somewhere new.
 - **Little ones to find.** The friend who misses them says where the first one is hiding and looks
   that way, and one who is hiding peeps softly when Milo is near. When all of them are back they run
   to their grown-up during the thank-you, where the picture shows them.

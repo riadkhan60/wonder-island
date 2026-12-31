@@ -1,7 +1,7 @@
 /**
  * How Milo holds himself while something else carries him: sitting on his
  * sled with its rope in his paws, riding on Skye's back, or holding on to the
- * climbing rock. Plain numbers, so a pose can be checked against the sled,
+ * climbing rock; and how he sits in the grass when he waits for the child. Plain numbers, so a pose can be checked against the sled,
  * Skye and the rock without drawing anything; Milo.tsx blends them in over
  * his everyday pose.
  *
@@ -12,7 +12,7 @@
 import { clamp, lerp } from "@/game/core/math";
 import { MILO_RIG } from "./miloParts";
 
-export type HeldKind = "sit" | "ride" | "climb";
+export type HeldKind = "sit" | "ride" | "climb" | "rest";
 export type Grip = readonly [x: number, y: number, z: number];
 /** Where each paw holds on: the paw on his -x side (the one his rig calls left) first. */
 export type Grips = readonly [Grip, Grip];
@@ -143,6 +143,15 @@ export function heldPose(kind: HeldKind, grips: Grips, how: HeldHow, out: HeldPo
       // Feet out in front of him on the sled, toes up.
       setFeet(out, 0.14, 0.144, 0.2, -0.25);
       break;
+    case "rest":
+      // On the ground, with his legs stretched out and his soles to be seen.
+      out.lean = -0.06;
+      out.tilt = 0;
+      out.headPitch = 0.04;
+      out.earBack = -0.2;
+      out.earSplay = 0.34;
+      setFeet(out, 0.17, 0.13, 0.3, -1.05);
+      break;
     case "ride":
       out.lean = 0.38 - 0.2 * cheer;
       out.tilt = 0.08 * clamp(how.steer, -1, 1);
@@ -163,7 +172,8 @@ export function heldPose(kind: HeldKind, grips: Grips, how: HeldHow, out: HeldPo
       setFeet(out, 0.16, 0.15, 0.06, -0.3, Math.sin(how.time * 2.2) * 0.05);
       break;
   }
-  out.bodyY = kind === "climb" ? 0 : -seatDrop(out.lean);
+  // Soft as he is, he sinks a little into the grass.
+  out.bodyY = kind === "climb" ? 0 : -seatDrop(out.lean) - (kind === "rest" ? 0.03 : 0);
   out.headTurn = 0;
   for (const i of [0, 1] as const) {
     const grip = grips[i];

@@ -4,19 +4,35 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
-import { clamp, dampAngle, expDamp, lerp, smoothstep } from "@/game/core/math";
+import { angleDelta, clamp, dampAngle, expDamp, lerp, smoothstep } from "@/game/core/math";
 import { gameEvents } from "@/game/state/events";
-import { useGameStore } from "@/game/state/gameStore";
+import { isInputBlocked, useGameStore } from "@/game/state/gameStore";
 import { carried, runtime } from "@/game/state/runtime";
+import { lessMotion } from "../camera/CameraRig";
 import { getGlassMaterial, solidMaterial } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
+import { easeNow, gesture, GESTURES, HELPS, newGesture, settle, sitsDown, type GestureKind } from "./miloGestures";
 import { HELMET, getHelmetParts } from "./miloHelmet";
 import { CHUTE_ARMS, MILO_RIG, getMiloParts } from "./miloParts";
-import { blendHeld, heldPose, newHeldPose, type HeldKind } from "./miloRide";
+import { blendHeld, heldPose, newHeldPose, type Grips, type HeldKind } from "./miloRide";
 import { HEAD_STEADY, strokeAt, swimArm, swimLean } from "./miloSwim";
 
 const CHEER_SECONDS = 0.95;
 const BLINK_SECONDS = 0.13;
+/** He says hello so long after a visit has begun, in seconds: on the way behind him the camera sees his face. */
+const HELLO_AFTER = 0.5;
+/** Faster than this he is on his way, and lets go of whatever he was doing: but he can be glad on the run. */
+const SETS_OFF = 0.6;
+const ON_THE_RUN: readonly GestureKind[] = ["joy", "dance"];
+/** Sitting on the ground he has his paws on his knees, and has turned most of the way to the child. */
+const ON_HIS_KNEES: Grips = [
+  [-0.17, 0.2, 0.26],
+  [0.17, 0.2, 0.26],
+];
+const SITS_FACING = 0.8;
+
+/** Whether he has said hello since the page was opened. */
+let saidHello = false;
 
 /**
  * Milo's body and all of his animation. Nothing here is key-framed: every
@@ -25,6 +41,8 @@ const BLINK_SECONDS = 0.13;
  * his parachute he holds on to it with both paws, and under the sea he wears
  * his bubble helmet. When the game carries him (on his sled,
  * on Skye's back, up the climbing rock) he sits, rides or climbs instead.
+ * He waves when he is touched, helps with his paws, and when nobody asks
+ * anything of him he looks about, sits down and yawns (see miloGestures.ts).
  */
 export function Milo() {
   const world = useSceneWorld();
@@ -62,11 +80,55 @@ export function Milo() {
   /** How he holds himself while he is carried, blended towards the pose he is carried in; and how much of it shows. */
   const held = useRef({ pose: newHeldPose(), target: newHeldPose(), weight: 0, carried: false });
 
+  /** What he does with his paws just now, since when, and what comes after it; how much of it is seen; and since when nobody has asked anything of him, and how long that was a picture ago. */
+  const busy = useRef({
+    kind: null as GestureKind | null,
+    at: 0,
+    next: null as GestureKind | null,
+    nextAt: 0,
+    wanted: newGesture(),
+    shown: newGesture(),
+    alone: 0,
+    still: 0,
+    sits: false,
+  });
+
   useEffect(() => {
+    const does = (kind: GestureKind, next: GestureKind | null = null) => {
+      const b = busy.current;
+      b.kind = kind;
+      b.at = runtime.time;
+      b.next = next;
+      b.nextAt = runtime.time + GESTURES[kind].seconds;
+      b.alone = runtime.time;
+    };
+    const wakes = () => {
+      busy.current.alone = runtime.time;
+    };
+    const hello = () => {
+      if (saidHello || useGameStore.getState().phase !== "playing" || carried() !== null) return;
+      saidHello = true;
+      busy.current.next = lessMotion?.matches ? "glance" : "hello";
+      busy.current.nextAt = runtime.time + HELLO_AFTER;
+    };
     const cheer = () => {
       pose.current.cheerAt = runtime.time;
     };
     const unsubscribe = [
+      useGameStore.subscribe((state, before) => {
+        if (state.phase !== before.phase) hello();
+      }),
+      gameEvents.on("touched", ({ kind, id }) => {
+        if (kind === "milo") does(id === "giggle" ? "giggle" : "wave");
+      }),
+      gameEvents.on("job-done", ({ id, kind }) => {
+        const spot = world.job.spots.find((one) => one.id === id);
+        const { x, z } = runtime.player;
+        if (spot) runtime.turnTo = Math.atan2(spot.x - x, spot.z - z);
+        does(HELPS[kind], "joy");
+      }),
+      gameEvents.on("treasure-collected", () => does("joy")),
+      gameEvents.on("tune-copied", () => does("dance")),
       gameEvents.on("star-collected", cheer),
       gameEvents.on("little-one-found", cheer),
       gameEvents.on("rescue-complete", cheer),
@@ -75,16 +137,25 @@ export function Milo() {
         if (result === "correct") cheer();
       }),
     ];
-    return () => unsubscribe.forEach((off) => off());
-  }, []);
+    // Whatever is touched or pressed, he is up again.
+    window.addEventListener("pointerdown", wakes);
+    window.addEventListener("keydown", wakes);
+    return () => {
+      unsubscribe.forEach((off) => off());
+      window.removeEventListener("pointerdown", wakes);
+      window.removeEventListener("keydown", wakes);
+    };
+  }, [world]);
 
-  useFrame((_, rawDelta) => {
+  useFrame(({ camera }, rawDelta) => {
     const dt = Math.min(rawDelta, 0.1);
     const p = runtime.player;
     const t = runtime.time;
     const a = pose.current;
+    const b = busy.current;
+    const game = useGameStore.getState();
     // He cheers on for as long as the party at the end of a round on a mat lasts.
-    if (t - a.cheerAt > CHEER_SECONDS && useGameStore.getState().minigame?.party) a.cheerAt = t;
+    if (t - a.cheerAt > CHEER_SECONDS && game.minigame?.party) a.cheerAt = t;
     if (
       !root.current ||
       !body.current ||
@@ -126,6 +197,29 @@ export function Milo() {
     const cheerArc = cheering ? Math.sin(cheer * Math.PI) : 0;
     const cheerSpin = cheering ? smoothstep(0, 1, cheer) * Math.PI * 2 : 0;
 
+    // --- With nothing to do he makes himself comfortable: only on foot, on dry ground, with nothing going on ---
+    const waits = p.grounded && p.speed < 0.1 && !p.inWater && !swims && carried() === null && runtime.errand === null && game.tune === null && game.activity === null && !isInputBlocked(game);
+    const before = b.still;
+    if (!waits) b.alone = t;
+    b.still = t - b.alone;
+    b.sits = sitsDown(b.still);
+
+    // --- What he does with his paws: one thing, and perhaps another after it ---
+    if (b.next && t >= b.nextAt) {
+      b.kind = b.next;
+      b.at = b.nextAt;
+      b.next = null;
+    } else if (b.kind === null) {
+      b.kind = easeNow(before, b.still);
+      b.at = t;
+    }
+    if (b.kind && (t - b.at > GESTURES[b.kind].seconds || cheering || p.chute || carried() !== null || (p.speed > SETS_OFF && !ON_THE_RUN.includes(b.kind)))) b.kind = null;
+    if (b.kind) gesture(b.kind, t - b.at, b.wanted);
+    else gesture("wave", -1, b.wanted);
+    if (b.sits) b.wanted.faces = SITS_FACING;
+    settle(b.shown, b.wanted, dt);
+    const g = b.shown;
+
     // --- Carried: sitting on his sled, riding on Skye, holding on to the rock ---
     const carry = carried();
     const h = held.current;
@@ -137,7 +231,10 @@ export function Milo() {
       // Just picked up, he is in the pose at once; from one way of being carried to the next, he moves smoothly.
       blendHeld(h.pose, h.target, h.carried && h.weight > 0.01 ? 1 - Math.exp(-14 * dt) : 1);
     }
-    h.weight = !carry ? 0 : !h.carried ? (kind ? 1 : 0) : expDamp(h.weight, kind ? 1 : 0, 9, dt);
+    // On the ground he sits as on his sled: down slowly, and up at once.
+    if (b.sits) blendHeld(h.pose, heldPose("rest", ON_HIS_KNEES, { steer: 0, speed: 0, time: t, cheer: 0 }, h.target), 1);
+    if (carry) h.weight = !h.carried ? (kind ? 1 : 0) : expDamp(h.weight, kind ? 1 : 0, 9, dt);
+    else h.weight = h.carried ? 0 : expDamp(h.weight, b.sits ? 1 : 0, b.sits ? 5 : 20, dt);
     h.carried = carry !== null;
     const w = h.weight;
     const hp = h.pose;
@@ -158,26 +255,27 @@ export function Milo() {
     const scaleXZ = 1 - stretch * 0.5 + landing * 0.65 - breath * 0.4;
 
     // Carried, he tips and leans with whatever carries him. A cheer is arms in the air, not a spin and a hop off his seat; nor does he spin in the strings of his parachute.
-    root.current.rotation.y = a.yaw + cheerSpin * (1 - Math.max(w, hangs));
+    const child = Math.atan2(camera.position.x - runtime.view.x, camera.position.z - runtime.view.z);
+    root.current.rotation.y = a.yaw + g.faces * angleDelta(a.yaw, child) + cheerSpin * (1 - Math.max(w, hangs));
     root.current.rotation.x = carry ? carry.pitch : 0;
     root.current.rotation.z = carry ? carry.roll : 0;
     root.current.scale.setScalar(carry?.size ?? 1);
 
     const lean = a.move * (0.07 + 0.2 * a.run) + air * clamp(-p.verticalSpeed * 0.012, -0.12, 0.2) + swim * swimLean(along);
-    body.current.position.y = lerp(bob * (0.045 + 0.055 * a.run) * a.move + cheerArc * 0.42 + swim * wave * 0.03, hp.bodyY, w);
-    body.current.rotation.x = lerp(lean, hp.lean, w);
-    body.current.rotation.z = lerp(lift * 0.045 * a.move, hp.tilt, w);
+    body.current.position.y = lerp(bob * (0.045 + 0.055 * a.run) * a.move + cheerArc * 0.42 + swim * wave * 0.03, hp.bodyY, w) + g.up;
+    body.current.rotation.x = lerp(lean, hp.lean, w) + g.lean;
+    body.current.rotation.z = lerp(lift * 0.045 * a.move, hp.tilt, w) - g.roll;
     body.current.scale.set(scaleXZ, scaleY, scaleXZ);
 
     // --- Head: stays level, and looks around when Milo has nothing to do ---
-    head.current.rotation.x = lerp(-lean * HEAD_STEADY + Math.sin(t * 0.9) * 0.03 * idle - cheerArc * 0.18, hp.headPitch, w);
-    head.current.rotation.y = lerp(Math.sin(t * 0.37) * 0.28 * idle * (1 - air), hp.headTurn, w);
-    head.current.rotation.z = Math.sin(t * 0.61 + 1) * 0.045 * idle * (1 - w);
+    head.current.rotation.x = lerp(-lean * HEAD_STEADY + Math.sin(t * 0.9) * 0.03 * idle - cheerArc * 0.18, hp.headPitch, w) + g.nod;
+    head.current.rotation.y = lerp(Math.sin(t * 0.37) * 0.28 * idle * (1 - air), hp.headTurn, w) + g.look;
+    head.current.rotation.z = Math.sin(t * 0.61 + 1) * 0.045 * idle * (1 - w) - g.cock;
 
     // --- Eyes: blink now and then, and squint happily while cheering ---
     if (t > a.blinkAt + BLINK_SECONDS) a.blinkAt = t + 2.2 + Math.random() * 3.2;
     const blinking = t >= a.blinkAt && t <= a.blinkAt + BLINK_SECONDS;
-    eyes.current.scale.y = blinking ? 0.12 : 1 - cheerArc * 0.6;
+    eyes.current.scale.y = blinking ? 0.12 : 1 - Math.max(cheerArc * 0.6, g.shut);
 
     // --- Ears: flop back with speed, trail behind in the air, float in the water ---
     const earBack =
@@ -187,7 +285,8 @@ export function Milo() {
       air * (rising > 0 ? -0.55 * rising : -0.4 * rising) +
       landing * 1.6 +
       cheerArc * 0.12 +
-      swim * (-0.35 * along - 0.3 * stroke + 0.1 * wave);
+      swim * (-0.35 * along - 0.3 * stroke + 0.1 * wave) +
+      g.ears;
     const earSplay = 0.2 + 0.14 * a.run + air * 0.18 + landing * 0.8 + swim * (0.1 + 0.06 * Math.sin(t * 0.9));
     const twitch = t % 6.3 < 0.28 ? Math.max(0, Math.sin(t * 40)) * 0.22 * idle : 0;
     earLeft.current.rotation.set(lerp(earBack + Math.sin(t * 1.4) * 0.05 * idle, hp.earBack, w), 0, lerp(earSplay, hp.earSplay, w));
@@ -204,8 +303,17 @@ export function Milo() {
     const raiseRight = Math.min(Math.max(lerp(air * 1.25, right.raise, swim), joy), most);
     const swingLeft = lerp(lerp(armSwing - air * 0.3, left.swing, swim), CHUTE_ARMS.swing, hangs);
     const swingRight = lerp(lerp(-armSwing - air * 0.3, right.swing, swim), CHUTE_ARMS.swing, hangs);
-    armLeft.current.rotation.set(lerp(swingLeft, hp.arms[0].x, w), 0, lerp(-lerp(0.3 + raiseLeft, CHUTE_ARMS.raise, hangs), hp.arms[0].z, w));
-    armRight.current.rotation.set(lerp(swingRight, hp.arms[1].x, w), 0, lerp(lerp(0.3 + raiseRight, CHUTE_ARMS.raise, hangs), hp.arms[1].z, w));
+    const armOut = 0.3;
+    armLeft.current.rotation.set(
+      lerp(lerp(swingLeft, hp.arms[0].x, w), g.leftSwing, g.left),
+      0,
+      lerp(lerp(-lerp(armOut + raiseLeft, CHUTE_ARMS.raise, hangs), hp.arms[0].z, w), -armOut - Math.min(g.leftUp, most), g.left),
+    );
+    armRight.current.rotation.set(
+      lerp(lerp(swingRight, hp.arms[1].x, w), g.rightSwing, g.right),
+      0,
+      lerp(lerp(lerp(armOut + raiseRight, CHUTE_ARMS.raise, hangs), hp.arms[1].z, w), armOut + Math.min(g.rightUp, most), g.right),
+    );
 
     // --- Feet: step forward one after the other, tuck up in the air, dangle under a parachute, kick in the water ---
     const reach = (0.15 + 0.1 * a.run) * a.move;

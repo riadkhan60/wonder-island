@@ -6,9 +6,15 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { isAloft } from "@/game/logic/aloft";
 import { BASKET, newRun } from "@/game/logic/balloonRide";
+import { newIsland } from "@/game/logic/balloonCard";
+import { readyLine } from "@/game/logic/narration";
+import { voice } from "@/game/audio/voice";
 import { tickBalloon } from "@/game/state/balloonLift";
-import { useGameStore } from "@/game/state/gameStore";
-import { runtime } from "@/game/state/runtime";
+import { gameEvents } from "@/game/state/events";
+import { isInputBlocked, useGameStore } from "@/game/state/gameStore";
+import { useProgressStore } from "@/game/state/progressStore";
+import { carried, runtime } from "@/game/state/runtime";
+import type { WorldId } from "@/game/world/types";
 import {
   at,
   ball,
@@ -41,6 +47,13 @@ const BASKET_RADIUS = BASKET.radius;
 /** The rolled rim lies on top of the basket's side. */
 const RIM_ROLL = 0.09;
 const RIM_HEIGHT = BASKET.rim - RIM_ROLL - 0.03;
+
+/** As Milo comes so near, in metres, it is said that the balloon can fly somewhere new; and it is looked so often, in seconds, whether it can. */
+const READY = { within: 11, looks: 0.5 } as const;
+/** The islands that have been told of since the page was opened: each is told of once. */
+const toldOf = new Set<string>();
+/** Touched, it leans over and back for so many seconds. */
+const NOD = { seconds: 1.6, leans: 0.09 } as const;
 
 /** A hot-air balloon with a rainbow envelope and a wicker basket, standing on the origin. */
 function buildBalloon(): THREE.BufferGeometry {
@@ -130,6 +143,16 @@ export function Balloon() {
   const lastTime = useRef(runtime.time);
   /** Whether it stands in its place, and not in the air. */
   const home = useRef(true);
+  const looksAt = useRef(0);
+  const touchedAt = useRef(-10);
+
+  useEffect(
+    () =>
+      gameEvents.on("touched", ({ kind }) => {
+        if (kind === "balloon") touchedAt.current = runtime.time;
+      }),
+    [],
+  );
 
   useEffect(
     () => () => {
@@ -149,7 +172,9 @@ export function Balloon() {
     if (away) mesh.current.position.set(away.x - balloon.x, away.y - balloon.y, away.z - balloon.z);
     else mesh.current.position.set(0, 0, 0);
     // The whole balloon leans a touch from side to side, as if it would like to take off.
-    mesh.current.rotation.set(Math.cos(t * 0.63) * 0.012, yaw, Math.sin(t * 0.8) * 0.015);
+    const nod = (t - touchedAt.current) / NOD.seconds;
+    const leans = nod > 0 && nod < 1 ? Math.sin(nod * Math.PI * 3) * (1 - nod) * NOD.leans : 0;
+    mesh.current.rotation.set(Math.cos(t * 0.63) * 0.012, yaw, Math.sin(t * 0.8) * 0.015 + leans);
   }, FRAME.rules);
 
   useFrame(() => {
@@ -159,6 +184,14 @@ export function Balloon() {
     const { x, z } = runtime.player;
     const near = home.current && game.phase !== "menu" && Math.hypot(x - balloon.x, z - balloon.z) < balloon.radius && !isAloft(world, runtime.player);
     game.setNearBalloon(near);
+    // --- It can fly somewhere new: said once, when nobody else is talking ---
+    if (runtime.time < looksAt.current) return;
+    looksAt.current = runtime.time + READY.looks;
+    if (Math.hypot(x - balloon.x, z - balloon.z) > READY.within || game.chapter !== null || game.activity !== null || game.tune !== null || carried() !== null || game.celebrations.length > 0 || isInputBlocked(game) || voice.talking) return;
+    const island = newIsland(useProgressStore.getState().progress, world.id as WorldId);
+    if (island === null || toldOf.has(island)) return;
+    toldOf.add(island);
+    gameEvents.emit("tip", { line: readyLine(island) });
   });
 
   return (

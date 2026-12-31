@@ -3,7 +3,7 @@ import { EVERYBODY, GUEST_WORLDS } from "@/game/chapter/cast";
 import { mayGo } from "@/game/chapter/chapter";
 import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
 import { invitedProgress } from "@/test/invited";
-import { balloonPlaces, fieldPlace, rescuePlace } from "./balloonCard";
+import { balloonPlaces, fieldPlace, newIsland, rescuePlace } from "./balloonCard";
 import { bringHome, collectStar, createProgress, finishPicture, homeSoFar, isWorldOpen, starsToOpen, takePhotograph, type Progress } from "./progression";
 
 /** A child who has found every star of the first so many worlds. */
@@ -124,5 +124,22 @@ describe("the place of Friendship Field on it", () => {
     expect(fieldPlace(finishPicture(taken, 0), "field", false).pictures).toBe(1);
     // The way back to the airfield is open for whoever is there without the stars for it.
     expect(balloonPlaces(createProgress(), "field", false).filter((place) => place.state === "open").map((place) => place.id)).toEqual(["forest", "airfield"]);
+  });
+});
+
+describe("somewhere new to fly", () => {
+  const star = (progress: Progress, world: "snow" | "beach") => collectStar(progress, getWorld(world).stars[0].id);
+
+  it("is an island that has just opened, and where he has not done anything yet", () => {
+    expect(newIsland(createProgress(), "forest")).toBeNull();
+    const ready = finished(1);
+    expect(isWorldOpen(ready, "snow")).toBe(true);
+    expect(newIsland(ready, "forest")).toBe("snow");
+  });
+
+  it("is not the one he is on, nor one where he has begun", () => {
+    const ready = finished(1);
+    expect(newIsland(ready, "snow")).not.toBe("snow");
+    expect(newIsland(star(ready, "snow"), "forest")).not.toBe("snow");
   });
 });

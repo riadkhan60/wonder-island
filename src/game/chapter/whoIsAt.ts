@@ -1,5 +1,5 @@
 /** Who of the crowd in Friendship Field is under a finger that taps the picture. */
-import { onScreen } from "@/game/logic/onScreen";
+import { besideIt } from "@/game/logic/touched";
 import type { ShotRuntime } from "@/game/state/runtime";
 import { passenger } from "./cast";
 import type { Follower } from "./fieldCrowd";
@@ -18,16 +18,7 @@ export function whoIsAt({ x, y }: { x: number; y: number }, people: readonly Rea
   let nearest = 1;
   for (const { who, here, hop, ...at } of people) {
     if (!here) continue;
-    const { wide, tall } = sizeOf(passenger(who));
-    const [foot, head] = [onScreen({ ...at, y: at.y + hop }, shot, aspect), onScreen({ ...at, y: at.y + hop + tall }, shot, aspect)];
-    if (foot.far <= 0 || head.far <= 0) continue;
-    const long = Math.hypot((head.x - foot.x) * aspect, head.y - foot.y);
-    // As wide as they are tall in the picture, for how wide and tall they are; and from their feet to the top of their head, but for the round ends.
-    const reach = Math.max((long * wide) / tall, (2 * NEAR_ENOUGH) / high);
-    const [dx, dy] = [(head.x - foot.x) * aspect, head.y - foot.y];
-    const [px, py] = [(x - foot.x) * aspect, y - foot.y];
-    const along = Math.min(1, Math.max(0, (px * dx + py * dy) / (dx * dx + dy * dy || 1)));
-    const off = Math.hypot(px - along * dx, py - along * dy) / reach;
+    const off = besideIt({ x, y }, { ...at, y: at.y + hop, ...sizeOf(passenger(who)) }, shot, aspect, high, NEAR_ENOUGH);
     if (off < nearest) {
       nearest = off;
       best = who;

@@ -374,6 +374,11 @@ export function lockedNote(starsMissing: number): string {
   return `Find ${starsMissing} more ${starsMissing === 1 ? "star" : "stars"}`;
 }
 
+/** Said once by the balloon, as Milo comes near, when it can fly somewhere new. */
+export function readyLine(world: WorldId): string {
+  return `The balloon is ready! Let's fly to ${getWorld(world).name}!`;
+}
+
 /** The question on the balloon's card. */
 export const BALLOON_QUESTION = "Where shall we fly?";
 

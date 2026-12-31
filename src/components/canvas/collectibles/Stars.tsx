@@ -1,14 +1,17 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
+import { spawnBurst } from "../effects/particleBus";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
+import { nextStar } from "@/game/logic/nextStar";
 import { starsInReach } from "@/game/logic/proximity";
+import { smoothstep } from "@/game/core/math";
 import { aboutTheSky, NO_TRIES, roundStar } from "@/game/logic/roundStar";
 import { starReach } from "@/game/logic/vehicles";
 import { gameEvents } from "@/game/state/events";
-import { useGameStore } from "@/game/state/gameStore";
+import { isInputBlocked, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import type { StarSpec } from "@/game/world/types";
@@ -18,6 +21,13 @@ import { getHaloMaterial, starMaterial } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { caughtStar, catchSeconds, comesToHim, starYaw } from "./caughtStar";
 import { buildStarLight, newStarLight } from "./starLight";
+
+/** A star that is touched, or that calls Milo, whirls once and flares up, for so many seconds. */
+const FLARE = 1.2;
+/** Once a star has been caught, and nothing is on the screen any more, the next one calls after so many seconds: so many sparkles go from Milo towards it, so far apart in metres and in time. */
+const CALLS = { after: 1, sparkles: 8, metres: 1.3, seconds: 0.11 } as const;
+/** Golden, and big enough to be seen from behind Milo on bright grass. */
+const CALL_COLORS = ["#ffd84a", "#ffb81f", "#fff2a6"];
 
 const NO_STARS: readonly StarSpec[] = [];
 
@@ -41,6 +51,10 @@ export function Stars() {
   const collectedAt = useRef(new Map<string, { at: number; comes: boolean }>());
   /** How he has tried for the stars in the sky since he came to this island. */
   const tried = useRef(NO_TRIES);
+  /** When each star last flared up; for how long it has been time for one to call, or null while none is to; and the sparkles on their way to the one that has. */
+  const flares = useRef(new Map<string, number>());
+  const waits = useRef<number | null>(null);
+  const trail = useRef<{ star: StarSpec; x: number; y: number; z: number; at: number; sent: number } | null>(null);
 
   const starGeometry = useMemo(() => extrude(starShape(0.5, 0.27), 0.12, 0.09, 1), []);
   const haloGeometry = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
@@ -62,8 +76,17 @@ export function Stars() {
       gameEvents.on("star-collected", ({ id }) => {
         const star = stars.find((one) => one.id === id);
         collectedAt.current.set(id, { at: runtime.time, comes: star !== undefined && comesToHim(star, centre) });
+        waits.current = 0;
       }),
     [stars],
+  );
+
+  useEffect(
+    () =>
+      gameEvents.on("touched", ({ kind, id }) => {
+        if (kind === "star") flares.current.set(id, runtime.time);
+      }),
+    [],
   );
 
   useFrame((state, delta) => {
@@ -88,6 +111,29 @@ export function Stars() {
       if (caught) game.collectStar(caught);
     }
 
+    // --- One star caught, the next one calls: as soon as there is nothing else to look at, and no card on its way ---
+    if (waits.current !== null && game.activity === null && game.celebrations.length === 0 && !isInputBlocked(game)) {
+      waits.current += Math.min(delta, 0.1);
+      if (waits.current >= CALLS.after) {
+        waits.current = null;
+        const star = nextStar(stars, collected, runtime.player);
+        if (star) {
+          const { x, y, z } = runtime.view;
+          flares.current.set(star.id, t + CALLS.sparkles * CALLS.seconds);
+          trail.current = { star, x, y: y + 1, z, at: t, sent: 0 };
+          gameEvents.emit("star-calls", { id: star.id });
+        }
+      }
+    }
+    const way = trail.current;
+    if (way && t >= way.at + way.sent * CALLS.seconds) {
+      const [dx, dy, dz] = [way.star.x - way.x, way.star.y - way.y, way.star.z - way.z];
+      const far = Math.hypot(dx, dy, dz);
+      const gone = ++way.sent * CALLS.metres;
+      if (way.sent > CALLS.sparkles || gone >= far) trail.current = null;
+      else spawnBurst({ x: way.x + (dx / far) * gone, y: way.y + (dy / far) * gone, z: way.z + (dz / far) * gone, count: 4, colors: CALL_COLORS, speed: 0.45, lift: 0.4, gravity: 0.4, life: 1.6, size: 0.55 });
+    }
+
     // --- Draw ---
     for (let i = 0; i < stars.length; i++) {
       const star = stars[i];
@@ -110,7 +156,9 @@ export function Stars() {
       const leaving = whirl >= 0 && whirl < 1;
       const k = leaving ? whirl : 0;
       const bob = Math.sin(t * 2.1 + i * 1.7) * 0.14;
-      const pulse = 1 + Math.sin(t * 3.4 + i) * 0.05;
+      const since = (t - (flares.current.get(star.id) ?? -Infinity)) / FLARE;
+      const flare = since > 0 && since < 1 ? Math.sin(since * Math.PI) : 0;
+      const pulse = 1 + flare * 0.4 + Math.sin(t * 3.4 + i) * 0.05;
       caughtStar(star, centre, k, comes && leaving, place);
       // A quick swell, then shrink to nothing.
       const size = leaving ? (1 + Math.sin(Math.min(1, k * 2.5) * Math.PI) * 0.45) * (1 - k * k) : pulse;
@@ -118,19 +166,19 @@ export function Stars() {
       dummy.position.set(place.x, place.y + bob, place.z);
       away.x = state.camera.position.x - place.x;
       away.z = state.camera.position.z - place.z;
-      dummy.rotation.set(0, starYaw(away, t + i * 0.6, k), Math.sin(t * 1.3 + i) * 0.12);
+      dummy.rotation.set(0, starYaw(away, t + i * 0.6, k) + (flare > 0 ? smoothstep(0, 1, since) * Math.PI * 2 : 0), Math.sin(t * 1.3 + i) * 0.12);
       dummy.scale.setScalar(size);
       dummy.updateMatrix();
       body.setMatrixAt(i, dummy.matrix);
 
       dummy.quaternion.copy(state.camera.quaternion);
-      dummy.scale.setScalar((2.0 + Math.sin(t * 2.6 + i * 2.1) * 0.25) * (leaving ? 1 + k * 1.5 : 1) * (1 - k));
+      dummy.scale.setScalar((2.0 + Math.sin(t * 2.6 + i * 2.1) * 0.25) * (leaving ? 1 + k * 1.5 : 1 + flare * 0.8) * (1 - k));
       dummy.updateMatrix();
       halo.setMatrixAt(i, dummy.matrix);
 
       dummy.position.set(star.x, star.y + 0.6, star.z);
       dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1 - k, 1 - k, 1 - k);
+      dummy.scale.set((1 - k) * (1 + flare * 1.3), 1 - k, (1 - k) * (1 + flare * 1.3));
       dummy.updateMatrix();
       beam.setMatrixAt(i, dummy.matrix);
     }

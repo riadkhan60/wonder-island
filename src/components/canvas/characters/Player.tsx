@@ -14,9 +14,10 @@ import {
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { PLAYER } from "@/game/config/player";
-import { clamp, lerp } from "@/game/core/math";
+import { angleDelta, clamp, lerp } from "@/game/core/math";
 import { consumeJump, input, readMove, wantsRun } from "@/game/input/input";
 import { airAround, caughtByCloud } from "@/game/logic/aloft";
+import { errandStep } from "@/game/logic/errand";
 import { bounceUp, createLocomotion, isLost, jumpHeightIn, jumpOut, keepOnLand, stepLocomotion, tuningIn } from "@/game/logic/locomotion";
 import { MINIGAMES } from "@/game/logic/minigames";
 import { STILL, carriedAt, legsDid } from "@/game/logic/movers";
@@ -40,6 +41,8 @@ const SNAP_DISTANCE = 0.4;
 /** Length of one footstep when walking and when running. */
 const WALK_STEP = 0.8;
 const RUN_STEP = 1.15;
+/** So near to the way he is to face, in radians, he has turned. */
+const TURNED = 0.05;
 
 /**
  * Milo's body in the physics world. Each physics step it asks the game logic
@@ -107,6 +110,8 @@ export function Player() {
     const teleport = runtime.teleport;
     if (teleport) {
       runtime.teleport = null;
+      runtime.errand = null;
+      runtime.turnTo = null;
       const y = teleport.y ?? scene.supportHeight(teleport.x, teleport.z);
       const target = { x: teleport.x, y: y + PLAYER.centerHeight + SKIN, z: teleport.z };
       rigidBody.setTranslation(target, true);
@@ -132,6 +137,8 @@ export function Player() {
     const carry = carried();
     if (carry) {
       consumeJump();
+      runtime.errand = null;
+      runtime.turnTo = null;
       rigidBody.setNextKinematicTranslation({ x: carry.x, y: carry.y + PLAYER.centerHeight + SKIN, z: carry.z });
       state.vx = state.vz = state.vy = 0;
       state.jumping = false;
@@ -171,8 +178,23 @@ export function Player() {
       run = wantsRun(move.magnitude);
       jump = consumeJump();
       jumpHeld = input.jumpHeld;
+      // --- Nobody steers him: then he goes to what has been touched, or turns to what he helps with ---
+      if (move.magnitude > 0 || jump) {
+        runtime.errand = null;
+        runtime.turnTo = null;
+      } else if (runtime.errand?.state === "going") {
+        const step = errandStep(runtime.errand, position, dt);
+        moveX = step.x;
+        moveZ = step.z;
+        run = step.run;
+      } else if (runtime.turnTo !== null) {
+        face = runtime.turnTo;
+        if (Math.abs(angleDelta(state.yaw, face)) < TURNED) runtime.turnTo = null;
+      }
     } else {
       consumeJump();
+      runtime.errand = null;
+      runtime.turnTo = null;
       // Turn to face whoever, or whatever, has Milo's attention.
       if (game.dialog) {
         const speaker = game.dialog.script.speaker;
@@ -234,7 +256,8 @@ export function Player() {
     if (allowed.dz !== dz) state.vz = 0;
     const wanted = Math.hypot(moveX, moveZ) * (run ? PLAYER.runSpeed : PLAYER.walkSpeed);
     const held = (allowed.dx !== dx || allowed.dz !== dz) && Math.hypot(allowed.dx, allowed.dz) < wanted * dt * 0.35;
-    const answer = pushOut(deep.current, held, runtime.time, dt);
+    // On his way by himself he only goes round the water.
+    const answer = pushOut(deep.current, held && runtime.errand === null, runtime.time, dt);
     if (answer) gameEvents.emit("deep", {});
     if (answer === "say" && game.activity === null) gameEvents.emit("tip", { line: deepLine(scene.id) });
 

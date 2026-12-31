@@ -4,7 +4,7 @@ import { chapterPlace, mayGo, type Destination } from "@/game/chapter/chapter";
 import { FIELD_WORLD } from "@/game/chapter/fieldPlaces";
 import type { WorldId } from "@/game/world/types";
 import { ALL_WORLDS } from "@/game/world/worlds";
-import { homeSoFar, starsToOpen, type Progress } from "./progression";
+import { hasStarted, homeSoFar, isWorldOpen, starsToOpen, type Progress } from "./progression";
 
 /** The place Milo is in, one he can fly to, or one that wants something done first. */
 export type PlaceState = "here" | "open" | "closed";
@@ -50,6 +50,11 @@ export function balloonPlaces(progress: Progress, here: Destination, everythingO
     total: stars.length,
     need: starsToOpen(progress, id),
   }));
+}
+
+/** The island that the stars have opened and where he has not done anything yet, or null: what the balloon has to tell him. */
+export function newIsland(progress: Progress, here: WorldId): WorldId | null {
+  return ALL_WORLDS.find(({ id }) => id !== here && isWorldOpen(progress, id) && !hasStarted(progress, id))?.id ?? null;
 }
 
 /** Out over the sea, until everybody has been fetched; from then on to the party. */

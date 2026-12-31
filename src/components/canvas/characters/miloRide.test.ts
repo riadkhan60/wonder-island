@@ -62,6 +62,24 @@ describe("Milo sitting on his sled", () => {
   });
 });
 
+describe("Milo sitting in the grass while he waits", () => {
+  const knees: Grips = [[-0.2, 0.3, 0.3], [0.2, 0.3, 0.3]];
+
+  it("stretches his legs out in front of him, with his soles up to be seen", () => {
+    const rest = heldPose("rest", knees, STILL);
+    for (const foot of rest.feet) {
+      expect(foot.z).toBeGreaterThan(0.25);
+      expect(foot.pitch).toBeLessThan(-0.8);
+    }
+  });
+
+  it("sits lower than on a seat, and hardly leans", () => {
+    const rest = heldPose("rest", knees, STILL);
+    expect(rest.bodyY).toBeLessThan(-0.05);
+    expect(Math.abs(rest.lean)).toBeLessThan(0.15);
+  });
+});
+
 describe("Milo riding on Skye", () => {
   // The feathers at the bottom of her neck, measured from the middle of her back under him.
   const [gx, gy, gz] = SKYE_AIR.grip;
