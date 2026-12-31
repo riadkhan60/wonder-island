@@ -105,6 +105,11 @@ const NET_OWN = /* glsl */ `
     vec2 bed = place + back.xz / max( 0.35, -back.y ) * depth * 0.7 + lean * 0.9;
     float net = rippleOf( bed, vec2( 0.8, 0.6 ), 8.3, time * vec2( 0.16, -0.11 ) ).z;`;
 
+/** Where the light came from that is seen in the water, for whatever is mirrored in it: `lean` is how it leans and `back` the way one looks at it. */
+export const OVER = /* glsl */ `
+    vec3 over = reflect( back, normalize( vec3( -lean.x * ${real(STEEP)}, 1.0, -lean.y * ${real(STEEP)} ) ) );
+`;
+
 /**
  * The ripples in the sums of the water. They stand where `color` is what the
  * water looks like without them, and `far`, `bent`, `patches`, `deep`,
@@ -130,10 +135,11 @@ export const ripplesOn = (strength: 1 | 2): string => /* glsl */ `
     // In the shallows they gather the light to a net that wanders over the ground.
     float shoal = smoothstep( 0.05, 0.25, depth ) * ( 1.0 - smoothstep( 0.45, 1.15, depth ) ) * ( 1.0 - smoothstep( 25.0, 70.0, far ) );${strength === 2 ? NET_OWN : NET_FREE}
     color = mix( color, uFoam, net * shoal * 0.4 * uRippling );
+${OVER}`;
 
-    // Where the sun mirrors lies a broad soft path of light, with a few slow sparkles on it.
-    vec3 mirrored = reflect( back, normalize( vec3( -lean.x * ${real(STEEP)}, 1.0, -lean.y * ${real(STEEP)} ) ) );
-    float sunny = max( dot( mirrored, LOW_SUN ), 0.0 );
+/** And then, over whatever else is mirrored: where the sun is lies a broad soft path of light, with a few slow sparkles on it. */
+export const SUN_PATH = /* glsl */ `
+    float sunny = max( dot( over, LOW_SUN ), 0.0 );
     color = mix( color, mix( uShallow, uFoam, 0.75 ), ( pow( sunny, 7.0 ) * 0.22 + pow( sunny, 40.0 ) * 0.33 ) * uRippling );
     float sunward = smoothstep( 0.68, 0.9, dot( vec3( back.x, -back.y, back.z ), LOW_SUN ) );
     if ( sunward > 0.0 ) color = mix( color, uFoam, sparkleAt( vWorld.xz, back, far, time ) * sunward * 0.95 * uRippling );

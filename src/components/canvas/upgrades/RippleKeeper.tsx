@@ -8,7 +8,7 @@ import { keepRipples, raiseRipples } from "./rippleTexture";
 const SHARP = { 1: 2, 2: 4 } as const;
 
 /** Has the map of the ripples ready for the water while there is any that shows them. Draws nothing by itself. */
-export function Ripples({ strength }: { strength: 1 | 2 }) {
+export function RippleKeeper({ strength }: { strength: 1 | 2 }) {
   useEffect(() => keepRipples(SHARP[strength]), [strength]);
   useFrame((_, seconds) => raiseRipples(seconds));
   return null;

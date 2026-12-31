@@ -4,7 +4,7 @@ import { given, returned, worksOut } from "@/test/glsl";
 import { SUN } from "@/game/world/light";
 import { finish } from "../lib/background";
 import { CHANNELS, rippleSteps, SIZE } from "./rippleMap";
-import { calmAt, CALM, LAYERS, RIPPLE_SUMS, ripplesOn, SHARES, sparkleAt, SPARKLES, STEEP } from "./ripples";
+import { calmAt, CALM, LAYERS, RIPPLE_SUMS, ripplesOn, SHARES, sparkleAt, SPARKLES, STEEP, SUN_PATH } from "./ripples";
 
 /** How tall Milo is. */
 const MILO = 1.7;
@@ -133,7 +133,7 @@ describe("the words for the graphics card", () => {
 
   it("let everything about the ripples rise together once their map is there", () => {
     for (const strength of [1, 2] as const) {
-      const text = ripplesOn(strength);
+      const text = ripplesOn(strength) + SUN_PATH;
       // Still water before that: no slope, no net of light, no path of the sun and no sparkles.
       expect(given(text, "calm")).toMatch(/^uRippling \* /);
       expect(text.match(/uRippling/g)!.length).toBeGreaterThanOrEqual(4);
@@ -141,6 +141,6 @@ describe("the words for the graphics card", () => {
   });
 
   it("go by the time that stands still when the game does, and by no other", () => {
-    for (const text of [RIPPLE_SUMS, ripplesOn(1), ripplesOn(2)]) expect(text).not.toContain("uTime");
+    for (const text of [RIPPLE_SUMS, ripplesOn(1), ripplesOn(2), SUN_PATH]) expect(text).not.toContain("uTime");
   });
 });

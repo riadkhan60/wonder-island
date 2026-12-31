@@ -4,8 +4,10 @@ import type { Strengths } from "@/game/config/graphics";
 import type { HeightGrid } from "@/game/world/heights";
 import type { World } from "@/game/world/types";
 import { sharedUniforms } from "../lib/sharedUniforms";
+import { tintOf } from "../upgrades/mirror";
 import { rippleUniforms } from "../upgrades/rippleTexture";
 import type { WorldLook } from "../worlds/types";
+import { SUN_DIRECTION } from "./Sky";
 import { waterFragment, waterVertex, type WaterLook } from "./waterShader";
 
 /** Heights between these two values are stored in the 8-bit depth map. */
@@ -34,8 +36,20 @@ export function depthMapOf({ segments, heights }: HeightGrid): THREE.DataTexture
 }
 
 /** How strong each upgrade of the water is on an island. Where its sheet is not the top of the water there is nothing to upgrade. */
-export function waterLookOf({ water }: WorldLook, { animatedNormals }: Strengths): WaterLook {
-  return { ripples: water.below ? 0 : animatedNormals };
+export function waterLookOf({ water }: WorldLook, { animatedNormals, planarReflection }: Strengths): WaterLook {
+  return water.below ? { ripples: 0, mirror: 0 } : { ripples: animatedNormals, mirror: planarReflection };
+}
+
+/** What water reads that mirrors the sky over an island. */
+export function skyUniforms({ sky, water }: WorldLook): Record<string, THREE.IUniform> {
+  return {
+    uTop: { value: new THREE.Color(sky.top) },
+    uMiddle: { value: new THREE.Color(sky.middle) },
+    uHorizon: { value: new THREE.Color(sky.horizon) },
+    uSun: { value: new THREE.Color(sky.sun) },
+    uSunDirection: { value: SUN_DIRECTION },
+    uTint: { value: tintOf(water.shallow) },
+  };
 }
 
 export function waterMaterial(world: World, look: WorldLook, depthMap: THREE.Texture, shown: WaterLook): THREE.ShaderMaterial {
@@ -58,6 +72,7 @@ export function waterMaterial(world: World, look: WorldLook, depthMap: THREE.Tex
   uniforms.uTime = sharedUniforms.uTime;
   uniforms.uSway = sharedUniforms.uSway;
   if (shown.ripples) Object.assign(uniforms, rippleUniforms);
+  if (shown.mirror) Object.assign(uniforms, skyUniforms(look));
   const material = new THREE.ShaderMaterial({
     uniforms,
     vertexShader: waterVertex,

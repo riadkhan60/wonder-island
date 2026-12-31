@@ -11,6 +11,7 @@ import { useSceneWorld, useWorldLook } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
 import { newClouds } from "./cloudLook";
 import { buildPuffs, inTheWay, type CloudRing, type Puff } from "./clouds";
+import { SKY_SUM } from "./skySum";
 
 /** Direction towards the sun, of length one. */
 export const SUN_DIRECTION = new THREE.Vector3(SUN.x, SUN.y, SUN.z).normalize();
@@ -26,7 +27,7 @@ const skyVertex = /* glsl */ `
   }
 `;
 
-const skyFragment = /* glsl */ `
+export const skyFragment = /* glsl */ `
   uniform vec3 uTop;
   uniform vec3 uMiddle;
   uniform vec3 uHorizon;
@@ -35,13 +36,7 @@ const skyFragment = /* glsl */ `
   varying vec3 vDirection;
 
   void main() {
-    vec3 direction = normalize( vDirection );
-    float height = direction.y;
-    vec3 color = mix( uHorizon, uMiddle, smoothstep( -0.03, 0.2, height ) );
-    color = mix( color, uTop, smoothstep( 0.15, 0.7, height ) );
-
-    float towardsSun = max( dot( direction, uSunDirection ), 0.0 );
-    color += uSun * ( pow( towardsSun, 420.0 ) * 0.9 + pow( towardsSun, 10.0 ) * 0.2 );
+    vec3 direction = normalize( vDirection );${SKY_SUM}    color += uSun * ( pow( towardsSun, 420.0 ) * 0.9 + pow( towardsSun, 10.0 ) * 0.2 );
 
     gl_FragColor = vec4( color, 1.0 );
     #include <tonemapping_fragment>

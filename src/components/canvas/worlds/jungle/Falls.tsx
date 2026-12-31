@@ -17,7 +17,7 @@ import type { Drawn } from "../../upgrades/useRugged";
 import { waterLookOf } from "../../world/waterMaterial";
 import { buildFallsRock, buildFallsSheet, buildSkyPool } from "./models";
 import { FALLS as FALLS_COLOURS } from "./palette";
-import { rippled } from "./skyPool";
+import { asWater } from "./skyPool";
 
 /** The falling water floats this far above the curve it follows, so that no rock at the rim ever comes up through it. */
 const LIFT = 0.15;
@@ -178,12 +178,13 @@ export function Falls() {
     },
     [cliff, sheet, stream, water, pool, foam, foamMaterial, mist, mistMaterial],
   );
-  const { ripples } = waterLookOf(useWorldLook(), useUpgrades());
+  const look = useWorldLook();
+  const { ripples, mirror } = waterLookOf(look, useUpgrades());
   const poolMaterial = useMemo(() => {
     const material = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false });
     material.name = "sky-pool";
-    return rippled(material, { ripples });
-  }, [ripples]);
+    return asWater(material, { ripples, mirror }, look);
+  }, [ripples, mirror, look]);
   useEffect(() => () => poolMaterial.dispose(), [poolMaterial]);
 
   const foamMesh = useRef<THREE.InstancedMesh>(null);
