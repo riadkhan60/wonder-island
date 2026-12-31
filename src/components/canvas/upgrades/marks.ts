@@ -1,6 +1,6 @@
 /** What the upgrades have in common when they add their parts to a shader. */
 import type { Shader } from "../lib/look";
-import { SURFACES, type Surface } from "../lib/surfaces";
+import { SURFACE_ROOM, SURFACES, type Surface } from "../lib/surfaces";
 
 /** Puts a piece into one half of a shader, right after a place in it, which has to be there. */
 export function after(shader: Shader, half: "vertexShader" | "fragmentShader", place: string, piece: string): void {
@@ -15,6 +15,6 @@ export const isMade = (...these: readonly Surface[]): string => `( ${these.map((
 export function withMarks(shader: Shader): void {
   if (shader.vertexShader.includes("varying float vMade;")) return;
   after(shader, "vertexShader", "#include <common>", "attribute vec4 made;\nflat varying float vMade;");
-  after(shader, "vertexShader", "#include <fog_vertex>", "vMade = made.x;");
+  after(shader, "vertexShader", "#include <fog_vertex>", `vMade = mod( made.x, ${SURFACE_ROOM}.0 );`);
   after(shader, "fragmentShader", "#include <common>", "flat varying float vMade;");
 }

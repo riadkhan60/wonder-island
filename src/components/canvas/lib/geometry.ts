@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
-import { surfaceOf, SURFACES, type Surface } from "./surfaces";
+import { SURFACE_ROOM, surfaceOf, SURFACES, type Surface } from "./surfaces";
 
 export type Vec3 = [number, number, number];
 
@@ -370,13 +370,17 @@ export function tube(joints: readonly TubeJoint[], sides = 10, steps = 3): THREE
 /**
  * Gives a geometry room to remember what it is made of, corner by corner:
  * four whole numbers each, of which the first is the surface (see
- * `surfaces.ts`) and the second and third are where on it the corner lies.
- * Only what is made of something in particular carries them.
+ * `surfaces.ts`). Only what is made of something in particular carries them.
  */
 function marked(geometry: THREE.BufferGeometry): THREE.BufferAttribute {
   const made = new THREE.BufferAttribute(new Int16Array(geometry.attributes.position.count * 4), 4);
   geometry.setAttribute("made", made);
   return made;
+}
+
+/** What a corner is made of, as the number of its surface: 0 where nobody has said. */
+export function madeAt({ attributes: { made } }: THREE.BufferGeometry, corner: number): number {
+  return made ? made.getX(corner) % SURFACE_ROOM : 0;
 }
 
 /** Whether what is painted now remembers what it is made of. */

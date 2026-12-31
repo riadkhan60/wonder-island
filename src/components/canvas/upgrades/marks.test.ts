@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { Shader } from "../lib/look";
-import { SURFACES } from "../lib/surfaces";
+import { SURFACE_ROOM, SURFACES } from "../lib/surfaces";
 import { after, isMade, withMarks } from "./marks";
 
 const shader = (): Shader => ({ uniforms: {}, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader }) as unknown as Shader;
@@ -32,7 +32,8 @@ describe("what a shader is told about what it draws", () => {
     const one = shader();
     withMarks(one);
     expect(one.vertexShader).toMatch(/attribute vec4 made;\s*flat varying float vMade;/);
-    expect(one.vertexShader).toMatch(/vMade = made\.x;/);
+    // Anything may be written beside it, in steps of as many surfaces as there is room for.
+    expect(one.vertexShader).toContain(`vMade = mod( made.x, ${SURFACE_ROOM}.0 );`);
     expect(one.fragmentShader).toMatch(/flat varying float vMade;/);
   });
 

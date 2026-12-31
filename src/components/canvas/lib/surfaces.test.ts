@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ALL_WORLDS } from "@/game/world/worlds";
 import * as shared from "./palette";
-import { clashing, SURFACES, surfaceOf, surfaces, type Surface } from "./surfaces";
+import { clashing, SURFACE_ROOM, SURFACES, surfaceOf, surfaces, type Surface } from "./surfaces";
 
 const palettes = await Promise.all(ALL_WORLDS.map(async (world) => ({ id: world.id, palette: (await import(`../worlds/${world.id}/palette.ts`)) as Record<string, unknown> })));
 const idOf = (surface: Surface) => SURFACES.indexOf(surface);
@@ -19,6 +19,7 @@ describe("what things are made of", () => {
   it("begins with nothing, so that what nobody has marked stays as it is", () => {
     expect(SURFACES[0]).toBe("nothing");
     expect(new Set(SURFACES).size).toBe(SURFACES.length);
+    expect(SURFACES.length).toBeLessThanOrEqual(SURFACE_ROOM);
   });
 
   it("notices a colour that is said to be two things", () => {

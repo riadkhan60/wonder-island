@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { at, ball, box, clipBelow, insideOut, leafy, madeBy, madeOf, merge, mirrored, moonShape, paint, paintFaces, paintGradient, skin, topAt, tube, turned, unmarked, windOnly, withoutMarks } from "./geometry";
-import { SURFACES, surfaces, type Surface } from "./surfaces";
+import { at, ball, box, clipBelow, insideOut, leafy, madeAt, madeBy, madeOf, merge, mirrored, moonShape, paint, paintFaces, paintGradient, skin, topAt, tube, turned, unmarked, windOnly, withoutMarks } from "./geometry";
+import { SURFACE_ROOM, SURFACES, surfaces, type Surface } from "./surfaces";
 
 /** Every corner of a geometry. */
 function corners(geometry: THREE.BufferGeometry): THREE.Vector3[] {
@@ -481,6 +481,16 @@ describe("what a model is made of", () => {
       const y = (position.getY(i) + position.getY(i + 1) + position.getY(i + 2)) / 3;
       for (let k = 0; k < 3; k++) expect(made.getX(i + k)).toBe(y > 0.4 ? idOf("stone") : y < -0.4 ? idOf("wood") : 0);
     }
+  });
+
+  it("can be asked of any corner, whatever else is written beside it", () => {
+    const plank = merge([paint(box(1, 1, 1), WOODEN), paint(ball(1, 1), "#0a0b0e")]);
+    const { made } = plank.attributes;
+    expect(madeAt(plank, 0)).toBe(idOf("wood"));
+    expect(madeAt(plank, made.count - 1)).toBe(0);
+    made.setX(0, idOf("wood") + 5 * SURFACE_ROOM);
+    expect(madeAt(plank, 0)).toBe(idOf("wood"));
+    expect(madeAt(paint(ball(1, 1), "#0a0b0e"), 0)).toBe(0);
   });
 
   it("is not carried by what is made of nothing in particular", () => {

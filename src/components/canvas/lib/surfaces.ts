@@ -51,6 +51,9 @@ export const SURFACES = [
   "crystal",
 ] as const;
 
+/** The number a corner carries for its surface may hold something else as well, in steps of this. */
+export const SURFACE_ROOM = 32;
+
 export type Surface = Exclude<(typeof SURFACES)[number], "nothing">;
 
 /** One colour, or any list or group of them. */
