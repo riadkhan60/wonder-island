@@ -569,19 +569,36 @@ describe("the rock face under the waterfall", () => {
 
 describe("where the waterfall begins and ends", () => {
   it("lets no rock come up through the falling water", () => {
-    // The water is drawn 15 cm above the curve it follows.
-    for (const p of corners(buildCliffFace())) {
-      if (Math.abs(p.x - FALLS.x) > FALLS.width / 2 || p.z < FALLS.z) continue;
-      expect(p.y, `${p.x}, ${p.z}`).toBeLessThan(fallsHeight(p.z) + 0.12);
+    // The water is drawn 15 cm above the curve it follows, and ripples: a hand's breadth of it stays over every spot of the rock.
+    const rock = corners(buildCliffFace());
+    const spot = new THREE.Vector3();
+    let highest = -Infinity;
+    for (let i = 0; i < rock.length; i += 3) {
+      for (let u = 0; u <= 6; u++) {
+        for (let v = 0; u + v <= 6; v++) {
+          spot.copy(rock[i]).multiplyScalar(6 - u - v).addScaledVector(rock[i + 1], u).addScaledVector(rock[i + 2], v).divideScalar(6);
+          if (Math.abs(spot.x - FALLS.x) <= FALLS.width / 2 && spot.z >= FALLS.z) highest = Math.max(highest, spot.y - fallsHeight(spot.z));
+        }
+      }
     }
+    expect(highest).toBeGreaterThan(-0.5);
+    expect(highest).toBeLessThan(0.05);
   });
 
   it("has a pool on the plateau with an uneven rim of foam and deep water in the middle, in its basin and no wider", () => {
     const pool = buildSkyPool();
     const { position, color } = pool.attributes;
     const far = Array.from({ length: position.count }, (_, i) => Math.hypot(position.getX(i), position.getZ(i)));
-    const rim = far.filter((f) => f > SKY_POOL_WATER.radius * 0.88);
+    /** How far out the water reaches, whichever way. */
+    const reaches = new Map<number, number>();
+    far.forEach((f, i) => {
+      const way = Math.round(Math.atan2(position.getZ(i), position.getX(i)) * 100);
+      if (f > 1) reaches.set(way, Math.max(f, reaches.get(way) ?? 0));
+    });
+    const rim = [...reaches.values()];
+    expect(rim.length).toBeGreaterThan(18);
     expect(Math.max(...far)).toBeLessThanOrEqual(SKY_POOL_WATER.radius);
+    expect(Math.min(...rim)).toBeGreaterThan(SKY_POOL_WATER.radius * 0.88);
     expect(Math.max(...rim) - Math.min(...rim)).toBeGreaterThan(0.15);
     const light = (i: number) => color.getX(i) + color.getY(i) + color.getZ(i);
     expect(light(far.indexOf(Math.max(...far)))).toBeGreaterThan(light(far.indexOf(Math.min(...far))) + 0.8);

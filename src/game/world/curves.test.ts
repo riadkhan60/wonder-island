@@ -35,6 +35,13 @@ describe("how much further off the next path is", () => {
     expect(pathsOffset([...paths].reverse(), 2, 5, out)).toBeCloseTo(3, 9);
     expect(pathsOffset([paths[1]], 2, 5, out)).toBe(Infinity);
   });
+
+  it("is told as well where a path names the same spot twice", () => {
+    expect(pathsOffset([[{ x: 0, z: 0 }, { x: 0, z: 0 }, { x: 0, z: 9 }], paths[0]], -2, -1, out)).toBeCloseTo(0, 9);
+    expect(out).toEqual({ x: -2, z: -1 });
+    expect(pathsOffset([[{ x: 3, z: 3 }, { x: 3, z: 3 }]], 3, 5, out)).toBe(Infinity);
+    expect(out).toEqual({ x: 0, z: 2 });
+  });
 });
 
 describe("little ways to whoever stands beside a path", () => {

@@ -15,6 +15,8 @@ const COMPASS = /\b(north|south|east|west)/i;
 const LONGEST = 90;
 /** Two friends at the ends of an island are further apart than this: whoever is named in a hint should be of help. */
 const NEAR_A_FRIEND = 64;
+/** And who is said to be near is just a few hops away. */
+const NEAR = 25;
 
 interface Hint { what: string; id: string; hint: string; x: number; z: number }
 
@@ -67,7 +69,8 @@ describe.each(ALL_WORLDS.map((world) => [world.name, world] as const))("the hint
         const word = npc.name.split(" ")[0];
         if (!new RegExp(`\\b${word}\\b`).test(hint)) return [];
         const nearer = far.filter((d) => d < far[i]).length;
-        return far[i] <= NEAR_A_FRIEND && nearer <= 2 ? [] : [`${id}: ${whole} (${word} is ${Math.round(far[i])} away)`];
+        const most = new RegExp(`\\bnear (\\w+ and )?${word}\\b`).test(hint) ? NEAR : NEAR_A_FRIEND;
+        return far[i] <= most && nearer <= 1 ? [] : [`${id}: ${whole} (${word} is ${Math.round(far[i])} away)`];
       });
     });
     expect(named).toEqual([]);

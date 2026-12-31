@@ -307,8 +307,47 @@ describe("the streets and squares of Builder's Town, all in one piece", () => {
   });
 });
 
+/** How deep inside a flat triangle a spot lies: so many metres from its nearest edge, nothing on it, and less than nothing outside. With the way out across that edge. */
+function depthIn(flat: Flat, x: number, z: number): { deep: number; outX: number; outZ: number } {
+  const list = [[flat.ax, flat.az], [flat.bx, flat.bz], [flat.cx, flat.cz]];
+  let nearest = { deep: Infinity, outX: 0, outZ: 0 };
+  for (let i = 0; i < 3; i++) {
+    const [[x0, z0], [x1, z1]] = [list[i], list[(i + 1) % 3]];
+    const long = Math.hypot(x1 - x0, z1 - z0);
+    // Seen from above, their corners go round so that this points out of them.
+    const [outX, outZ] = [(z0 - z1) / long, (x1 - x0) / long];
+    const deep = -((x - x0) * outX + (z - z0) * outZ);
+    if (deep < nearest.deep) nearest = { deep, outX, outZ };
+  }
+  return nearest;
+}
+
 describe("the streets", () => {
   const paint = painter(buildStreets());
+
+  it("are laid so that pieces of tarmac reach over one another where the corner of one lies along the edge of another: else the ground shines through there in a row of dots", () => {
+    const tarmac = flats(buildStreets()).filter((flat) => flat.colour === ROAD.tarmac);
+    const HAIR = 0.004;
+    const inside = (flat: Flat, x: number, z: number) => depthIn(flat, x, z).deep > 0;
+    let met = 0;
+    const bare: string[] = [];
+    for (const piece of tarmac) {
+      for (const [x, z] of [[piece.ax, piece.az], [piece.bx, piece.bz], [piece.cx, piece.cz]]) {
+        for (const other of tarmac) {
+          const { deep, outX, outZ } = depthIn(other, x, z);
+          const itsCorner = [[other.ax, other.az], [other.bx, other.bz], [other.cx, other.cz]].some(([cx, cz]) => Math.hypot(cx - x, cz - z) < 1e-3);
+          if (other === piece || Math.abs(deep) > 1e-4 || itsCorner) continue;
+          const [here, there] = [[x - outX * HAIR, z - outZ * HAIR], [x + outX * HAIR, z + outZ * HAIR]] as const;
+          // Past the end of a street there is nothing to join.
+          if (!tarmac.some((flat) => inside(flat, ...there))) continue;
+          met++;
+          if (!tarmac.some((flat) => inside(flat, ...here) && inside(flat, ...there))) bare.push(`(${x.toFixed(2)}, ${z.toFixed(2)})`);
+        }
+      }
+    }
+    expect(met).toBeGreaterThan(0);
+    expect([...new Set(bare)]).toEqual([]);
+  });
 
   it("draws its kerbs and lines bold enough to see on a small screen, with tarmac between them", () => {
     expect(kerb).toBeGreaterThanOrEqual(0.3);

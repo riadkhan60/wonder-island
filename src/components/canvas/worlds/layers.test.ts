@@ -1,7 +1,7 @@
 /** The two layers the ground of an island is painted in: what grows on top, and what shows where that is worn away. */
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { PATH_HALF, inLayers, low, tread, wear } from "./layers";
+import { PATH_HALF, inLayers, low, tread, wear, wearBordered } from "./layers";
 import type { GroundLayers, GroundSample } from "./types";
 
 const grass = new THREE.Color("#5fc45a");
@@ -34,10 +34,11 @@ describe("a ground in two layers", () => {
   it("keeps nothing of the point before: what was a path there is none here", () => {
     const lawn = inLayers((top) => void top.copy(grass));
     const into = layers();
-    into.inside = 5;
+    into.inside = into.trail = 5;
     into.grass = 1;
     lawn(new THREE.Color(), at(0), into);
     expect(into.inside).toBeLessThan(-5);
+    expect(into.trail).toBeLessThan(-5);
     expect(into.grass).toBe(0);
   });
 
@@ -118,5 +119,20 @@ describe("a ground in two layers", () => {
     crossing(new THREE.Color(), at(5, 0), into);
     expect(into.inside).toBeCloseTo(4, 6);
     expect(into.trail).toBeCloseTo(-4, 6);
+  });
+
+  it("gives the rim of a lake a border as well, which has no middle to lie so far from as a path has", () => {
+    const ice = new THREE.Color("#bfe3f2");
+    const into = layers();
+    // Half a metre outside the lake, and four metres off the path.
+    tread(into, earth, NORTH, 4, 3);
+    expect(into.alone).toBe(1);
+    wearBordered(into, ice, -0.5);
+    expect([into.trail, into.alone]).toEqual([-0.5, 0]);
+    // On the path, and three metres outside the lake: here it is the path that counts, with its round end and all.
+    const onPath = layers();
+    tread(onPath, earth, NORTH, 0.5, 3);
+    wearBordered(onPath, ice, -3);
+    expect([onPath.trail, onPath.alone]).toEqual([PATH_HALF - 0.5, 1]);
   });
 });

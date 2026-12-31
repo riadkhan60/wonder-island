@@ -123,6 +123,19 @@ describe("a ground of fewer triangles that looks the same", () => {
     expect(pieces.count / 3).toBeLessThan(32 * 32);
   });
 
+  it("draws a worn yard finer where a footpath runs along its edge, for the path has a border of its own there", () => {
+    const yard = () => sheet(32, 1, flat, () => ({ top: green, under: sand, inside: 0.2 }));
+    expect(drawn(plainGround(yard(), 32, 0)).count / 3).toBe(32);
+    const crossed = yard();
+    const { position } = crossed.attributes;
+    const inside = Array.from({ length: position.count }, (_, i) => Math.max(-3, 1.25 - Math.abs(position.getX(i) - 2)));
+    crossed.setAttribute("trail", new THREE.Float32BufferAttribute(inside.flatMap((far) => [0, 0, far, 0]), 4));
+    const pieces = drawn(plainGround(crossed, 32, 0));
+    expect(pieces.count / 3).toBeGreaterThan(32);
+    expect(pieces.count / 3).toBeLessThan(32 * 32);
+    expect(seams(pieces, 32)).toEqual([]);
+  });
+
   it("does not trouble with what lies under the lawn far from any edge, nor with what grew where all is worn away", () => {
     const patches = (x: number) => new THREE.Color(0.3 + 0.2 * Math.sin(x * 1.9), 0.4, 0.2);
     const lawn = drawn(plainGround(sheet(32, 1, flat, (x) => ({ top: green, under: patches(x), inside: -2 + 0.5 * Math.sin(x) })), 32, 0));

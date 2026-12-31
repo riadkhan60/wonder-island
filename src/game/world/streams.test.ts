@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { polylineDistance } from "./curves";
 import { STREAM as GARDEN } from "./garden/sites";
+import { slopeDegrees } from "./heights";
 import { STREAM as RAILWAY } from "./railway/sites";
 import { streamCut } from "./streams";
 import { STREAM as TOWN } from "./town/sites";
+import { getWorld } from "./worlds";
 
 const GROUND = 1.6;
 
-describe.each([["garden", GARDEN], ["town", TOWN], ["railway", RAILWAY]] as const)("the stream of the %s", (_, stream) => {
+describe.each([["garden", GARDEN], ["town", TOWN], ["railway", RAILWAY]] as const)("the stream of the %s", (id, stream) => {
   const at = (from: number) => streamCut(GROUND, from, stream);
 
   it("has its edge where it is said to be, on lower and on higher ground", () => {
@@ -33,5 +36,17 @@ describe.each([["garden", GARDEN], ["town", TOWN], ["railway", RAILWAY]] as cons
     expect(at(0)).toBeLessThan(stream.bed + 0.2);
     expect(at(stream.halfWidth + stream.bank)).toBe(GROUND);
     expect(streamCut(stream.bed - 1, 0, stream)).toBe(stream.bed - 1);
+  });
+
+  it("has no steep corner in its banks, not even where it meets a pond", () => {
+    const { groundHeight } = getWorld(id);
+    let steepest = 0;
+    for (let x = -90; x <= 90; x += 0.5) {
+      for (let z = -90; z <= 90; z += 0.5) {
+        if (polylineDistance(stream.points, x, z) < stream.halfWidth + stream.bank) steepest = Math.max(steepest, slopeDegrees(groundHeight, x, z, 0.25));
+      }
+    }
+    expect(steepest).toBeGreaterThan(20);
+    expect(steepest).toBeLessThan(40);
   });
 });

@@ -16,7 +16,7 @@ import { WORLD } from "@/game/world/jungle/config";
 import { FALLS, fallsHeight, GEMS, SKY_POOL_WATER, type BoulderSpec, type KapokSpec } from "@/game/world/jungle/layout";
 import { TREE_SIZE, TREE_TRUNK, type TreeKind } from "@/game/world/jungle/scenery";
 import { PLATEAU } from "@/game/world/jungle/sites";
-import { faceShare, pathDistance, plateauRise, terrainHeight } from "@/game/world/jungle/terrain";
+import { faceShare, plateauRise, terrainHeight } from "@/game/world/jungle/terrain";
 import { bridgeDeckHeight } from "@/game/world/props";
 import type { BouncerSpec, BridgeSpec, StepSpec } from "@/game/world/types";
 import {
@@ -1488,7 +1488,7 @@ export function restingPlaces(): { x: number; z: number; size: number }[] {
     // Down the slope from the rim to where the bare rock ends.
     let foot: number | null = null;
     for (let z = PLATEAU.z; z < PLATEAU.z + reach; z += 0.25) if (bareRock(x, z) >= 0.5) foot = z;
-    if (foot === null || pathDistance(x, foot + 0.2) < 2) continue;
+    if (foot === null) continue;
     places.push({ x, z: foot + 0.2, size: 0.34 + scatter(x, 5) * 0.28 });
   }
   return places;

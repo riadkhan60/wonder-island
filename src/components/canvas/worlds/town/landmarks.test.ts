@@ -284,7 +284,10 @@ describe("the site hut, the digger's shed and Bea's lodge", () => {
     const along = (p: THREE.Vector3) => new THREE.Vector3(p.x - DAM_PLACE.x, 0, p.z - DAM_PLACE.z).dot(across);
     for (const end of [-1, 1]) {
       const tip = end * DAM_SIZE.half;
-      expect(terrainHeight(DAM_PLACE.x + across.x * tip, DAM_PLACE.z + across.z * tip), `the end at ${tip}`).toBeGreaterThan(0.1);
+      const bank = terrainHeight(DAM_PLACE.x + across.x * tip, DAM_PLACE.z + across.z * tip);
+      expect(bank, `the end at ${tip}`).toBeGreaterThan(0.1);
+      // And no further into them than its top is still to be seen.
+      expect(bank, `the end at ${tip}`).toBeLessThan(DAM_SIZE.top - 0.05);
     }
     expect(Math.max(...all.map(along))).toBeCloseTo(DAM_SIZE.half, 1);
     expect(Math.min(...all.map(along))).toBeCloseTo(-DAM_SIZE.half, 1);

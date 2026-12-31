@@ -124,12 +124,15 @@ describe("the paths, the yard and the floors", () => {
 
   it("arrive: at the hall's floor, at the library's, and in a round place on top of Orchard Hill", () => {
     const flat = new THREE.Mesh(paths, new THREE.MeshBasicMaterial());
-    const laid = (x: number, z: number) => new THREE.Raycaster(new THREE.Vector3(x, 12, z), new THREE.Vector3(0, -1, 0)).intersectObject(flat).length > 0;
+    const laid = (x: number, z: number) => new THREE.Raycaster(new THREE.Vector3(x, 12, z), new THREE.Vector3(0, -1, 0)).intersectObject(flat).length;
     for (let t = 0; t <= 1; t += 0.05) {
-      expect(laid(HALL_SITE.x + 0.3, -17 - 4 * t), `hall ${t}`).toBe(true);
-      expect(laid(16 + t, -15 - 3 * t), `library ${t}`).toBe(true);
+      expect(laid(HALL_SITE.x + 0.3, -17 - 4 * t), `hall ${t}`).toBeGreaterThan(0);
+      expect(laid(16 + t, -15 - 3 * t), `library ${t}`).toBeGreaterThan(0);
     }
-    for (let k = 0; k < 12; k++) for (const r of [0.6, 1.7]) expect(laid(HILL.x + Math.cos(k * 0.52) * r, HILL.z + Math.sin(k * 0.52) * r)).toBe(true);
+    // The round place is paved: stones lie on its sand nearly everywhere, with a joint between them here and there.
+    const round = Array.from({ length: 12 }, (_, k) => [0.6, 1.7].map((r) => ({ x: HILL.x + Math.cos(k * 0.52) * r, z: HILL.z + Math.sin(k * 0.52) * r }))).flat();
+    for (const { x, z } of round) expect(laid(x, z)).toBeGreaterThan(0);
+    expect(round.filter(({ x, z }) => laid(x, z) > 1).length).toBeGreaterThanOrEqual(18);
   });
 
   it("pave the ground round the well and in the hall", () => {

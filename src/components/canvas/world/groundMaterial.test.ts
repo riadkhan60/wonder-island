@@ -1,8 +1,9 @@
 /** That the ground's shader is put together from three's own, and takes in what the ground is painted with. */
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { given, worksOut } from "@/test/glsl";
 import { GRAIN_SIZE } from "./groundGrain";
-import { BORDER, EDGE_REACH, grainTexture, newGround } from "./groundMaterial";
+import { BORDER, EDGE_REACH, grainTexture, insideTrail, newGround } from "./groundMaterial";
 import { PATH_HALF } from "../worlds/layers";
 
 function build(material: THREE.MeshLambertMaterial) {
@@ -56,5 +57,53 @@ describe("what the ground is drawn with", () => {
     // Wide enough to be seen as Milo stands on the path, and most of the path is path.
     expect(BORDER).toBeGreaterThanOrEqual(0.18);
     expect(BORDER).toBeLessThan(PATH_HALF / 4);
+  });
+});
+
+describe("a footpath, pixel by pixel", () => {
+  const { vertexShader, fragmentShader } = build(newGround({}, "#ffffff"));
+  /** One of the sums of the shader, to be worked out here. */
+  const sum = (name: string, ...names: string[]) => worksOut(given(fragmentShader, name), ...names);
+
+  it("has round ends, for the way to it counts beside it, and is not seen in the middle between two of them, where that way means nothing", () => {
+    // In the middle of a path, and by its edge, where the corners know best.
+    expect(insideTrail(0, 0, PATH_HALF, 1)).toBe(PATH_HALF);
+    expect(insideTrail(1, 0, 0.25, 1)).toBe(0.25);
+    // Past its end the corners say more than is so, and the way to it puts that right.
+    expect(insideTrail(1.1, 1.1, 0, 1)).toBeCloseTo(PATH_HALF - Math.hypot(1.1, 1.1), 9);
+    // Halfway between two paths the ways to them cancel out, as if a path were right there.
+    expect(insideTrail(0, 0, -1.5, 1)).toBeLessThan(-1);
+    // Where two paths fork, only the corners count.
+    expect(insideTrail(1.1, 1.1, 0, 0)).toBe(0);
+  });
+
+  it("is worked out by the graphics card just as it is here", () => {
+    expect(vertexShader).toContain("vTrail = trail;");
+    const trodden = sum("trodden", "vTrail");
+    for (const [x, z] of [[0, 0], [1, 0], [1.1, 1.1], [-0.4, 2]]) {
+      for (const inside of [-1.5, 0, 0.25, PATH_HALF]) {
+        for (const alone of [0, 0.4, 1]) expect(trodden({ xy: [x, z], z: inside, w: alone })).toBeCloseTo(insideTrail(x, z, inside, alone), 4);
+      }
+    }
+  });
+
+  it("has its border along the inside of its edges, and nothing else that is worn away has one", () => {
+    const footpath = sum("footpath", "vTrail", "vUnder");
+    expect(footpath({ z: 0.1 }, { a: 0.1 })).toBe(1);
+    // A yard that reaches further than the path does here is no path.
+    expect(footpath({ z: 0.1 }, { a: 0.7 })).toBe(0);
+    const bordered = sum("bordered", "footpath", "uBorder", "edge", "soft");
+    expect(bordered(1, { w: BORDER }, 0.05, 0.03)).toBe(1);
+    expect(bordered(1, { w: BORDER }, PATH_HALF, 0.03)).toBe(0);
+    expect(bordered(0, { w: BORDER }, 0.05, 0.03)).toBe(0);
+    // An island without borders has none, not even a hair's breadth of one.
+    expect(bordered(1, { w: 0 }, 0, 0.03)).toBe(0);
+  });
+
+  it("shows that border in its own colour, and the path between in the colour of the path", () => {
+    const low = worksOut(given(fragmentShader, "low").replaceAll(".rgb", ".r"), "vUnder", "uBorder", "bordered", "near", "uSoil");
+    const [path, border, even, soil] = [{ r: 0.4 }, { r: 0.9 }, { g: 0, b: 0 }, { z: 0.24 }];
+    expect(low(path, border, 1, even, soil)).toBeCloseTo(0.9, 9);
+    expect(low(path, border, 0, even, soil)).toBeCloseTo(0.4, 9);
   });
 });

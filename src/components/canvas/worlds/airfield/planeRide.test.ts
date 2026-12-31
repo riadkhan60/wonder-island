@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { PLAYER, viewAngle } from "@/game/config/player";
@@ -494,6 +495,10 @@ describe("her soft shadow", () => {
       expect(throwsShadow(stands), friend).toBe(true);
       expect(throwsShadow({ ...stands, y: stands.y + 1 }), friend).toBe(false);
     }
+  });
+
+  it("is asked about for every picture of the plane Milo flies", () => {
+    expect(readFileSync("src/components/canvas/worlds/airfield/PlaneField.tsx", "utf8")).toContain("castShadow = throwsShadow(place);");
   });
 
   it("is dark and of no colour in particular", () => {
