@@ -35,9 +35,11 @@ const GOES_ABOUT = 0.25;
 const STUBBORN = 1.5;
 /** So near to where Milo is, in metres, everything is a part of him or carries him, and counts for so much more than anything else that goes about. */
 const MILO = { near: 1.6, counts: 100 } as const;
+/** What goes about so far from him, in metres, counts for half of what it would beside him, and further away for less and less. */
+const NEAR = 15;
 /** An arm or an ear is judged as if it reached so many metres further to all sides, as the body does that it belongs to. */
 const BODY = 0.5;
-/** What has been moved by less than this, in metres, still stands where it did. */
+/** What is less than this, in metres, from where it was found still stands there. */
 const STILL = 0.05;
 /** Of a crowd of more copies than this that goes about nothing is shown. */
 const CROWD = 200;
@@ -48,6 +50,8 @@ interface Part {
   /** Which of the copies of its mesh it is. */
   readonly copy: number;
   readonly box: THREE.Box3;
+  /** Where the middle of its image was when it was made. */
+  readonly stood: THREE.Vector3;
   chosen: boolean;
 }
 
@@ -91,7 +95,6 @@ function isIn(scene: THREE.Object3D, mesh: THREE.Object3D): boolean {
 
 const [stand, view] = [new THREE.Matrix4(), new THREE.Matrix4()];
 const box = new THREE.Box3();
-const place = new THREE.Vector3();
 const tint = new THREE.Color();
 const sees = new THREE.Frustum();
 
@@ -305,7 +308,7 @@ export class IslandInWater {
         if (!source.moves && this.fillsOf(source, copy, shape.boundingBox!) === 0) continue;
         const piece = this.pieces.add(shape, stands, tint);
         this.pieces.set(piece, before?.piece.there ?? 0);
-        parts.push({ piece, copy, box: shape.boundingBox!, chosen: before?.chosen ?? false });
+        parts.push({ piece, copy, box: shape.boundingBox!, stood: piece.image.center.clone(), chosen: before?.chosen ?? false });
       }
       if (parts.length % 40 === 39) yield;
     }
@@ -365,19 +368,18 @@ export class IslandInWater {
     }
     const copies = copiesOf(mesh);
     for (let i = 0; i < parts.length; i++) {
-      const { piece, copy, chosen } = parts[i];
+      const { piece, copy, stood: was, chosen } = parts[i];
       piece.wanted = chosen && shown && copy < copies;
       if (!moved || copy >= copies) continue;
-      place.copy(piece.image.center);
       this.pieces.stand(piece, standOf(mesh, copy, stand));
-      if (!source.moves && place.distanceTo(piece.image.center) > STILL) {
+      if (!source.moves && was.distanceTo(piece.image.center) > STILL) {
         source.moves = true;
         this.stirred = true;
       }
     }
   };
 
-  /** Shares out the room for what goes about: to Milo first, then to what fills most of the water, and rather to what is in it already. */
+  /** Shares out the room for what goes about: to Milo first, then to what fills most of the water near him, and rather to what is in it already. */
   private weigh(): void {
     this.stirred = false;
     const { goers } = this;
@@ -387,7 +389,10 @@ export class IslandInWater {
       for (const part of source.parts) {
         const { piece } = part;
         piece.weight = source.shown && part.copy < copiesOf(source.mesh) ? this.fillsOf(source, part.copy, part.box) : 0;
-        if (this.milo && Math.hypot(piece.image.center.x - this.milo.x, piece.image.center.z - this.milo.z) < MILO.near) piece.weight *= MILO.counts;
+        if (this.milo) {
+          const away = Math.hypot(piece.image.center.x - this.milo.x, piece.image.center.z - this.milo.z);
+          piece.weight *= away < MILO.near ? MILO.counts : 1 / (1 + (away / NEAR) ** 2);
+        }
         if (part.chosen) piece.weight *= STUBBORN;
         goers.push({ source, part });
       }

@@ -26,6 +26,11 @@ export const waterVertex = /* glsl */ `
   }
 `;
 
+/** Over level ground just as deep as the ring of foam lies it would fill the water in straight stripes. With ripples it is left out where the ground does not come up. */
+const SLOPING = /* glsl */ `
+    vec2 rises = vec2( dFdx( depth ), dFdy( depth ) ) / max( vec2( length( dFdx( vWorld.xz ) ), length( dFdy( vWorld.xz ) ) ), 1e-5 );
+    ring *= smoothstep( 0.03, 0.1, length( rises ) );`;
+
 const GLINTS = /* glsl */ `
     // Slow, soft glints drifting across the surface.
     float glint = sin( vWorld.x * 0.55 + time * 0.9 ) * sin( vWorld.z * 0.62 - time * 0.7 )
@@ -80,7 +85,7 @@ ${mirror ? mirrorOn(mirror) : ""}${ripples ? SUN_PATH : ""}
     float wobble = sin( time * 1.5 + vWorld.x * 1.3 + vWorld.z * 1.1 ) * 0.5 + 0.5;
     float edge = 0.09 + wobble * 0.07;
     float foam = 1.0 - smoothstep( edge, edge + 0.07, depth );
-    float ring = ( 1.0 - smoothstep( 0.0, 0.035, abs( depth - ( 0.34 + wobble * 0.1 ) ) ) ) * 0.45;
+    float ring = ( 1.0 - smoothstep( 0.0, 0.035, abs( depth - ( 0.34 + wobble * 0.1 ) ) ) ) * 0.45;${ripples ? SLOPING : ""}
     float white = clamp( foam + ring, 0.0, 1.0 );
     color = mix( color, uFoam, white * 0.92 );
 

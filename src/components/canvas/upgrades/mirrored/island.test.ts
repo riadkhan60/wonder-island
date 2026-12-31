@@ -270,6 +270,39 @@ describe("the island in the water", () => {
     expect(Array.from(there).filter((one) => missing.has(one))).toEqual([]);
   });
 
+  it("knows what goes about also when it is so slow that no two pictures differ", async () => {
+    const crowd = Array.from({ length: 70 }, (_, i) => thing(-3 - (i % 5) * 2, i * 1.6 - 55, box(1.5, 5)));
+    const boat = thing(6, 0, box(1, 0.8));
+    const { goOn, shown } = start(new THREE.Scene().add(ground(), ...crowd, boat), 600);
+    await goOn(2);
+    // As long as it lies still it stands back behind what is larger.
+    expect(shown()).not.toContain("6 0");
+    for (let i = 0; i < 30; i++) {
+      boat.position.x += 0.015;
+      await goOn(0.1);
+    }
+    expect(shown()).toContain("6 0");
+  });
+
+  it("has rather in it what goes about near Milo than what is larger and far away from him", async () => {
+    const [near, far] = [thing(4, 0, box(1, 1.5)), thing(4, 45, box(1.5, 2.5))];
+    const { goOn, shown, island } = start(new THREE.Scene().add(ground(), near, far), 80);
+    const go = async (milo: { x: number; z: number }) => {
+      island.milo = milo;
+      for (let i = 0; i < 30; i++) {
+        for (const one of [near, far]) one.position.x = 4 + 0.1 * (i % 2);
+        await goOn(0.1);
+      }
+    };
+    look([30, 20, 20], [0, 0, 20]);
+    await go({ x: -2, z: 2 });
+    expect(shown()).toContain("4 0");
+    expect(shown()).not.toContain("4 45");
+    await go({ x: -2, z: 43 });
+    expect(shown()).toContain("4 45");
+    expect(shown()).not.toContain("4 0");
+  });
+
   it("has nothing in it of a gull overhead, or of the sign that floats over a friend", async () => {
     const [gull, sign] = [thing(5, 0, box(1.5, 0.6), painted), thing(-2, 3, box(1, 1), new THREE.MeshBasicMaterial())];
     gull.position.y = 8;

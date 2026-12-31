@@ -32,6 +32,12 @@ describe("what fills the water", () => {
     expect(fills(thing(30, 6, 18), false)).toBeGreaterThan(10);
   });
 
+  it("is four times as much of what stands in the water itself, for there a thing meets its picture", () => {
+    // A boat, or a post in the harbour, is missed sooner than a tree three times as high on the land.
+    expect(fills(thing(-6, 2, 1), false)).toBeGreaterThan(fills(thing(2, 2, 3), false));
+    expect(fills(thing(-6, 2, 1), false)).toBeCloseTo(4 * fills(thing(-6, 2, 1, 0.4), false) * (0.8 / 1), 6);
+  });
+
   it("is nothing of what lies flat on the land or on the water, or is as small as a flower", () => {
     expect(fills(thing(6, 10, 0.2), false)).toBe(0);
     expect(fills(thing(-6, 2, 0.12, 0), false)).toBe(0);
