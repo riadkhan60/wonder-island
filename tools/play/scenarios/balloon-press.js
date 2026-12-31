@@ -1,4 +1,4 @@
-// The balloon's card under a finger and under the keys: what flies, what stays, what does nothing, and where the last chapter's ticket leads.
+// The balloon's card under a finger and under the keys: what flies, what stays, what is closed and says what opens it, and where the last chapter's ticket leads.
 //
 //   TOUCH=1 node tools/play/play.js tools/play/scenarios/balloon-press.js 390 844 '?debug'
 //   node tools/play/play.js tools/play/scenarios/balloon-press.js 1280 720 '?debug'
@@ -28,10 +28,16 @@ module.exports = async (page, h) => {
   h.log('open:', open.join(', '));
 
   await openCard();
-  should('every open world is a button, and only those', JSON.stringify(await page.locator('button.world__tile').evaluateAll((all) => all.map((one) => one.value))) === JSON.stringify(open.map((id, i) => (i ? id : 'stay'))));
+  const tiles = (closed) => page.locator(`.world${closed ? '' : ':not('}[data-state="closed"]${closed ? '' : ')'} button.world__tile`).evaluateAll((all) => all.map((one) => (one.type === 'submit' ? one.value : '-')));
+  should('every open world is a button that flies there', JSON.stringify(await tiles(false)) === JSON.stringify(open.map((id, i) => (i ? id : 'stay'))));
+  const closed = await tiles(true);
+  should(`and every closed one, ${closed.length} of them, a button that flies nowhere`, closed.length > 0 && closed.every((value) => value === '-') && closed.length === (await page.locator('.world').count()) - open.length);
+  await W(() => { window.__said = []; window.__WONDER__.events.on('say', ({ text }) => window.__said.push(text)); });
+  await W(() => { const last = [...document.querySelectorAll('.world[data-state="closed"] button.world__tile')].at(-1); new MutationObserver(() => { if (last.hasAttribute('data-asked')) window.__shaken = true; }).observe(last, { attributes: true }); });
   await press(page.locator('.world[data-state="closed"]').last());
   await h.wait(500);
-  should('pressing a closed world does nothing', (await now()).open && (await now()).world === 'forest');
+  const said = await W(() => window.__said);
+  should(`pressing a closed world flies nowhere, shakes its lock and says what opens it ("${said.join(' ')}")`, (await now()).open && (await now()).world === 'forest' && said.length === 1 && (await W(() => window.__shaken === true)));
   await press(place('stay'));
   await h.wait(700);
   should('pressing the place Milo is in puts the card away', !(await now()).open && (await now()).world === 'forest' && !(await now()).panel);
@@ -62,11 +68,12 @@ module.exports = async (page, h) => {
     await page.waitForSelector('dialog.sheet--worlds[open]');
     await h.wait(900);
     const held = () => W(() => ({ value: document.activeElement.value, ring: getComputedStyle(document.activeElement).outlineStyle }));
+    const stop = () => W(() => { const on = document.activeElement; return on.closest('.sheet__actions') ? 'below' : on.closest('.world[data-state="closed"]') ? 'closed' : on.value; });
     should('the first world to fly to is ready to be chosen, with a ring round it', JSON.stringify(await held()) === JSON.stringify({ value: 'forest', ring: 'solid' }));
     await h.shot('card-keys');
     const round = [];
-    for (let i = 0; i < open.length; i++) { await page.keyboard.press('Tab'); round.push((await held()).value); }
-    should(`Tab goes on through the other worlds to the button below (${round.join(', ')})`, round.join() === ['stay', ...open.slice(2), 'stay'].join());
+    for (let i = 0; i < 40 && round.at(-1) !== 'below'; i++) { await page.keyboard.press('Tab'); round.push(await stop()); }
+    should(`Tab goes on through the other worlds, the closed ones too, to the button below (${round.join(', ')})`, round.join() === ['stay', ...open.slice(2), ...closed.map(() => 'closed'), 'below'].join());
     await page.keyboard.press('Escape');
     await h.wait(600);
     should('Escape puts the card away', !(await now()).open && (await now()).world === open[1]);
