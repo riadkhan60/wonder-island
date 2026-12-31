@@ -551,11 +551,12 @@ describe("the karts' shadows", () => {
   it("go by where the camera is, and nobody's comes and goes as two race side by side about there", () => {
     const karts = lined(100);
     const near = new NearShadows();
-    near.cast(karts, eye(0), high);
+    // From the middle of them somebody new is among the nearest at every step to and fro.
+    near.cast(karts, eye(50), high);
     let changes = 0;
     let before = real(karts).join();
     for (let frame = 0; frame < 40; frame++) {
-      near.cast(karts, eye(frame % 2), high);
+      near.cast(karts, eye(51 - (frame % 2)), high);
       if (real(karts).join() !== before) changes++;
       before = real(karts).join();
     }

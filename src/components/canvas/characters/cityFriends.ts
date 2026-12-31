@@ -78,8 +78,8 @@ function neckStrap(eggs: readonly Egg[], from: Vec3, half: readonly Place[], thi
 const grin = (of: Egg, y: number, wide: number, rise: number, color: string, thick = 0.013) =>
   part(tube([-1, -0.5, 0, 0.5, 1].map((t) => ({ p: [t * wide, y + rise * t * t, skinZ(of, t * wide, y + rise * t * t) + 0.003] as Vec3, r: thick })), 5, 2), color);
 
-/** Two dark eyes with a spark of light in each, a little proud of the front of a head. */
-const eyesOn = (head: Egg, x: number, y: number, radius: number) => eyePair(x, skinZ(head, x, y) - 0.012, radius);
+/** Two dark eyes with a spark of light in each, a little proud of the front of a head: further forward for whoever has a mask or a brow round them. */
+const eyesOn = (head: Egg, x: number, y: number, radius: number, proud = -0.012) => eyePair(x, skinZ(head, x, y) + proud, radius);
 
 const feet = (color: string, x: number, z: number, size = 0.14) => BOTH.map((side) => part(ball(size, 1), color, { p: [side * x, size * 0.5, z], s: [1, 0.5, 1.4] }));
 
@@ -301,7 +301,7 @@ export function buildCrow(): FriendModel {
       part(capsule(0.034, 0.09, 8, 2), c.handle, { p: [0.25, beltY + 0.07, skinZ(trunk, 0.25, beltY) + 0.05], r: [-0.1, 0.5, 0] }),
       part(cylinder(0.012, 0.012, 0.17, 6), c.spanner, { p: [0.25, beltY - 0.1, skinZ(trunk, 0.25, beltY) + 0.045] }),
     ],
-    eyesOn({ ...head, radii: [head.radii[0] + 0.008, head.radii[1] + 0.008, head.radii[2] + 0.016] }, 0.145, eyeY, 0.052),
+    eyesOn({ ...head, radii: [head.radii[0] + 0.008, head.radii[1] + 0.008, head.radii[2] + 0.016] }, 0.145, eyeY, 0.052, -0.004),
     eyeY,
     // A folded wing, with the tips of its long feathers darker.
     merge([
@@ -360,7 +360,7 @@ export function buildGorilla(): FriendModel {
       smile(muzzle, 1.555, 0.1, c.mouth, 0.014),
       ...cheeksOver([head, face, muzzle], 0.225, 1.722, c.cheek, 0.047),
     ],
-    eyesOn(face, 0.13, eyeY, 0.055),
+    eyesOn(face, 0.13, eyeY, 0.055, -0.003),
     eyeY,
     // Long and heavy, down to his knees, with a broad gentle hand.
     merge([

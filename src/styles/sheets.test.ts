@@ -29,21 +29,6 @@ describe("the settings", () => {
   });
 });
 
-describe("bigger letters, as somebody has set them for all their pages", () => {
-  const says = styleRules("theme.css").find(({ selector, says }) => selector === "html" && says["font-size"])!.says["font-size"];
-  const [across, down] = [/100vw \/ ([\d.]+)/, /100dvh \/ ([\d.]+)/].map((part) => Number(part.exec(says)![1]));
-  const letters = (wide: number, high: number, wished: number) => Math.min(wished, wide / across, high / down);
-
-  it("are as big as the window can hold, and the usual ones are never made smaller", () => {
-    for (const [wide, high] of [[320, 480], [360, 640], [390, 664], [844, 390], [844, 331], [1280, 720]]) {
-      expect(letters(wide, high, 16), `${wide} × ${high}`).toBe(16);
-      expect(letters(wide, high, 24), `${wide} × ${high}`).toBeGreaterThan(16);
-    }
-    expect(letters(390, 664, 24)).toBeLessThan(22);
-    expect(letters(1280, 720, 24)).toBe(24);
-  });
-});
-
 describe("the buttons of the pause card", () => {
   it.each([
     [568, 320, 24],

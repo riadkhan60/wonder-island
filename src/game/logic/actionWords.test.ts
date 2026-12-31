@@ -197,6 +197,9 @@ describe("the words of a mountain game", () => {
     expect(say({ game: "racing", event: { type: "call", fork: 2, side: "right" } }, race)).toEqual({ line: "Right!", tone: "call" });
     expect(say({ game: "racing", event: { type: "whoosh", fork: 2, side: "right" } }, race)?.tone).toBe("good");
     expect(say({ game: "racing", event: { type: "overtake", marmot: "clover" } }, race)).toEqual({ line: "You passed Clover!", tone: "good" });
+    // Back at the top of the hill, how many times it still goes down.
+    expect(say({ game: "racing", event: { type: "again", left: 1 } }, race)).toEqual({ line: "One more run!", tone: "go" });
+    expect(say({ game: "racing", event: { type: "again", left: 2 } }, race)).toEqual({ line: "Two more runs!", tone: "go" });
     const missed = say({ game: "racing", event: { type: "missed", fork: 2, called: "left", taken: "right" } }, race);
     expect(missed?.tone).toBe("oops");
     expect(missed?.line).toContain("left");

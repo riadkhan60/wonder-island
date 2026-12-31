@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import { EVERYBODY, EXTRAS, HOSTS, passenger, type Passenger } from "@/game/chapter/cast";
 import { sizeOf } from "@/game/chapter/sizes";
-import { bellyOf, bounds, corners, facesOf, paintedIn, triangles } from "@/test/models";
+import { bellyOf, bounds, corners, facesOf, openEyes, paintedIn, triangles } from "@/test/models";
 import { finish } from "../lib/background";
 import { FAR_DETAIL } from "../characters/farShapes";
 import { MILO } from "../lib/palette";
@@ -161,6 +161,26 @@ describe("everybody as they are drawn in the last chapter", () => {
       expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(0.25);
     });
   });
+});
+
+describe("everybody's eyes", () => {
+  /** Whose eyes are on either side of something long: from one side only the nearer of the two is seen. */
+  const LONG = ["heron", "goose", "macaw", "stork", "rhino"];
+  /** Whose eyes are of another colour. */
+  const OTHERS = ["garden", "castle"];
+
+  it("are wide open: no mask, brow or cheek hides more than a fifth of them from the front, and a quarter from the side", () => {
+    const shut: string[] = [];
+    const done = new Set<string>();
+    for (const who of [...EVERYBODY, ...HOSTS]) {
+      if (done.has(lookKey(who)) || (who.kind === "guest" && OTHERS.includes(who.world))) continue;
+      done.add(lookKey(who));
+      const [front, ...sides] = openEyes(wholeOf(lookOf(who)), [0, 0.7, -0.7]);
+      if (!(front > 0.79)) shut.push(`${who.id} from the front: ${front.toFixed(2)}`);
+      if (!LONG.includes(who.species ?? "")) sides.forEach((side) => side > (who.id === "pepper" ? 0.69 : 0.745) || shut.push(`${who.id} from the side: ${side.toFixed(2)}`));
+    }
+    expect(shut).toEqual([]);
+  }, 60_000);
 });
 
 describe("their shapes for every distance", () => {

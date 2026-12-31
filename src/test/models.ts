@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { expect } from "vitest";
 import { topAt } from "@/components/canvas/lib/geometry";
+import { MILO } from "@/components/canvas/lib/palette";
 import { flatGlyph, glyphStrokes } from "@/components/canvas/minigames/glyphs";
 
 export const triangles = (geometry: THREE.BufferGeometry) => (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
@@ -129,6 +130,46 @@ export function lookingDownOn(faces: readonly Face[]): (x: number, z: number) =>
     }
     return top;
   };
+}
+
+/** A face with every point and direction of it put elsewhere by `to`. */
+const moved = (face: Face, to: (p: THREE.Vector3) => THREE.Vector3): Face => ({
+  ...face,
+  corners: [to(face.corners[0]), to(face.corners[1]), to(face.corners[2])],
+  middle: to(face.middle),
+  looks: to(face.looks),
+});
+
+/** What is seen at a spot (x, y) of what these faces are of by whoever stands before it. */
+export function seenFrom(faces: readonly Face[]): (x: number, y: number) => Face | null {
+  // What looks at us is laid on its back, and looked down on.
+  const over = lookingDownOn(faces.map((face) => moved(face, (p) => new THREE.Vector3(p.x, p.z, -p.y))));
+  return (x, y) => over(x, -y);
+}
+
+/**
+ * How much of the dark of somebody's eyes, with the spark in it, is seen of
+ * what there is of it, from 0 to 1: by whoever stands before them, or as many
+ * radians to one side of that as each of `turns` says.
+ */
+export function openEyes(geometry: THREE.BufferGeometry, turns: readonly number[] = [0]): number[] {
+  const faces = facesOf(geometry);
+  const { min, max } = bounds(faces.filter((face) => face.is(MILO.eye)).flatMap((face) => face.corners));
+  // Only what is at the height of the eyes can hide them.
+  const level = faces.filter(({ corners: at }) => at.some((p) => p.y >= min.y) && at.some((p) => p.y <= max.y));
+  return turns.map((turn) => {
+    const turned = level.map((face) => moved(face, (p) => p.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), turn)));
+    const seen = seenFrom(turned);
+    let [all, open] = [0, 0];
+    for (const face of turned) {
+      if (!face.is(MILO.eye) || face.looks.z <= 0.7) continue;
+      const size = new THREE.Triangle(...face.corners).getArea() * face.looks.z;
+      const top = seen(face.middle.x, face.middle.y);
+      all += size;
+      if (top && (top.is(MILO.eye) || top.is("#ffffff"))) open += size;
+    }
+    return open / all;
+  });
 }
 
 /** How far towards +z each triangle of a run of corners looks, by the order of its corners (the side that is drawn). */

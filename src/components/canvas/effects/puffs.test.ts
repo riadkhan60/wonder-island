@@ -38,9 +38,28 @@ describe("puffs", () => {
     }
     expect(Math.max(...sizes)).toBeLessThanOrEqual(KIND.size + 1e-6);
     expect(sizes.indexOf(Math.max(...sizes))).toBeLessThan(4);
+    // Half grown after half the time that takes, and all but gone just before its end.
+    expect(sizes[0]).toBeLessThan(0.6 * Math.max(...sizes));
+    expect(sizes[18]).toBeLessThan(0.15 * Math.max(...sizes));
     expect(sizes.at(-1)).toBe(0);
     expect(along[1] - along[0]).toBeGreaterThan(along[15] - along[14]);
     expect(place(puffs, 0).at.y).toBeGreaterThan(1);
+  });
+
+  it("come down again, the sooner the harder they fall", () => {
+    const height = (gravity: number) => {
+      const puffs = new Puffs(1, { ...KIND, gravity });
+      thrown(puffs);
+      const ys = Array.from({ length: 19 }, () => {
+        puffs.step(0.05);
+        return place(puffs, 0).at.y;
+      });
+      return { top: ys.indexOf(Math.max(...ys)), last: ys.at(-1)! - Math.max(...ys) };
+    };
+    // One without any weight only slows down on its way up.
+    expect(height(0).last).toBe(0);
+    expect(height(4).last).toBeLessThan(-0.05);
+    expect(height(8).top).toBeLessThan(height(4).top);
   });
 
   it("each have a colour of their own", () => {

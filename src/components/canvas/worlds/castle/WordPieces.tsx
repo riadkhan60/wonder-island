@@ -8,6 +8,7 @@ import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import { useTouchMode } from "../../../ui/hooks/useTouchMode";
 import { propMaterial, signMaterial } from "../../lib/materials";
+import { inUsualLetters } from "../../lib/usualLetters";
 import { frameStep } from "../canyon/inPlay";
 import { AlwaysSeen } from "./alwaysSeen";
 import { TAP_BOARDS, isWordGame, lineShown, wordThings, type WordGame } from "./castleKit";
@@ -67,7 +68,10 @@ const wordGameOn = (game: ReturnType<typeof useGameStore.getState>): WordGame | 
  */
 export function WordPieces() {
   const touch = useTouchMode();
-  const line = useThree(({ size }) => lineShown(size.width, size.height));
+  const line = useThree(({ size }) => {
+    const { width, height } = inUsualLetters(size);
+    return lineShown(width, height);
+  });
   const id = useGameStore((s) => wordGameOn(s)?.id ?? null);
   const stage = useGameStore((s) => {
     const game = wordGameOn(s);

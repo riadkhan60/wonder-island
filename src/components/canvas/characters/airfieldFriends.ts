@@ -547,7 +547,7 @@ export function buildYak(c: ColoursOf<"yak"> = FRIENDS.yak): FriendModel {
     ...[-1, 0, 1].map((k) => part(cone(0.075, 0.3, 5), k ? c.shade : c.fringe, { p: [-0.02 - 0.02 * Math.abs(k), -0.3, k * 0.07], r: [Math.PI, 0, 0.08], s: [0.8, 1, 0.8] })),
     part(cylinder(0.075, 0.09, 0.1, 9), c.hoof, { p: [0, -0.45, 0.01] }),
   ]);
-  return friend({ body, eyes: eyesOn(face, 0.135, eyeY, 0.066), eyeY, arm, shoulder: [0.45, 0.98, 0.06], radius: 0.78, armRest: 0.22 });
+  return friend({ body, eyes: eyesOn(face, 0.135, eyeY, 0.066, -0.004), eyeY, arm, shoulder: [0.45, 0.98, 0.06], radius: 0.78, armRest: 0.22 });
 }
 
 // ---------------------------------------------------------------------------

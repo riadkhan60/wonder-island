@@ -10,6 +10,7 @@ import { driveFor, pressesFor, type PressKeys } from "@/game/logic/actionInput";
 import { GARDEN_AIR } from "@/game/logic/gardenAir";
 import { onWings, shimmerNow, useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
+import { inUsualLetters } from "../../lib/usualLetters";
 import { newCarry } from "../peaks/carry";
 import { dampShot, newShot } from "../peaks/shots";
 import { carryOnShimmer, shimmerPlace, wingsShot } from "./dragonfly";
@@ -102,7 +103,8 @@ export function GardenGames() {
       runtime.shotKeepsMilo = true;
     } else if (session && standing) {
       carryAtGame(standing, h.carry);
-      gameShot(standing, session.round, three.size.width / three.size.height, h.target, session.game.id === "planting" ? patchInView(session.game.state) : undefined, three.size.height);
+      const { width, height } = inUsualLetters(three.size);
+      gameShot(standing, session.round, width / height, h.target, session.game.id === "planting" ? patchInView(session.game.state) : undefined, height);
       runtime.carry = h.carry;
       runtime.shot = dampShot(h.shot, h.target, dt, !h.framed);
       // The view is of what is played with, not of Milo: nothing melts away round him.

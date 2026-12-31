@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import { HEDGE_ANIMALS, SLAB_TOP } from "@/game/world/airfield/layout";
 import { apart, lightness } from "@/test/colours";
-import { bounds, corners, type Face, facesOf, paintedIn, reach, ready, triangles } from "@/test/models";
+import { bounds, corners, type Face, facesOf, openEyes, paintedIn, reach, ready, seenFrom, triangles } from "@/test/models";
 import { finish } from "../../lib/background";
 import { at, merge } from "../../lib/geometry";
 import { MILO } from "../../lib/palette";
@@ -56,6 +56,13 @@ function shares(animal: string, geometry = hedges[animal].geometry): Record<stri
   return out;
 }
 
+/** The friend that an animal has the shape of, planted alike, but not grown yet. */
+function friendOf(animal: (typeof ANIMALS)[number]): THREE.BufferGeometry {
+  const { build, tones } = CLIPPED[animal];
+  const model = build(Object.fromEntries(Object.entries(tones).map(([name, tone]) => [name, HEDGE[tone ?? "red"]])));
+  return merge([model.body, model.eyes.clone().translate(...model.rig.eyes)]);
+}
+
 describe("the animals clipped out of hedges", () => {
   it.each(ANIMALS)("stands the %s firmly on the lawn, as tall and as wide as Milo finds it", (animal) => {
     const { spec, geometry } = hedges[animal];
@@ -85,6 +92,44 @@ describe("the animals clipped out of hedges", () => {
       expect(p.z).toBeGreaterThan(0);
       expect(p.y).toBeGreaterThan(spec.height * 0.45);
     }
+  });
+
+  it.each(ANIMALS)("has no leaves hang over the eyes of the %s: they are as wide open as those of the friend it has the shape of", (animal) => {
+    expect(openEyes(buildAnimal(animal))[0]).toBeGreaterThan(openEyes(friendOf(animal))[0] * 0.95);
+  });
+
+  it.each(ANIMALS)("has no single leaf of the coat of the %s show through a patch that lies on it, as on its tummy", (animal) => {
+    const geometry = buildAnimal(animal);
+    const { min, max } = bounds(corners(geometry));
+    const seen = seenFrom(facesOf(geometry));
+    const greens: string[] = [HEDGE.deep, HEDGE.leaf, HEDGE.young, HEDGE.white];
+    const leaf = (face: Face | null) => face !== null && !face.is("#ffffff") && greens.includes(TONES.reduce((best, each) => (apart(face.colour, each[1]) < apart(face.colour, best[1]) ? each : best))[1]);
+    // What is seen of it from the front, spot by spot.
+    const STEP = 0.015;
+    const [wide, high] = [Math.ceil((max.x - min.x) / STEP), Math.ceil((max.y - min.y) / STEP)];
+    const spots = Array.from({ length: wide * high }, (_, k) => seen(min.x + ((k % wide) + 0.5) * STEP, min.y + (Math.floor(k / wide) + 0.5) * STEP));
+    // Every patch of leaves that is no bigger than a single one, with leaves all round it that are of one other colour. (Where two patches
+    // of the coat almost meet, a little of the coat between them is as it should be.)
+    const specks: string[] = [];
+    const done = new Set<number>();
+    for (let first = 0; first < spots.length; first++) {
+      if (done.has(first)) continue;
+      const [patch, round] = [[first], [] as (Face | null)[]];
+      done.add(first);
+      for (const k of patch) {
+        for (const to of [k % wide > 0 ? k - 1 : -1, k % wide < wide - 1 ? k + 1 : -1, k - wide, k + wide]) {
+          const [here, there] = [spots[k], spots[to] ?? null];
+          if (here === there || (here && there && apart(here.colour, there.colour) < 0.1)) {
+            if (to >= 0 && to < spots.length && !done.has(to)) {
+              done.add(to);
+              patch.push(to);
+            }
+          } else round.push(there);
+        }
+      }
+      if (patch.length * STEP ** 2 < 0.006 && [spots[first], ...round].every(leaf) && round.every((face) => apart(face!.colour, round[0]!.colour) < 0.1)) specks.push(`${(min.x + ((first % wide) + 0.5) * STEP).toFixed(2)}, ${(min.y + (Math.floor(first / wide) + 0.5) * STEP).toFixed(2)}: ${patch.length}`);
+    }
+    expect(specks.join("; ")).toBe("");
   });
 
   it.each(ANIMALS)("plants the %s in leaves and blossoms, no two leaves quite the same green", (animal) => {

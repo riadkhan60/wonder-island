@@ -12,6 +12,7 @@ import { PONY, RESTING, type Pony } from "@/game/logic/pony";
 import { gameEvents } from "@/game/state/events";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
+import { inUsualLetters } from "../../lib/usualLetters";
 import { fastShare } from "../canyon/drive";
 import { carryInCabin, newCarry } from "../peaks/carry";
 import { dampShot, newShot } from "../peaks/shots";
@@ -167,7 +168,8 @@ export function CastleGames() {
       h.facing = dampAngle(h.facing, spot.yaw, TURNS, dt);
       carryInCabin({ x: h.way.x, y: h.way.y, z: h.way.z, facing: h.facing }, h.carry);
       h.target.wider = 0;
-      wordShot(words, three.size.width, three.size.height, h.target);
+      const { width, height } = inUsualLetters(three.size);
+      wordShot(words, width, height, h.target);
     } else h.way = null;
 
     const framed = seated || bubble !== null || words !== null;

@@ -55,6 +55,13 @@ describe("the dust behind a kart", () => {
         expect((then.x - first.x) * side).toBeGreaterThan(0);
         // It is left behind: it goes after the kart far slower than the kart goes on.
         expect(then.z - first.z).toBeLessThan(0.2 * 10 * 0.2);
+        // Backwards the wheel throws it the other way, from its front.
+        const back = new Puffs(4, DUST.kind);
+        throwDust(back, at(1, yaw), -6, side, () => 0.5);
+        back.step(0.001);
+        back.mesh.getMatrixAt(0, matrix);
+        const other = new THREE.Vector3().setFromMatrixPosition(matrix).sub(new THREE.Vector3(3, 1, 4)).applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw);
+        expect(other.z).toBeGreaterThan(KART_WHEELS.rear.z);
       }
     }
   });

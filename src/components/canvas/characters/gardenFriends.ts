@@ -96,7 +96,7 @@ export function friend(parts: THREE.BufferGeometry[], face: Round, eye: { x: num
   body.computeBoundingBox();
   return {
     body,
-    eyes: bigEyes(eye.x, frontOf(face, eye.x, eye.y) - 0.008, eye.size),
+    eyes: bigEyes(eye.x, frontOf(face, eye.x, eye.y), eye.size),
     arm,
     base: null,
     lift: 0,

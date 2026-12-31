@@ -198,7 +198,7 @@ export function buildHorse(): FriendModel {
   ]);
   return {
     body,
-    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.012, 0.056),
+    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.008, 0.056),
     arm: leg(),
     base: null,
     lift: 0,
@@ -281,7 +281,7 @@ export function buildMoose(): FriendModel {
   ]);
   return {
     body,
-    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.012, 0.055),
+    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.008, 0.055),
     arm: leg(),
     base: null,
     lift: 0,
@@ -336,7 +336,7 @@ export function buildMagpie(): FriendModel {
   ]);
   return {
     body,
-    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) + 0.012, 0.056),
+    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) + 0.016, 0.056),
     arm,
     base: null,
     lift: 0,
@@ -461,7 +461,7 @@ export function buildPorcupine(): FriendModel {
   ]);
   return {
     body,
-    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.012, 0.058),
+    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.008, 0.058),
     arm: merge([paintGradient(capsuleArm(0.075, 0.24), c.shade, c.fur), part(ball(0.085, 1), c.paw, { p: [0, -0.33, 0.01] })]),
     base: null,
     lift: 0,

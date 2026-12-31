@@ -156,7 +156,7 @@ function eyePair(spread: number, forward: number, radius: number): THREE.BufferG
 }
 
 /** Two eyes on the front of a head, just proud of it. */
-const eyesOn = (head: Egg, x: number, y: number, radius: number) => eyePair(x, skinZ(head, x, y) - 0.012, radius);
+const eyesOn = (head: Egg, x: number, y: number, radius: number) => eyePair(x, skinZ(head, x, y) - 0.008, radius);
 
 function topOf(body: THREE.BufferGeometry): number {
   body.computeBoundingBox();

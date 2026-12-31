@@ -170,3 +170,9 @@ export function pixels(length: string, wide: number, high: number, names: Readon
     .replace(/([\d.]+)vmin/g, `($1 * ${Math.min(wide, high) / 100})`);
   return worked(sum);
 }
+
+/** How big the letters of the page are on a screen so wide and high, in pixels, for somebody who has set theirs to `wished` for all their pages (see `theme.css`). */
+export function lettersAt(wide: number, high: number, wished = 16): number {
+  const { says } = styleRules("theme.css").find((rule) => rule.selector === "html" && rule.says["font-size"] !== undefined)!;
+  return pixels(says["font-size"].replace(/dvh/g, "vh"), wide, high, { "100%": wished });
+}

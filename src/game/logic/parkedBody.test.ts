@@ -126,6 +126,21 @@ describe("nobody is shut in", () => {
     expect(leavesHimFree(kart, { x: 0, y: 0, z: 2 }, { walks: (x, z) => Math.abs(x) < 1.8 && z < 3 })).toBe(true);
   });
 
+  it("beside water that he does not go into: only the way he can walk counts", () => {
+    const { vehicle, parked: boat } = parkedIn("harbour");
+    const ground = walkedByRoad(vehicle.roads);
+    // The boat lies at the edge of deep water: open to a boat, and no way for whoever is on foot.
+    let [open, wet] = [0, 0];
+    for (let a = 0; a < Math.PI * 2; a += 0.1) {
+      const [x, z] = [boat.x + Math.sin(a) * 6, boat.z + Math.cos(a) * 6];
+      if (vehicle.roads.ground(x, z) >= vehicle.roads.deepWater) continue;
+      wet++;
+      if (ground.walks(x, z)) open++;
+    }
+    expect(wet).toBeGreaterThan(5);
+    expect(open).toBe(0);
+  });
+
   it("where any of them waits: he can walk up to it and away again", () => {
     for (const world of WORLDS) {
       const { vehicle, parked } = parkedIn(world);

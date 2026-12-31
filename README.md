@@ -2068,6 +2068,12 @@ A few choices worth knowing about:
 - **Styling** uses Tailwind CSS 4 for the reset, the design tokens (`@theme` in
   `src/styles/theme.css`) and its layers. Buttons, cards and the like are named classes in the
   components layer, so the markup stays short and each look is defined once.
+- **Everything on the screen is measured in letters**, and only one line, in
+  `src/styles/theme.css`, says how big those are: as big as somebody has set them, never too big
+  for the window, and growing with a window bigger than 1280×720. So a big screen shows what a
+  small laptop shows, only bigger, and a test holds every rule of every style sheet to that. A
+  camera that has to keep clear of cards asks `canvas/lib/usualLetters.ts` how big the window would
+  be with letters of the usual size, and does its sums with that.
 
 ### Adding a world
 
@@ -2639,7 +2645,9 @@ The target is a mid-range Android phone.
 - With a keyboard Enter begins the game from the title screen, E presses the marked button on every
   card, and whoever comes back to the pause card from one of its pages stands at that page's button.
 - Bigger letters, as somebody has set them in their browser for all pages, make everything on the
-  screen bigger, as far as the window has room for it.
+  screen bigger, as far as the window has room for it. On a big screen they grow by themselves: from
+  1280×720 on, all letters, cards and buttons grow with the window, half as big again at 1920×1080
+  and twice as big at 2560×1440, and the games' cameras keep clear of the bigger cards.
 - Spoken instructions can be switched off, and sound and music have separate switches and volumes.
 - The page itself does not pinch-zoom, because pinching moves the game camera. Text is large
   throughout to make up for it.

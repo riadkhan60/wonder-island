@@ -1,16 +1,22 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CuboidCollider, RigidBody, type RapierRigidBody } from "@react-three/rapier";
+import { CuboidCollider, RigidBody, useAfterPhysicsStep, type RapierRigidBody } from "@react-three/rapier";
 import { PLAYER } from "@/game/config/player";
 import { GARDEN_AIR } from "@/game/logic/gardenAir";
-import { comesDownOn, gapTo, leavesHimFree, PARKED, parkedOf, walkedByRoad, walkedInGarden, type WalkedOn } from "@/game/logic/parkedBody";
-import { vehicleIn } from "@/game/logic/vehicles";
-import { isInputBlocked, useGameStore } from "@/game/state/gameStore";
+import { comesDownOn, gapTo, leavesHimFree, PARKED, parkedOf, walkedByRoad, walkedInGarden, type Parked, type WalkedOn } from "@/game/logic/parkedBody";
+import { vehicleIn, type VehicleKind } from "@/game/logic/vehicles";
+import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { useSceneWorld } from "../lib/sceneWorld";
 
 /** While it still has to stay open, how often it is looked at again whether Milo has got clear of it, in seconds. */
 const LOOKS = 0.25;
+
+/** What stands there for Milo to run into now: nothing while a game or the last chapter has it, or while he is in it himself. */
+function standsParked(kind: VehicleKind | null): Parked | null {
+  const { phase, activity, chapter, drive, shimmer } = useGameStore.getState();
+  return phase === "playing" && activity === null && chapter === null && runtime.carry === null ? parkedOf(kind, drive, shimmer) : null;
+}
 
 /**
  * The kart, the digger, or whatever else this world has to drive or fly,
@@ -31,9 +37,7 @@ export function ParkedVehicle() {
     const rigid = body.current;
     if (!rigid) return;
     const h = held.current;
-    const game = useGameStore.getState();
-    const on = game.phase === "playing" && game.activity === null && game.chapter === null && runtime.carry === null;
-    const parked = on ? parkedOf(kind, game.drive, game.shimmer) : null;
+    const parked = standsParked(kind);
     if (!parked) {
       if (h.solid) rigid.setEnabled((h.solid = false));
       h.clear = false;
@@ -52,11 +56,21 @@ export function ParkedVehicle() {
       h.look = runtime.time + LOOKS;
       if (leavesHimFree(parked, milo, ground ?? walkedInGarden(GARDEN_AIR, milo.y))) rigid.setEnabled((h.solid = true));
     }
+  });
+
+  // At every step of his hop, and not once a picture: in a slow moment he would be over it in one picture and behind it in the next.
+  useAfterPhysicsStep(() => {
+    const h = held.current;
+    const milo = runtime.player;
+    if (h.clear && milo.grounded) return;
+    const parked = standsParked(kind);
+    if (!parked) return;
     // Whoever has just got out of it does not drop back into it on his way to where he is set down.
     h.clear ||= gapTo(parked, milo.x, milo.z) > PLAYER.radius;
-    if (!h.clear || milo.grounded || isInputBlocked(game) || !comesDownOn(parked, milo, -milo.verticalSpeed, milo.chute)) return;
-    if (kind) game.hopKart();
-    else game.hopShimmer();
+    if (!h.clear || !comesDownOn(parked, milo, -milo.verticalSpeed, milo.chute)) return;
+    // Both say no while a friend is talking or a card is up.
+    if (kind) useGameStore.getState().hopKart();
+    else useGameStore.getState().hopShimmer();
   });
 
   if (!parts) return null;

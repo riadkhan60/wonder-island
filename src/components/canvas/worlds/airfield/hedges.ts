@@ -137,7 +137,7 @@ export const CLIPPED: Readonly<Record<HedgeAnimal, Clipping>> = {
 /** The round low hedge that each animal stands in: how wide it is within its place, how high, and how deep the animal's feet are in it. */
 const FOOT = { within: 0.03, height: 0.3, sunk: 0.06, sides: 18 } as const;
 /** How far a leaf stands out of line, in metres, and how much lighter or darker than its neighbours it may be. */
-const LEAVES = { rough: 0.008, darkest: 0.84, lightest: 1.08 } as const;
+const LEAVES = { rough: 0.004, darkest: 0.84, lightest: 1.08 } as const;
 
 /** An arm (side -1 for the left, 1 for the right) at rest at the animal's side. */
 const armOf = (model: FriendModel, side: number) => restingArm(model, side).translate(...(side < 0 ? model.rig.armLeft : model.rig.armRight));

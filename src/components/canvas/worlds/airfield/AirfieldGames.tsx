@@ -14,6 +14,7 @@ import { runtime } from "@/game/state/runtime";
 import { AIRFIELD_FRIENDS } from "@/game/world/airfield/layout";
 import type { NpcId } from "@/game/world/types";
 import { lessMotion } from "../../camera/CameraRig";
+import { inUsualLetters } from "../../lib/usualLetters";
 import { followHeading } from "../canyon/drive";
 import { newCarry } from "../peaks/carry";
 import { dampShot, newShot } from "../peaks/shots";
@@ -154,7 +155,7 @@ export function AirfieldGames() {
     // --- Milo in his seat, and the camera behind him, or high over him as over a map; once a race is over it goes round to where his face is seen. ---
     const ending = race !== null && (race.phase === "finish" || race.phase === "done");
     h.homeAt = ending ? (h.homeAt ?? now) : null;
-    const { width, height } = three.size;
+    const { width, height } = inUsualLetters(three.size);
     if (plane && seated) runtime.carry = carryInPlane(airfieldView.planes[0].place, plane, h.carry, airfieldView.planes[0].size);
     if (low) {
       runtime.shot = dampShot(h.shot, lowShot(low, width, height, h.target), dt, h.framed !== "map");

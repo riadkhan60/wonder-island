@@ -13,6 +13,7 @@ import type { BenchState } from "@/game/logic/workbench";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { lessMotion } from "../../camera/CameraRig";
+import { inUsualLetters } from "../../lib/usualLetters";
 import { fastShare, followHeading } from "../canyon/drive";
 import { newCarry } from "../peaks/carry";
 import { dampShot, newShot } from "../peaks/shots";
@@ -120,13 +121,14 @@ export function CityGames() {
     const seated = mine !== null && atTheWheel(game);
     const session = game.activity;
     const bench = session && isBench(session.id) ? session.id : null;
+    const { width, height } = inUsualLetters(three.size);
     cityView.driven = seated;
     if (mine && seated) {
       runtime.carry = carryInRacer(mine.place, mine.hover, h.carry);
       cityView.heading = h.framed ? followHeading(cityView.heading, mine.hover.yaw, dt) : mine.hover.yaw;
       const calm = lessMotion?.matches ?? false;
       racerShot(mine.hover, cityView.heading, h.target, fastShare(mine.hover.speed, HOVER.top, calm));
-      if (h.homeAt !== null) closingShot(now - h.homeAt, { ...h.target }, three.size.width / three.size.height, three.size.height, calm, h.target);
+      if (h.homeAt !== null) closingShot(now - h.homeAt, { ...h.target }, width / height, height, calm, h.target);
       // From the front of them all back behind him, for the next race or the way home, is a cut.
       runtime.shot = dampShot(h.shot, h.target, dt, !h.framed || (wasEnding && !ending) || (calm && ending));
       runtime.shotKeepsMilo = true;
@@ -134,7 +136,7 @@ export function CityGames() {
       runtime.carry = carryAtBench(bench, h.carry);
       const { phase, turn } = session.game.state as BenchState & { turn: number };
       h.target.wider = 0;
-      benchShot(bench, session.round, three.size.width, three.size.height, h.target, phase !== "play", turn);
+      benchShot(bench, session.round, width, height, h.target, phase !== "play", turn);
       runtime.shot = dampShot(h.shot, h.target, dt, !h.framed || (lessMotion?.matches ?? false));
       // The view is of what is played with, not of Milo: nothing melts away round him.
       runtime.shotKeepsMilo = false;

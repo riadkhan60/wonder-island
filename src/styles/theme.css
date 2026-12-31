@@ -45,11 +45,14 @@
   /*
    * Letters as big as somebody has set them for all their pages, but never so
    * big that a card's words and buttons no longer fit in the window: the
-   * usual ones are left alone in every window from 320 by 304 pixels on.
+   * usual ones are left alone in every window from 320 by 304 pixels on. In a
+   * window bigger than 1280 by 720 they grow with it, and with them every card
+   * and button, which are measured in letters: a child sits as far from a big
+   * screen as from a small one.
    */
   html {
-    font-size: min(100%, 100vw / 18, 100vh / 19);
-    font-size: min(100%, 100vw / 18, 100dvh / 19);
+    font-size: max(min(100%, 100vw / 18, 100vh / 19), min(100vw / 80, 100vh / 45));
+    font-size: max(min(100%, 100vw / 18, 100dvh / 19), min(100vw / 80, 100dvh / 45));
   }
 
   html,

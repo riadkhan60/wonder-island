@@ -14,6 +14,7 @@ import { runtime } from "@/game/state/runtime";
 import { merge } from "../../lib/geometry";
 import { propMaterial } from "../../lib/materials";
 import { nearPartsShaded } from "../../lib/nearShade";
+import { inUsualLetters } from "../../lib/usualLetters";
 import { floorPress, golfPress, hillPress, hoopPress, wheelPress } from "../boards";
 import { frameStep, newHaloMaterial } from "../canyon/inPlay";
 import { fairView } from "./fairView";
@@ -70,7 +71,8 @@ function Pieces({ id }: { id: FairGameId }) {
 
   useFrame(({ camera, size }, rawDelta) => {
     const game = gameNow();
-    if (game?.id === id) drawn.current?.show(fairThings(game, { keys: !touch, screen: screenOf(size.width, size.height), pinOf }), frameStep(rawDelta), runtime.time, camera.position, lessMotion?.matches);
+    const { width, height } = inUsualLetters(size);
+    if (game?.id === id) drawn.current?.show(fairThings(game, { keys: !touch, screen: screenOf(width, height), pinOf }), frameStep(rawDelta), runtime.time, camera.position, lessMotion?.matches);
   });
 
   const board = BOARDS[id];

@@ -455,7 +455,7 @@ function buildTurtle(): FriendModel {
 
   return {
     body,
-    eyes: eyePair(0.16, 0.46, 0.052),
+    eyes: eyePair(0.16, 0.462, 0.052),
     arm,
     base: null,
     lift: 0,
@@ -588,7 +588,7 @@ function buildMonkey(): FriendModel {
 
   return {
     body,
-    eyes: eyePair(0.15, 0.458, 0.05),
+    eyes: eyePair(0.15, 0.464, 0.05),
     arm,
     base: null,
     lift: 0,
@@ -719,7 +719,7 @@ function buildHedgehog(): FriendModel {
 
   return {
     body,
-    eyes: eyePair(0.17, 0.42, 0.056),
+    eyes: eyePair(0.17, 0.43, 0.056),
     arm,
     base: null,
     lift: 0,
@@ -873,7 +873,7 @@ export function buildRaccoon(c: ColoursOf<"raccoon"> = FRIENDS.raccoon): FriendM
 
   return {
     body,
-    eyes: eyePair(0.18, 0.45, 0.055),
+    eyes: eyePair(0.18, 0.456, 0.055),
     arm,
     base: null,
     lift: 0,
@@ -1114,7 +1114,7 @@ function buildStegosaurus(): FriendModel {
 
   return {
     body,
-    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.012, 0.056),
+    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.008, 0.056),
     arm: frontLeg(0.58, 0.18, c.skin, c.shade, c.toe),
     base: null,
     lift: 0,
@@ -1193,7 +1193,7 @@ function buildTrex(): FriendModel {
 
   return {
     body,
-    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.012, 0.062),
+    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.008, 0.062),
     arm,
     base: null,
     lift: 0,
@@ -1367,7 +1367,7 @@ function buildAnkylosaurus(): FriendModel {
 
   return {
     body,
-    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.012, 0.056),
+    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.008, 0.056),
     arm: frontLeg(0.46, 0.18, c.skin, c.shade, c.toe),
     base: null,
     lift: 0,
@@ -1814,7 +1814,7 @@ function buildHippo(): FriendModel {
 
   return {
     body,
-    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.012, 0.06),
+    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.008, 0.06),
     arm,
     base: null,
     lift: 0,
@@ -2064,7 +2064,7 @@ function buildCapybara(): FriendModel {
 
   return {
     body,
-    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.012, 0.058),
+    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.004, 0.058),
     arm: leg(),
     base: null,
     lift: 0,
@@ -2210,7 +2210,7 @@ function buildToucan(): FriendModel {
 
   return {
     body,
-    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) + 0.01, 0.055),
+    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) + 0.015, 0.055),
     arm,
     base: null,
     lift: 0,
@@ -2856,7 +2856,7 @@ function buildSeahorse(): FriendModel {
 
   return {
     body,
-    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.012, 0.055),
+    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.008, 0.055),
     arm,
     base: null,
     lift: 0.35,
@@ -2933,7 +2933,7 @@ function buildOtter(): FriendModel {
 
   return {
     body,
-    eyes: eyePair(eyeX, skinZ(face, eyeX, eyeY) - 0.012, 0.052),
+    eyes: eyePair(eyeX, skinZ(face, eyeX, eyeY) - 0.003, 0.052),
     arm,
     base: null,
     lift: 0.3,
@@ -3135,7 +3135,7 @@ function buildDolphin(): FriendModel {
 
   return {
     body,
-    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.012, 0.055),
+    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.007, 0.055),
     arm,
     base: null,
     lift: 0.3,
@@ -3922,7 +3922,7 @@ export function buildLlama(c: ColoursOf<"llama"> = FRIENDS.llama): FriendModel {
 
   return {
     body,
-    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.012, 0.05),
+    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.008, 0.05),
     arm: leg(),
     base: null,
     lift: 0,
@@ -4509,7 +4509,7 @@ function buildCamel(): FriendModel {
 
   return {
     body,
-    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.012, 0.055),
+    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.008, 0.055),
     arm: leg(),
     base: null,
     lift: 0,
@@ -5351,7 +5351,7 @@ function buildMole(): FriendModel {
 
   return {
     body,
-    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.012, 0.045),
+    eyes: eyePair(eyeX, skinZ(head, eyeX, eyeY) - 0.008, 0.045),
     arm,
     base: null,
     lift: 0,

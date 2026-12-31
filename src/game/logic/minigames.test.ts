@@ -1804,6 +1804,9 @@ describe("what is said to a child who is stuck", () => {
     expect(show("opposites", "hot-cold", ["hot"])).toBe("The opposite of hot is cold!");
     expect(show("floating", "sinks", ["key"])).toBe("A key sinks. Put it on the sand!");
     expect(show("phases", "full")).toBe("The full moon goes in the row with the ring!");
+    // Trees and shadows have no names: the ring says which.
+    expect(show("heights", "3")).toBe("The tree with the ring is just as tall as this giraffe!");
+    expect(show("shadows", "stegosaurus")).toMatch(/^The shadow with the ring has .+!$/);
   });
 
   it("has whole, kind and short words for every piece of every round", () => {

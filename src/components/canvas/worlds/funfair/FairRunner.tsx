@@ -12,6 +12,7 @@ import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import { carouselTurn } from "@/game/world/funfair/rides";
+import { inUsualLetters } from "../../lib/usualLetters";
 import { newCarry } from "../peaks/carry";
 import { dampShot, newShot } from "../peaks/shots";
 import type { Roller } from "./bubble";
@@ -144,7 +145,7 @@ export function FairRunner() {
       runtime.shotKeepsMilo = true;
     } else if (stand) {
       const ride = stand.id === "coasting" && stand.state.riding ? aboard(stand.state) : null;
-      const { width, height } = three.size;
+      const { width, height } = inUsualLetters(three.size);
       runtime.carry = carryAtFair(stand, h.carry, screenOf(width, height));
       if (ride) rideShot(ride, width / height, h.target);
       else fairShot(stand, width, height, h.target);

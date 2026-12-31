@@ -8,6 +8,7 @@ import { driveFor, pressesFor, type PressKeys } from "@/game/logic/actionInput";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { BUILDINGS, supportHeight } from "@/game/world/harbour/layout";
+import { inUsualLetters } from "../../lib/usualLetters";
 import { CHASE_SHOT, chaseShot, followHeading } from "../canyon/drive";
 import { carryInCabin, newCarry } from "../peaks/carry";
 import { dampShot, newShot } from "../peaks/shots";
@@ -104,7 +105,8 @@ export function HarbourGames() {
     } else if (quay) {
       const spot = miloAt(quay);
       carryInCabin({ x: spot.x, y: spot.y, z: spot.z, facing: spot.yaw }, h.carry);
-      quayShot(quay, three.size.width, three.size.height, h.target);
+      const { width, height } = inUsualLetters(three.size);
+      quayShot(quay, width, height, h.target);
     }
     const framed = seated || quay !== null;
     runtime.carry = framed ? h.carry : null;
