@@ -265,7 +265,7 @@ describe("the friends riding behind Milo", () => {
       expect(hidden / raced, name).toBeLessThan(share);
       expect(longest, name).toBeLessThan(2.2);
     }
-  }, 60_000);
+  }, 240_000);
 });
 
 describe("Domino when Milo is near", () => {

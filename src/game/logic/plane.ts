@@ -172,6 +172,8 @@ const ROLL = [0, 4, 8] as const;
 const SEE = 26;
 /** She closes on the height she should be at in about this long. */
 const SPRING = 0.35;
+/** So near to its side she touches a thing. */
+const TOUCHES = 0.2;
 
 /** A plane as a kart is kept, whatever it is really. */
 export function asPlane(kart: Kart): Plane {
@@ -285,10 +287,11 @@ function roofAt(hall: Hall, x: number, z: number): number {
 // What is ahead of her
 // ---------------------------------------------------------------------------
 
-/** What there is to see from where she is: what she flies over, what she goes round, and which halls she is on her way through. */
+/** What there is to see from where she is: what she flies over, what she goes round, which of that she touches and could fly over, and which halls she is on her way through. */
 interface View {
   over: readonly AirRound[];
   beside: readonly AirRound[];
+  touched: readonly AirRound[];
   through: readonly (Through | null)[];
 }
 
@@ -302,14 +305,21 @@ function clears(plane: Plane, thing: AirRound, away: number): boolean {
 function look(plane: Plane, sky: AirSpace, down = 0): View {
   const over: AirRound[] = [];
   const beside: AirRound[] = [];
+  const touched: AirRound[] = [];
   for (const thing of sky.rounds) {
     const dx = thing.x - plane.x;
     const dz = thing.z - plane.z;
     const reach = SEE + thing.radius;
     if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
-    (clears(plane, thing, Math.hypot(dx, dz)) ? over : beside).push(thing);
+    const away = Math.hypot(dx, dz);
+    if (clears(plane, thing, away)) {
+      over.push(thing);
+      continue;
+    }
+    beside.push(thing);
+    if (thing.over && away < thing.radius + PLANE.body + TOUCHES) touched.push(thing);
   }
-  return { over, beside, through: sky.halls.map((hall) => wayThrough(plane, hall, down)) };
+  return { over, beside, touched, through: sky.halls.map((hall) => wayThrough(plane, hall, down)) };
 }
 
 /** The height of whatever is below a point: ground, water, a crown, a roof. */
@@ -337,6 +347,8 @@ function rising(plane: Plane, sky: AirSpace, view: View, air: number): number {
     const soon = Math.max(SPRING, far / Math.max(PLANE.fly, plane.speed));
     need = Math.max(need, (below(at.x, at.z, sky, view) + air - plane.y) / soon);
   }
+  // Between two crowns that stand too close together there is no way round: whatever she touches, she rises over.
+  for (const thing of view.touched) need = Math.max(need, (thing.top + air - plane.y) / SPRING);
   return need;
 }
 

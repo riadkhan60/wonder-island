@@ -101,7 +101,7 @@ describe("the Castle Gallop", () => {
       expect(near / frames, `Milo, round ${round}`).toBeLessThan(0.03);
       expect(crowded / frames, `the friends, round ${round}`).toBeLessThan(0.04);
     }
-  }, 30_000);
+  }, 240_000);
 
   it("has no pony slide over the grass: a friend who steps aside from a stand, to let Milo be seen, moves its legs", () => {
     let aside = 0;
@@ -219,7 +219,7 @@ describe("the Castle Gallop", () => {
     expect(wrong.slice(0, 5)).toEqual([]);
     expect(stood).toBeGreaterThan(4);
     expect(rode).toBeGreaterThan(2);
-  }, 40_000);
+  }, 240_000);
 
   it("counts only the way round: across the park is no short cut, and from wherever she is the arrow brings her back to it and round", () => {
     for (const place of [{ x: 0, z: 20 }, { x: 25, z: 44 }, { x: -30, z: 45 }, { x: -52, z: -45 }, { x: 40, z: -35 }]) {

@@ -443,11 +443,12 @@ digger, with a Scoop button added at the sand pile, and the other four are worke
 stands, with two or three big round buttons in the bottom corners of the screen for the crane, the
 scale and the ramp. The planks and the pipes are simply tapped. In the seven newest worlds the race
 and sometimes a second game are played at the controls of the engine, the boat, the dragonfly, the
-hover racer, the pony, the ball or the plane, just as Milo gets about between the games, and the
-others with a few big named buttons: "Whistle!", "Send it!", "Pay!", "All fair!", "Plant", "Shine".
-At Skylark Airfield three more games are flown, low over something to be looked at: there Buttercup
-keeps her height by herself and flies wherever the joystick or the arrow keys point, and a big
-button lets a parcel go or takes the photo.
+hover racer, the pony, the ball or the plane, just as Milo gets about between the games (beside a
+friend `E` is for the talk first, and once that friend has said everything it lets him hop out), and
+the others with a few big named buttons: "Whistle!", "Send it!", "Pay!", "All fair!", "Plant",
+"Shine". At Skylark Airfield three more games are flown, low over something to be looked at: there
+Buttercup keeps her height by herself and flies wherever the joystick or the arrow keys point, and a
+big button lets a parcel go or takes the photo.
 
 ## What is in the game
 
@@ -1907,6 +1908,10 @@ A few choices worth knowing about:
   need more room, so whatever had grown where one was set out (a tree, a rock, a bush) is taken out
   of the scenery, a flower or a tuft only if it would poke through a stone or the box, and
   everything else stays exactly where it was.
+- **Every path leads up to somebody.** A friend who stands beside a path has a little way leading up
+  to them, only painted on the ground (`waysTo` in `world/curves.ts`), so nothing on the island has
+  to move for it. The far sea melts into the sky: the haze takes its color from the horizon, through
+  the same sum the picture's tones go through (`canvas/lib/haze.ts`).
 - **State lives in three small stores**: what is happening right now (`gameStore`), what has been
   achieved and which world Milo is in (`progressStore`, saved) and settings (`settingsStore`,
   saved). Fast-changing values such as Milo's position sit in a plain object (`runtime`) that the
@@ -1982,11 +1987,12 @@ A few choices worth knowing about:
 - **Buttercup is a kart that can leave the ground.** On the ground `logic/plane.ts` rolls her as a
   kart in a low gear, on floats over water too. Once she is quick enough with Go held she lifts off,
   and the same two pedals are Up and Down. The air holds her up over whatever is below her: she
-  rises for a tree or a roof before she is there, slides round what stands taller, and comes all the
-  way down only where there is level ground or water with room to roll. Her rules know nothing of
-  the island. `logic/airfieldSite.ts` tells them what is there, and gathers it only when it is first
-  asked for, so nobody on another island waits for its trees to be grown. A loop is only drawn, over
-  a place that goes straight on under it, so it comes out right wherever it is flown.
+  rises for a tree or a roof before she is there, slides round what stands taller (and rises over
+  two treetops too close together to go between), and comes all the way down only where there is
+  level ground or water with room to roll. Her rules know nothing of the island.
+  `logic/airfieldSite.ts` tells them what is there, and gathers it only when it is first asked for,
+  so nobody on another island waits for its trees to be grown. A loop is only drawn, over a place
+  that goes straight on under it, so it comes out right wherever it is flown.
 - **The Ring Race has no clock and no leader to catch.** In `logic/ringRace.ts` each friend likes to
   be at a place of their own, some ahead of Milo and some behind, and the more rings he flies
   through, the further back that is: there is somebody to chase at any pace, and the rings are what
@@ -2791,7 +2797,9 @@ The target is a mid-range Android phone.
   hanging over them, out of the way of friends, stars, gems and play mats, and all of them in reach
   from where Milo starts. `tunes.test.ts` follows the tune game step by step: a tune never asks for
   the same stone twice in a row, a wrong stone plays the same tune again and loses nothing, and a
-  stone Milo only crosses on his way to the right one does not count.
+  stone Milo only crosses on his way to the right one does not count. `inTheWay.test.ts` holds the
+  trees to keep out of the way: of the balloon in the first picture, of Milo and a friend in a talk,
+  and of a star or a little one a child walks straight up to.
 - The mountain's four games have tests of their own in `src/game/logic`, and none of them has a
   clock. The sled race says "Ready, steady, go!" in words and never counts down in numbers, calls
   every fork once and well before the sled gets there, gives a whoosh for each fork passed on the
@@ -2840,22 +2848,23 @@ The target is a mid-range Android phone.
   a tenth of the kart's best, or stands still half the time, is in the first three by the third
   round; and the back of the field is never so far behind that the front comes round to lap it. A
   friend Milo gets past is named no more often than every five seconds however many he gets past,
-  and the whole field finishes the same on a phone that manages thirty frames a second. At Sum Gates
-  a gate with another number is marked on every row and the same sum stays to be tried; after two
-  slips the right gate lights up on every row. The Long Jump flies the kart from each line to the
-  middle of the pad of the same number, says whether a jump was too short or too far, and after
-  misses shows the pad, then lights the line, then puts the kart on it. Parcel Post never sends two
-  parcels of a game to the same house, lights the house up after two stops at others and, after
-  three, shows an arrow along a way a kart can drive, round fences and walls, from every house to
-  every other. Park It! puts a different number on each of its five signs and counts a kart parked
-  nose in, backed in or right across the bay. In Kart Skittles a kart that is never steered always
-  knocks something over and never everything, and after two misses the set is stood in the middle of
-  the lane. Each game with a question can be finished by a child who does not yet know the answers:
-  by driving down the middle at Sum Gates, pressing go at the Long Jump, driving from house to
-  house, parking in one bay after another or trying Arlo's answers in turn. All six play the same on
-  a phone that manages thirty frames a second, and go on from where they were after a long pause in
-  the background. Getting in and out of the kart has tests too: Milo hops in only from beside it, a
-  moving kart is pulled up before he is set down, and he is set down clear of everything, on dry
+  and the whole field finishes the same on a phone that manages thirty frames a second. Racers far
+  from Milo are checked to make up their minds less often and to stay on the road all the same. At
+  Sum Gates a gate with another number is marked on every row and the same sum stays to be tried;
+  after two slips the right gate lights up on every row. The Long Jump flies the kart from each line
+  to the middle of the pad of the same number, says whether a jump was too short or too far, and
+  after misses shows the pad, then lights the line, then puts the kart on it. Parcel Post never
+  sends two parcels of a game to the same house, lights the house up after two stops at others and,
+  after three, shows an arrow along a way a kart can drive, round fences and walls, from every house
+  to every other. Park It! puts a different number on each of its five signs and counts a kart
+  parked nose in, backed in or right across the bay. In Kart Skittles a kart that is never steered
+  always knocks something over and never everything, and after two misses the set is stood in the
+  middle of the lane. Each game with a question can be finished by a child who does not yet know the
+  answers: by driving down the middle at Sum Gates, pressing go at the Long Jump, driving from house
+  to house, parking in one bay after another or trying Arlo's answers in turn. All six play the same
+  on a phone that manages thirty frames a second, and go on from where they were after a long pause
+  in the background. Getting in and out of the kart has tests too: Milo hops in only from beside it,
+  a moving kart is pulled up before he is set down, and he is set down clear of everything, on dry
   ground, on whichever side has room. Without a browser the models are checked as well: Juno and her
   kits, Zola, Ozzie, Roxy, Humphrey, Daisy and Arlo, the karts and the racers Skip, Pepper and
   Monty, Milo at the wheel, the number gates, skittles, parcels, bay signs and pad markers, the

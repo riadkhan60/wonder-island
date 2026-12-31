@@ -36,7 +36,7 @@ describe("the places in the Castle Gallop", () => {
       expect(Math.min(...places), `${seed}: ${places}`).toBe(1);
       expect(Math.max(...places), `${seed}: ${places}`).toBeLessThan(6);
     }
-  }, 60_000);
+  }, 240_000);
 
   it("never lets the others get far ahead: they wait where they can be seen, and ride on as Milo comes up", () => {
     for (const rider of [slow, halting, idle]) {

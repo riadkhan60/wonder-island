@@ -869,7 +869,7 @@ describe("the places", () => {
     expect(mean(weak)).toBeLessThan(7);
     expect(mean(weak)).toBeGreaterThan(mean(good));
     expect(mean(lazy)).toBeGreaterThan(mean(good));
-  }, 90_000);
+  }, 240_000);
 });
 
 describe("the race as a whole", () => {

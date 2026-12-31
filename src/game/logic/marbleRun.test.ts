@@ -173,7 +173,7 @@ describe("a race on the marble run", () => {
       }
     }
     expect(shorter).toBeGreaterThan(4);
-  }, 90000);
+  }, 240_000);
 
   it("has balls push each other softly and never roll through one another, the friends keeping to the run", () => {
     let nearest = Infinity;

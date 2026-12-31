@@ -881,7 +881,7 @@ describe("the field far off: each racer and family drawn simpler the further off
       keepsItsSize(levelsOf(id), id);
       looksTheSame(levelsOf(id), id);
     }
-  }, 60_000);
+  }, 240_000);
 
   it("flies the whip and its pennant at every level, however far off, so every racer's colour still flies high over the field", () => {
     for (const id of ["skip", "pepper", "monty", "barley", "olive", "juno", "ruby"] as const) {

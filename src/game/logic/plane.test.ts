@@ -339,6 +339,8 @@ describe("what holds her up", () => {
           // Steered at it from close by, all the way.
           fly(aloft({ x, z: 34, speed }), 7, (_, now) => ({ ...NONE, steer: Math.max(-1, Math.min(1, steer + 2 * Math.sin(now.yaw - Math.atan2(-now.x, 60 - now.z)))) }), sky, STEP, (now, before) => {
             expect(Math.hypot(now.x, now.z - 60), `${label}, steered at it`).toBeGreaterThan(3 + 1.1);
+            // Round it, and not up along it.
+            expect(now.y, `${label}, steered at it`).toBeLessThan(10.5);
             expect(Math.hypot(now.x - before.x, now.z - before.z), `${label}, steered at it`).toBeLessThan(0.45);
           });
         }
@@ -359,6 +361,30 @@ describe("what holds her up", () => {
         expect((plane.x - 4) * Math.sin(angle) + (plane.z - 58) * Math.cos(angle), `${way}, ${aside}`).toBeGreaterThan(20);
       }
     }
+  });
+
+  it("rises over crowns that stand too close together to go between, however she comes at them, and never hangs before them", () => {
+    const held: string[] = [];
+    for (const gap of [0, 0.5, 1.2, 2]) {
+      for (const third of [[], [tree(0, 43, { radius: 1.6, top: 12 })], [tower(5.5, 41, { top: 18 })]]) {
+        const half = 1.6 + gap / 2;
+        const grove = rough({ rounds: [tree(-half, 40, { radius: 1.6, top: 11 }), tree(half, 40, { radius: 1.6, top: 11 }), ...third] });
+        for (let x = -1.5; x <= 1.5; x += 0.25) {
+          for (const hands of [DOWN, NONE, { ...DOWN, steer: 0.15 }]) {
+            const label = `${gap} between them, ${third.length} behind, ${x} aside, ${hands.brake ? "down" : "nothing"} ${hands.steer}`;
+            let [still, longest] = [0, 0];
+            fly(aloft({ x, z: 24, y: 3 }), 8, hands, grove, STEP, (now, before) => {
+              still = Math.hypot(now.x - before.x, now.z - before.z) < 0.06 ? still + STEP : 0;
+              longest = Math.max(longest, still);
+              for (const t of grove.rounds) if (now.y < t.top - 0.3) expect(Math.hypot(now.x - t.x, now.z - t.z), label).toBeGreaterThan(t.radius + 0.7);
+              expect(Math.hypot(now.x - before.x, now.y - before.y, now.z - before.z), label).toBeLessThan(0.75);
+            });
+            if (longest > 0.9) held.push(`${label}: ${longest.toFixed(1)} s`);
+          }
+        }
+      }
+    }
+    expect(held).toEqual([]);
   });
 
   it("is turned for home at the edge of the sky, and told of it once", () => {

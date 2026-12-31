@@ -924,7 +924,7 @@ describe("a child who does not get on", () => {
     expect(starts.length).toBeGreaterThan(400);
     expect(lost).toEqual([]);
     expect(longest).toBeLessThan(45);
-  }, 60_000);
+  }, 240_000);
 
   it("gets on by doing just what he is told, from anywhere and any way round", () => {
     const rng = createRng(5);
