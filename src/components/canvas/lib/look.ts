@@ -41,12 +41,19 @@ const inUse = new Map<THREE.Material, Kind>();
 
 const forKind = (kind: Kind) => patches().filter((patch) => patch.kinds.includes(kind));
 
-/** What sets the shaders of a kind of thing apart from those it had before there were any upgrades: nothing at all while none that changes it is on. */
-export const lookOf = (kind: Kind): string =>
-  forKind(kind)
+/**
+ * What sets the shaders of a kind of thing apart from those it had before
+ * there were any upgrades: nothing at all while none that changes it is on.
+ * The kind is part of it, as an upgrade may add one thing to somebody and
+ * another to a road, whose shaders are the same otherwise.
+ */
+export const lookOf = (kind: Kind): string => {
+  const added = forKind(kind)
     .filter(({ upgrade }) => look[upgrade] > 0)
     .map(({ upgrade }) => ` ${upgrade} ${look[upgrade]}`)
     .join("");
+  return added && ` ${kind}${added}`;
+};
 
 const forget = ({ target }: { target: THREE.Material }): void => {
   inUse.delete(target);

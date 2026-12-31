@@ -72,8 +72,16 @@ describe("a dressed material with upgrades on", () => {
     }
     expect(names.size).toBe(looks.length);
     takeLook(with_({ displacement: 2, subsurface: 2 }));
-    expect(material.customProgramCacheKey()).toBe("scenery-4 subsurface 2");
+    expect(material.customProgramCacheKey()).toBe("scenery-4 scenery subsurface 2");
     expect(dress(new THREE.MeshLambertMaterial(), "body", "body-1").customProgramCacheKey()).toBe("body-1");
+  });
+
+  it("goes by a name of its own for every kind of thing, as what is added may differ between two that have the same shader otherwise", () => {
+    const [prop, scenery] = (["prop", "scenery"] as const).map((kind) => dress(new THREE.MeshLambertMaterial(), kind));
+    expect(prop.customProgramCacheKey()).toBe(scenery.customProgramCacheKey());
+    takeLook(with_({ scannedTextures: 1 }));
+    expect(made(prop).fragmentShader).not.toBe(made(scenery).fragmentShader);
+    expect(prop.customProgramCacheKey()).not.toBe(scenery.customProgramCacheKey());
   });
 
   it("is always given what the shaders of its kind read, whichever of them it has just now, for it keeps those it had", () => {
