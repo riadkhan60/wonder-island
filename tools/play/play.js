@@ -17,6 +17,7 @@
 //   LOGS=80                      how many lines of the page's console to print at the end
 //   HUD=<file.json>              keep a copy of every screen the games show, for scenarios/games-fit.js
 //   FRAME=1                      the game runs in a frame of the page that is opened (see frame-host.js)
+//   LOOK=old                     the game as it was drawn before the new look; LOOK=new puts all ten upgrades on
 //
 // Playwright and its browser come with the cloud container: never install them.
 const { chromium } = require('playwright');
@@ -65,6 +66,7 @@ async function framed(page) {
   const game = process.env.FRAME === '1' ? await framed(page) : page;
   // The game's test hooks (src/game/debug/debugBridge.ts) are on in development, or with ?debug in the address.
   await game.waitForFunction(() => window.__WONDER__ && window.__WONDER__.game.getState().worldReady, null, { timeout: 120000 });
+  if (process.env.LOOK) await game.evaluate((newLook) => window.__WONDER__.settings.getState().update({ graphics: { newLook, off: [] } }), process.env.LOOK !== 'old');
   const helpers = {
     shot: (name) => page.screenshot({ path: path.join(shots, name + '.png') }),
     snap: () => game.evaluate(() => window.__WONDER__.snapshot()),

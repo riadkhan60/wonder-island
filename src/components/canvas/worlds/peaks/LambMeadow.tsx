@@ -15,12 +15,11 @@ import { runtime } from "@/game/state/runtime";
 import { terrainHeight } from "@/game/world/peaks/terrain";
 import { spawnBurst } from "../../effects/particleBus";
 import { ADDS_LIGHT } from "../../lib/addsLight";
-import { getGlowTexture, propMaterial, solidMaterial } from "../../lib/materials";
+import { getGlowTexture, solidMaterial } from "../../lib/materials";
 import { actionView } from "./actionView";
 import { buildLamb } from "./creatures";
 import {
   dotGlow,
-  gateTurn,
   hopRate,
   inPen,
   insidePen,
@@ -39,8 +38,8 @@ import {
   WAY,
   type LambDoing,
 } from "./herdView";
-import { buildPenGate, PEN_GATE, penGateLength } from "./models";
-import { LAMB_BELLS, PENS } from "./palette";
+import { LAMB_BELLS } from "./palette";
+import { PenGates } from "./penGates";
 
 /** The most lambs in any round of the round-up. */
 const FLOCK = 6;
@@ -392,10 +391,9 @@ interface LambBlock {
  * him walking through them; each starts to once he is clear of it.
  */
 export function LambPens() {
-  const gates = useMemo(() => HERD_FIELD.pens.map((pen) => buildPenGate(penGateLength(pen), PENS[pen.bell])), []);
-  useEffect(() => () => gates.forEach((gate) => gate.dispose()), [gates]);
+  const gates = useMemo(() => new PenGates(), []);
+  useEffect(() => () => gates.dispose(), [gates]);
 
-  const leaves = useRef<(THREE.Mesh | null)[]>([]);
   const held = useRef({
     shut: HERD_FIELD.pens.map(() => 0),
     /** Whether each pen's gate is to be shut: once it is, it stays shut until the round is over. */
@@ -419,10 +417,7 @@ export function LambPens() {
       if (!penShut(herd, pen) || insidePen(pen, milo)) h.latched[p] = false;
       else if (!inPen(pen, milo)) h.latched[p] = true;
       h.shut[p] = expDamp(h.shut[p], h.latched[p] ? 1 : 0, GATE_SWING, dt);
-      ([-1, 1] as const).forEach((side, k) => {
-        const leaf = leaves.current[p * 2 + k];
-        if (leaf) leaf.rotation.y = gateTurn(side, h.shut[p]);
-      });
+      gates.swing(p, h.shut[p]);
       const blocks = h.latched[p] && h.shut[p] > GATE_SHUT && (h.blocking[p] || !inPen(pen, milo));
       if (blocks !== h.blocking[p]) {
         h.blocking[p] = blocks;
@@ -450,27 +445,9 @@ export function LambPens() {
 
   return (
     <>
-      {HERD_FIELD.pens.flatMap((pen, p) => {
-        const front = pen.z + pen.halfDepth;
-        return ([-1, 1] as const).map((side, k) => {
-          const x = pen.x + side * (pen.halfWidth - PEN_GATE.inset);
-          return (
-            <mesh
-              key={`${pen.id}-${side}`}
-              name={`${pen.id} gate`}
-              ref={(mesh) => {
-                leaves.current[p * 2 + k] = mesh;
-              }}
-              geometry={gates[p]}
-              material={propMaterial}
-              position={[x, terrainHeight(x, front), front]}
-              rotation={[0, gateTurn(side, 0), 0]}
-              castShadow
-              receiveShadow
-            />
-          );
-        });
-      })}
+      {gates.meshes.map((mesh) => (
+        <primitive key={mesh.name} object={mesh} />
+      ))}
       <RigidBody type="fixed" colliders={false}>
         {HERD_FIELD.pens.map((pen, p) => {
           if (!blocking[p]) return null;

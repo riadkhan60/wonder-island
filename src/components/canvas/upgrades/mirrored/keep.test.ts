@@ -65,8 +65,8 @@ describe("the island in its water, kept by the water", () => {
     expect(steps.before).toBe(made[1].draw);
   });
 
-  it("is left out where not one draw call is left for it, which is so on Breezy Peaks alone", () => {
-    expect(WORLD_IDS.filter((id) => callsFor(id) < 1)).toEqual(["peaks"]);
+  it("would be left out where not one draw call is left for it, which is so nowhere", () => {
+    expect(WORLD_IDS.filter((id) => callsFor(id) < 1)).toEqual([]);
     calls.none = true;
     const end = keep("forest");
     expect(steps.before).toBeNull();

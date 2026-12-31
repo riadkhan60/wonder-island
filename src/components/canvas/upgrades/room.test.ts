@@ -30,13 +30,14 @@ describe("the room each island has left for what the new look adds", () => {
     for (const id of WORLD_IDS) if (id !== "canyon") expect(roomFor(id, "leaves"), id).toBeGreaterThan(roomFor(id, "rocks"));
   });
 
-  it("leaves the mirror the draw calls that nothing else needs, and never less than none", () => {
+  it("leaves the mirror the draw calls that nothing else needs, and at least one on every island", () => {
     for (const id of WORLD_IDS) {
-      expect(callsFor(id), id).toBeGreaterThanOrEqual(0);
+      expect(callsFor(id), id).toBeGreaterThanOrEqual(1);
       expect(callsFor(id) + HEAVIEST[id].calls + SPOKEN_FOR, id).toBeLessThanOrEqual(ALLOWED.calls);
       expect(callsFor(id), id).toBeLessThanOrEqual(14);
     }
     expect(callsFor("forest")).toBe(14);
-    expect(callsFor("peaks")).toBe(0);
+    // Breezy Peaks asks for more of them than any other island does.
+    expect(callsFor("peaks")).toBe(2);
   });
 });

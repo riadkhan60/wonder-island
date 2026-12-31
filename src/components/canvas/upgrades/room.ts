@@ -24,7 +24,7 @@ export const HEAVIEST: Readonly<Record<WorldId, { calls: number; triangles: numb
   jungle: { calls: 124, triangles: 244_390 },
   moon: { calls: 125, triangles: 134_590 },
   reef: { calls: 131, triangles: 258_099 },
-  peaks: { calls: 143, triangles: 279_151 },
+  peaks: { calls: 140, triangles: 279_151 },
   canyon: { calls: 127, triangles: 365_000 },
   town: { calls: 132, triangles: 190_902 },
   railway: { calls: 123, triangles: 324_312 },

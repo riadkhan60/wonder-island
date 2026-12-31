@@ -126,7 +126,8 @@ Skylark Airfield.
 
 Five scenarios compare the game as it was drawn before the ten graphics upgrades with the game as
 it is drawn with them (`docs/superpowers/specs/2026-12-31-graphics-upgrade-design.md`). All of them
-need the built game and `'?debug'`. Each says at its top what can be asked of it.
+need the built game and `'?debug'`. Each says at its top what can be asked of it. Every other
+scenario plays the game as it is, and with `LOOK=old` as it was drawn before.
 
 | Script | What it tells |
 | --- | --- |
