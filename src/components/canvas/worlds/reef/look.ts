@@ -168,7 +168,7 @@ export const REEF_LOOK: WorldLook = {
     groundBounce: LIGHT.groundBounce,
     bounceStrength: 2,
   },
-  water: WATER,
+  water: { ...WATER, below: true },
   // No clouds down here.
   cloud: null,
   blobShadow: "#4f7896",

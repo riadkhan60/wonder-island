@@ -9,11 +9,15 @@ import { SKY_POOL } from "@/game/world/jungle/sites";
 import { terrainHeight } from "@/game/world/jungle/terrain";
 import type { Vec3 } from "../../lib/geometry";
 import { getGlowTexture, sharedUniforms, stillMaterial } from "../../lib/materials";
+import { useWorldLook } from "../../lib/sceneWorld";
 import { useQuality } from "../../lib/useQuality";
+import { useUpgrades } from "../../lib/useUpgrades";
 import { RockMesh } from "../../upgrades/RockMesh";
 import type { Drawn } from "../../upgrades/useRugged";
+import { waterLookOf } from "../../world/waterMaterial";
 import { buildFallsRock, buildFallsSheet, buildSkyPool } from "./models";
 import { FALLS as FALLS_COLOURS } from "./palette";
+import { rippled } from "./skyPool";
 
 /** The falling water floats this far above the curve it follows, so that no rock at the rim ever comes up through it. */
 const LIFT = 0.15;
@@ -126,7 +130,7 @@ const blob = new THREE.Object3D();
 export function Falls() {
   const { butterflies } = useQuality();
   const mists = butterflies <= 3 ? 4 : 9;
-  const { cliff, rock, sheet, stream, water, pool, poolMaterial, foam, foamMaterial, mist, mistMaterial } = useMemo(() => {
+  const { cliff, rock, sheet, stream, water, pool, foam, foamMaterial, mist, mistMaterial } = useMemo(() => {
     const cliff = buildFallsRock();
     const sheet = buildFallsSheet();
     const length = sheet.attributes.uv.getY(sheet.attributes.uv.count - 1);
@@ -153,8 +157,6 @@ export function Falls() {
     });
     water.name = "falls";
     const pool = buildSkyPool();
-    const poolMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false });
-    poolMaterial.name = "sky-pool";
     // Round, puffy blobs of foam: rounder than a plain twenty-sided ball, so they read as froth and not as chips of ice.
     const foam = new THREE.IcosahedronGeometry(1, 1);
     // Smooth and a little aglow, so the froth looks soft and bright rather than like white stones.
@@ -168,14 +170,21 @@ export function Falls() {
     // The rock lies on the slope, and stays as it is wherever water runs over it.
     const wet = [sheet, stream].flatMap(({ attributes: { position } }) => Array.from({ length: position.count }, (_, i): Vec3 => [position.getX(i), position.getY(i), position.getZ(i)]));
     const rock: Drawn = { ground: terrainHeight, casts: false, still: wet };
-    return { cliff, rock, sheet, stream, water, pool, poolMaterial, foam, foamMaterial, mist, mistMaterial };
+    return { cliff, rock, sheet, stream, water, pool, foam, foamMaterial, mist, mistMaterial };
   }, []);
   useEffect(
     () => () => {
-      for (const disposable of [cliff, sheet, stream, water, pool, poolMaterial, foam, foamMaterial, mist, mistMaterial]) disposable.dispose();
+      for (const disposable of [cliff, sheet, stream, water, pool, foam, foamMaterial, mist, mistMaterial]) disposable.dispose();
     },
-    [cliff, sheet, stream, water, pool, poolMaterial, foam, foamMaterial, mist, mistMaterial],
+    [cliff, sheet, stream, water, pool, foam, foamMaterial, mist, mistMaterial],
   );
+  const { ripples } = waterLookOf(useWorldLook(), useUpgrades());
+  const poolMaterial = useMemo(() => {
+    const material = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false });
+    material.name = "sky-pool";
+    return rippled(material, { ripples });
+  }, [ripples]);
+  useEffect(() => () => poolMaterial.dispose(), [poolMaterial]);
 
   const foamMesh = useRef<THREE.InstancedMesh>(null);
   const mistMesh = useRef<THREE.InstancedMesh>(null);

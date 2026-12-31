@@ -1,0 +1,146 @@
+/** Small waves on the light of the water: real sizes, two ways to go, calm far off, and nothing on it that flashes. */
+import { beforeAll, describe, expect, it } from "vitest";
+import { given, returned, worksOut } from "@/test/glsl";
+import { SUN } from "@/game/world/light";
+import { finish } from "../lib/background";
+import { CHANNELS, rippleSteps, SIZE } from "./rippleMap";
+import { calmAt, CALM, LAYERS, RIPPLE_SUMS, ripplesOn, SHARES, sparkleAt, SPARKLES, STEEP } from "./ripples";
+
+/** How tall Milo is. */
+const MILO = 1.7;
+const turnBetween = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+describe("the layers of the ripples", () => {
+  it("are as wide as they were asked for: one about ten times as long as Milo, one about three times", () => {
+    expect(LAYERS[0].size / MILO).toBeCloseTo(10, 0);
+    expect(LAYERS[1].size / MILO).toBeCloseTo(3, 0);
+  });
+
+  it("lie different ways and go different ways, so that the water never slides along as one picture", () => {
+    LAYERS.forEach((one, i) =>
+      LAYERS.slice(i + 1).forEach((other) => {
+        expect(turnBetween(one.turned, other.turned)).toBeGreaterThan(0.6);
+        expect(turnBetween(one.way, other.way)).toBeGreaterThan(1.2);
+      }),
+    );
+  });
+
+  it("go slowly, as water does on a calm day", () => {
+    for (const { pace } of LAYERS) {
+      expect(pace).toBeGreaterThan(0.2);
+      expect(pace).toBeLessThan(0.6);
+    }
+  });
+
+  it("do not come round to the same picture within any stretch of water that is seen at once", () => {
+    // Where the small one fits into the big one a whole number of times, the two would repeat together.
+    const fits = LAYERS[0].size / LAYERS[1].size;
+    expect(Math.abs(fits - Math.round(fits))).toBeGreaterThan(0.1);
+  });
+});
+
+describe("how much is seen of them", () => {
+  let steepness: number[];
+  beforeAll(() => {
+    const map = finish(rippleSteps());
+    const at = (i: number, channel: number) => map[i * 4 + channel] / 127.5 - 1;
+    // The two layers have nothing to do with each other, so any two places in the map may lie on top of each other.
+    steepness = Array.from({ length: 5000 }, (_, n) => {
+      const [i, j] = [(n * 7919) % (SIZE * SIZE), (n * 104729 + 12345) % (SIZE * SIZE)];
+      const lean = (channel: number) => at(i, channel) * SHARES.big + at(j, channel) * SHARES.small;
+      return STEEP * Math.hypot(lean(CHANNELS.slopeX), lean(CHANNELS.slopeZ));
+    }).sort((a, b) => a - b);
+  });
+
+  it("is a gentle swell: hardly anywhere steeper than about 0.4, and never flat", () => {
+    expect(steepness[Math.floor(steepness.length * 0.95)]).toBeLessThan(0.42);
+    expect(steepness[steepness.length - 1]).toBeLessThan(0.7);
+    expect(steepness[Math.floor(steepness.length * 0.5)]).toBeGreaterThan(0.1);
+  });
+
+  it("goes down to about a third far off, where they would only shimmer", () => {
+    expect(calmAt(0)).toBe(1);
+    expect(calmAt(CALM.from)).toBe(1);
+    expect(calmAt(CALM.to)).toBeCloseTo(0.3, 6);
+    expect(calmAt(700)).toBeCloseTo(0.3, 6);
+    const card = worksOut(returned(RIPPLE_SUMS, "calmAt"), "far");
+    for (const far of [3, 25, 60, 90, 300]) expect(card(far)).toBeCloseTo(calmAt(far), 3);
+  });
+});
+
+describe("the sparkles where the sun mirrors", () => {
+  it("take longer than a second to come and longer than a second to go, each at a time of its own", () => {
+    for (const luck of [0, 0.3, 0.7, 1]) {
+      const light = (time: number) => sparkleAt(time, luck, 0.4);
+      let [from, lit] = [NaN, 0];
+      for (let time = 0; time < 40; time += 0.01) {
+        const now = light(time);
+        // It never gets brighter or darker by more than so much within a tenth of a second.
+        expect(Math.abs(light(time + 0.1) - now)).toBeLessThan(0.14);
+        if (now > 0.02 && light(time - 0.01) <= 0.02) from = time;
+        if (now <= 0.02 && light(time - 0.01) > 0.02 && from > 0) {
+          expect(time - from).toBeGreaterThan(2);
+          lit++;
+        }
+      }
+      expect(lit).toBeGreaterThan(3);
+    }
+  });
+
+  it("are few", () => {
+    // Even if all of them shone at once there would be no more than one in every ten square metres.
+    expect(SPARKLES.share / SPARKLES.apart ** 2).toBeLessThan(0.1);
+  });
+
+  it("are worked out by the graphics card as they are here", () => {
+    const card = worksOut(given(RIPPLE_SUMS, "light"), "time", "luck");
+    for (const [time, luck, begins] of [[3, 0.2, 0.9], [7.5, 0.8, 0.1], [11, 0.5, 0.5]]) {
+      expect(card(time, { x: begins, z: luck })).toBeCloseTo(sparkleAt(time, luck, begins), 3);
+    }
+  });
+});
+
+describe("the words for the graphics card", () => {
+  it("know the sun of the game", () => {
+    const long = Math.hypot(SUN.x, SUN.y, SUN.z);
+    const [x, y, z] = /TO_SUN = vec3\( (\S+), (\S+), (\S+) \)/.exec(RIPPLE_SUMS)!.slice(1).map(Number);
+    expect(x).toBeCloseTo(SUN.x / long, 3);
+    expect(y).toBeCloseTo(SUN.y / long, 3);
+    expect(z).toBeCloseTo(SUN.z / long, 3);
+  });
+
+  it("turn a slope back from the way its layer lies to the way the world does", () => {
+    // Along the way a layer lies its own x runs: a slope along it has to come out along it.
+    const slope = /return vec3\( ([^,]+), ([^,]+), read\.z \);/.exec(RIPPLE_SUMS)!;
+    for (const turned of [0, 0.7, 2.2, 4.1]) {
+      const turn = { x: Math.cos(turned), y: Math.sin(turned) };
+      const along = slope.slice(1).map((sum) => worksOut(sum, "lean", "turn")({ x: 1, y: 0 }, turn));
+      expect(along[0]).toBeCloseTo(turn.x, 9);
+      expect(along[1]).toBeCloseTo(turn.y, 9);
+      const across = slope.slice(1).map((sum) => worksOut(sum, "lean", "turn")({ x: 0, y: 1 }, turn));
+      expect(across[0]).toBeCloseTo(-turn.y, 9);
+      expect(across[1]).toBeCloseTo(turn.x, 9);
+    }
+  });
+
+  it("read the map twice for a phone, and no more than four times for a big screen", () => {
+    const readings = (strength: 1 | 2) => ripplesOn(strength).split("rippleOf(").length - 1;
+    expect(readings(1)).toBe(2);
+    expect(readings(2)).toBeGreaterThan(2);
+    expect(readings(2)).toBeLessThanOrEqual(4);
+    expect(RIPPLE_SUMS.split("texture2D(")).toHaveLength(2);
+  });
+
+  it("let everything about the ripples rise together once their map is there", () => {
+    for (const strength of [1, 2] as const) {
+      const text = ripplesOn(strength);
+      // Still water before that: no slope, no net of light, no path of the sun and no sparkles.
+      expect(given(text, "calm")).toMatch(/^uRippling \* /);
+      expect(text.match(/uRippling/g)!.length).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it("go by the time that stands still when the game does, and by no other", () => {
+    for (const text of [RIPPLE_SUMS, ripplesOn(1), ripplesOn(2)]) expect(text).not.toContain("uTime");
+  });
+});

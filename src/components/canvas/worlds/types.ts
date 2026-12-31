@@ -70,6 +70,8 @@ export interface WorldLook {
     foam: string;
     /** Open sea that is flown over: with small white crests here and there, which also show how fast one is flying. */
     wide?: boolean;
+    /** Not the top of the water but the blue of the deep, seen from under water: nothing ripples on it or mirrors in it. */
+    below?: boolean;
   };
   /** The colour of the clouds that drift round the island, or null where the sky has none. */
   cloud: string | null;
