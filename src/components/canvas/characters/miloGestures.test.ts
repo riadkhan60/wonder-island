@@ -118,7 +118,11 @@ describe("leaving a gesture", () => {
   it("takes a fifth of a second, whatever he was in the middle of", () => {
     const pose = gesture("wave", GESTURES.wave.seconds / 2, newGesture());
     const still = newGesture();
-    for (let i = 0; i < 12; i++) settle(pose, still, 1 / 60);
+    // In the first picture he has hardly begun to: nothing jumps.
+    const { faces } = pose;
+    settle(pose, still, 1 / 60);
+    expect(pose.faces).toBeGreaterThan(0.6 * faces);
+    for (let i = 1; i < 12; i++) settle(pose, still, 1 / 60);
     for (const [name, value] of numbers(pose)) expect(Math.abs(value), name).toBeLessThan(0.12);
   });
 });

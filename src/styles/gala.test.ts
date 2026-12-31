@@ -213,7 +213,10 @@ describe("the last card", () => {
         const line = (selector: string) => (rules[selector].display === "none" ? 0 : Math.max(1.2 * px(rules[selector]["font-size"]), px(rules[selector]["min-block-size"] ?? "0px")));
         const [, least] = /minmax\(([\w.]+), 1fr\)/.exec(card["grid-template-rows"] ?? card["grid-template"])!;
         const button = px(rules[".finale__back .btn"]["min-block-size"]) + parseFloat(rules[".finale__back .btn"]["--drop"]) + px(rules[".finale__back"]["margin-block-start"]);
-        expect(2 * px(partsOf(padding)[0]) + line(".finale__title") + line(".finale__thanks") + px(least) + button, `${wide}x${high}`).toBeLessThanOrEqual(high - 2.4 * 16);
+        const rest = 2 * px(partsOf(padding)[0]) + line(".finale__title") + line(".finale__thanks") + button;
+        expect(rest + px(least), `${wide}x${high}`).toBeLessThanOrEqual(high - 2.4 * 16);
+        // Down to here one whole name is to be seen, though the thanks, which are said aloud, have to go for it.
+        if (high >= 220) expect(high - 2.4 * 16 - rest, `${wide}x${high}: the names`).toBeGreaterThanOrEqual(px(rules[".finale__one"]["min-block-size"]));
       }
     }
   });

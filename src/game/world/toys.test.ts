@@ -24,6 +24,13 @@ describe.each(WORLD_IDS)("what answers on %s when Milo bumps into it", (id) => {
     expect(toys(id)).toBe(list);
   });
 
+  it("is every stone, stump and bale that he can hop up on", () => {
+    // Not the steps that go all round a high place, nor the nine stones in the castle's ford: they lie in the water, and each has a letter of its own.
+    const alone = world.steps.filter(({ x, z, radius }) => radius < 1.6 && world.steps.every((other) => other.radius <= radius || Math.hypot(other.x - x, other.z - z) > other.radius) && (id !== "castle" || Math.hypot(x + 31.5, z - 9.1) > 5));
+    expect(alone.length).toBeGreaterThanOrEqual(3);
+    for (const { x, z } of alone) expect(list.some((toy) => Math.hypot(toy.x - x, toy.z - z) < 0.6), `${x}, ${z}`).toBe(true);
+  });
+
   it("stands on the island, with a size that can be believed, and nothing twice", () => {
     for (const toy of list) {
       const where = `${toy.kind} at ${toy.x.toFixed(1)}, ${toy.z.toFixed(1)}`;

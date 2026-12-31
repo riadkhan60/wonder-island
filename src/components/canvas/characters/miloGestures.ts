@@ -229,7 +229,8 @@ export type GestureKind = keyof typeof GESTURES;
 /** The pose of a gesture `time` seconds after it began, written into `out`: at rest before it and after it. */
 export function gesture(kind: GestureKind, time: number, out: GesturePose): GesturePose {
   Object.assign(out, NOTHING);
-  if (time > 0 && time < GESTURES[kind].seconds) GESTURES[kind].pose(time, out);
+  // Each of them is at rest again by itself once its time is over.
+  if (time > 0) GESTURES[kind].pose(time, out);
   return out;
 }
 

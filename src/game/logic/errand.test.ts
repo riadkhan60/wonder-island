@@ -81,6 +81,14 @@ describe("an errand", () => {
     expect(time).toBeLessThan(ERRAND.longest);
   });
 
+  it("does not run about under something high up: he looks at it from both sides, and that is all", () => {
+    const errand = setOut({ kind: "star", id: "s", x: 0, z: 14 });
+    const { time, far } = walk(errand, { x: 0, z: 0 }, [{ x: 0, z: 14, radius: 1.6 }]);
+    expect(errand.state).toBe("given-up");
+    expect(far).toBeLessThan(ERRAND.under);
+    expect(time).toBeLessThan(7);
+  });
+
   it("never lasts longer than a child would wait", () => {
     const errand = setOut({ kind: "star", id: "s", x: 0, z: 500 });
     walk(errand, { x: 0, z: 0 }, [], 200);

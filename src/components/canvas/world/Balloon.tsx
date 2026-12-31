@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { isAloft } from "@/game/logic/aloft";
 import { BASKET, newRun } from "@/game/logic/balloonRide";
-import { newIsland } from "@/game/logic/balloonCard";
+import { landsOn, readyFor, type Visitor } from "@/game/logic/balloonCard";
 import { readyLine } from "@/game/logic/narration";
 import { voice } from "@/game/audio/voice";
 import { tickBalloon } from "@/game/state/balloonLift";
@@ -48,8 +48,8 @@ const BASKET_RADIUS = BASKET.radius;
 const RIM_ROLL = 0.09;
 const RIM_HEIGHT = BASKET.rim - RIM_ROLL - 0.03;
 
-/** As Milo comes so near, in metres, it is said that the balloon can fly somewhere new; and it is looked so often, in seconds, whether it can. */
-const READY = { within: 11, looks: 0.5 } as const;
+/** So often, in seconds, it is looked whether the balloon can fly somewhere new. */
+const LOOKS = 0.5;
 /** The islands that have been told of since the page was opened: each is told of once. */
 const toldOf = new Set<string>();
 /** Touched, it leans over and back for so many seconds. */
@@ -144,6 +144,7 @@ export function Balloon() {
   /** Whether it stands in its place, and not in the air. */
   const home = useRef(true);
   const looksAt = useRef(0);
+  const visitor = useRef<Visitor | null>(null);
   const touchedAt = useRef(-10);
 
   useEffect(
@@ -186,10 +187,12 @@ export function Balloon() {
     game.setNearBalloon(near);
     // --- It can fly somewhere new: said once, when nobody else is talking ---
     if (runtime.time < looksAt.current) return;
-    looksAt.current = runtime.time + READY.looks;
-    if (Math.hypot(x - balloon.x, z - balloon.z) > READY.within || game.chapter !== null || game.activity !== null || game.tune !== null || carried() !== null || game.celebrations.length > 0 || isInputBlocked(game) || voice.talking) return;
-    const island = newIsland(useProgressStore.getState().progress, world.id as WorldId);
-    if (island === null || toldOf.has(island)) return;
+    looksAt.current = runtime.time + LOOKS;
+    if (game.phase === "menu" || game.chapter !== null) return;
+    const { progress } = useProgressStore.getState();
+    visitor.current ??= landsOn(progress, world.id as WorldId);
+    const island = readyFor(visitor.current, Math.hypot(x - balloon.x, z - balloon.z), progress, world.id as WorldId);
+    if (island === null || toldOf.has(island) || game.activity !== null || game.tune !== null || carried() !== null || game.celebrations.length > 0 || isInputBlocked(game) || voice.talking) return;
     toldOf.add(island);
     gameEvents.emit("tip", { line: readyLine(island) });
   });

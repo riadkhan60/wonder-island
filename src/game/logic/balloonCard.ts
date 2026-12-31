@@ -57,6 +57,27 @@ export function newIsland(progress: Progress, here: WorldId): WorldId | null {
   return ALL_WORLDS.find(({ id }) => id !== here && isWorldOpen(progress, id) && !hasStarted(progress, id))?.id ?? null;
 }
 
+/**
+ * As Milo comes so near to the balloon, in metres, it says that it can fly
+ * somewhere new. He lands right beside it, so on an island that is new to him
+ * it waits until he has been about: so far away from it, and back.
+ */
+export const READY = { within: 11, about: 18 } as const;
+
+/** Milo on an island, since he came to it. */
+export interface Visitor {
+  /** Whether he knows his way about: he has been here before, or has had a look round. */
+  about: boolean;
+}
+
+export const landsOn = (progress: Progress, here: WorldId): Visitor => ({ about: hasStarted(progress, here) });
+
+/** The island the balloon has to speak of, now that he is so far from it, or null. */
+export function readyFor(visitor: Visitor, far: number, progress: Progress, here: WorldId): WorldId | null {
+  if (far > READY.about) visitor.about = true;
+  return visitor.about && far <= READY.within ? newIsland(progress, here) : null;
+}
+
 /** Out over the sea, until everybody has been fetched; from then on to the party. */
 export function rescuePlace(progress: Progress, here: Destination, everythingOpen: boolean): RescuePlace {
   const id = here === "sea" || here === "party" ? here : chapterPlace(progress);

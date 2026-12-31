@@ -17,8 +17,8 @@ const SCREENS = [
 ] as const;
 /** A tree nearer than Milo may take up so much of the first picture, and no more. */
 const MOST_OF_FIRST = 0.03;
-/** Of nine ways a child may come to a place from one side, so many may lead past a tree that hides it; a gem is meant to be looked for. */
-const MOST_HIDDEN = { star: 3, "little one": 3, gem: 5 } as const;
+/** Of nine ways a child may come to a place from one side, so many may lead past a tree that hides it, and so many of the three straight ones; a gem is meant to be looked for. */
+const MOST_HIDDEN = { star: [3, 1], "little one": [3, 1], gem: [5, 3] } as const;
 
 const lens = (): Lens => ({ x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0 });
 
@@ -97,8 +97,11 @@ describe.each(ALL_WORLDS.map((world) => [world.name, world] as const))("%s", (_,
       const near = Math.hypot(shot.x - world.spawn.x, shot.z - world.spawn.z) + 1.5;
       const big = takenUp(things, shot, aspect, near).filter(({ share }) => share > MOST_OF_FIRST);
       const { balloon, home } = world;
-      const before = [{ ...balloon, y: balloon.y + 1 }, { x: home.x, y: world.groundHeight(home.x, home.z) + 1.4, z: home.z }].flatMap((place) => hides(things, shot, place));
-      return [...big.map(({ thing, share }) => `${name}: ${told(thing)} takes up ${(share * 100).toFixed(1)} %`), ...before.map((thing) => `${name}: ${told(thing)} hides the balloon or home`)];
+      // The balloon from its basket to its top, and both its sides.
+      const across = Math.atan2(shot.lookX - shot.x, shot.lookZ - shot.z);
+      const all = [[1, 0], [1, -0.8], [1, 0.8], [2.6, 0], [4.6, 0], [4.6, -2], [4.6, 2], [6.8, 0], [6.8, -2.2], [6.8, 2.2], [8.6, 0]].map(([up, aside]) => ({ x: balloon.x - Math.cos(across) * aside, y: balloon.y + up, z: balloon.z + Math.sin(across) * aside }));
+      const before = [...all, { x: home.x, y: world.groundHeight(home.x, home.z) + 1.4, z: home.z }].flatMap((place) => hides(things, shot, place));
+      return [...big.map(({ thing, share }) => `${name}: ${told(thing)} takes up ${(share * 100).toFixed(1)} %`), ...[...new Set(before)].map((thing) => `${name}: ${told(thing)} hides the balloon or home`)];
     });
     expect(wrong).toEqual([]);
   });
@@ -149,8 +152,9 @@ describe.each(ALL_WORLDS.map((world) => [world.name, world] as const))("%s", (_,
     const wrong = places.flatMap((place) =>
       // From the path, and straight from where Milo landed.
       [comesFrom(world, place), Math.atan2(world.spawn.x - place.x, world.spawn.z - place.z)].flatMap((from) => {
-        const trees: string[] = [];
+        const trees = new Set<string>();
         let hidden = 0;
+        let straight = 0;
         for (const turn of [-0.4, 0, 0.4]) {
           for (const off of [4, 6, 8]) {
             const milo = { x: place.x + Math.sin(from + turn) * off, z: place.z + Math.cos(from + turn) * off };
@@ -158,10 +162,12 @@ describe.each(ALL_WORLDS.map((world) => [world.name, world] as const))("%s", (_,
             // What stands between the camera and Milo melts away: it is what is beyond him that hides a place.
             const beyond = hides(things, shot, place).filter((thing) => Math.hypot(thing.x - shot.x, thing.z - shot.z) > Math.hypot(milo.x - shot.x, milo.z - shot.z));
             if (beyond.length > 0) hidden++;
-            trees.push(...beyond.map(told));
+            if (beyond.length > 0 && turn === 0) straight++;
+            for (const tree of beyond) trees.add(told(tree));
           }
         }
-        return hidden > MOST_HIDDEN[place.what] ? [`${place.id}, ${hidden} of 9: ${trees.join(", ")}`] : [];
+        const [most, mostStraight] = MOST_HIDDEN[place.what];
+        return hidden > most || straight > mostStraight ? [`${place.id}, ${hidden} of 9, ${straight} of 3 straight: ${[...trees].join(", ")}`] : [];
       }),
     );
     expect(wrong).toEqual([]);

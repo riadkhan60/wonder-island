@@ -3,7 +3,7 @@ import { EVERYBODY, GUEST_WORLDS } from "@/game/chapter/cast";
 import { mayGo } from "@/game/chapter/chapter";
 import { ALL_WORLDS, getWorld } from "@/game/world/worlds";
 import { invitedProgress } from "@/test/invited";
-import { balloonPlaces, fieldPlace, newIsland, rescuePlace } from "./balloonCard";
+import { READY, balloonPlaces, fieldPlace, landsOn, newIsland, readyFor, rescuePlace } from "./balloonCard";
 import { bringHome, collectStar, createProgress, finishPicture, homeSoFar, isWorldOpen, starsToOpen, takePhotograph, type Progress } from "./progression";
 
 /** A child who has found every star of the first so many worlds. */
@@ -141,5 +141,30 @@ describe("somewhere new to fly", () => {
     const ready = finished(1);
     expect(newIsland(ready, "snow")).not.toBe("snow");
     expect(newIsland(star(ready, "snow"), "forest")).not.toBe("snow");
+  });
+
+  describe("is spoken of by the balloon", () => {
+    /** The beach has opened, and he has not been there. */
+    const open = finished(2);
+    const near = READY.within - 3;
+
+    it("as he comes near it on an island he knows, from the first moment of a visit", () => {
+      expect(isWorldOpen(open, "beach")).toBe(true);
+      expect(readyFor(landsOn(open, "forest"), near, open, "forest")).toBe("beach");
+      expect(readyFor(landsOn(open, "forest"), READY.within + 1, open, "forest")).toBeNull();
+    });
+
+    it("not where he has just landed for the first time: he has come to see this island, and not the next", () => {
+      const fresh = finished(3);
+      const lands = landsOn(fresh, "meadow");
+      expect(isWorldOpen(fresh, "valley")).toBe(true);
+      expect(readyFor(lands, near, fresh, "meadow")).toBeNull();
+      // Nor with the first star, which lies right beside it.
+      const begun = collectStar(fresh, getWorld("meadow").stars[0].id);
+      expect(readyFor(lands, near, begun, "meadow")).toBeNull();
+      // Once he has been about, and comes by again.
+      expect(readyFor(lands, READY.about + 1, begun, "meadow")).toBeNull();
+      expect(readyFor(lands, near, begun, "meadow")).toBe("valley");
+    });
   });
 });

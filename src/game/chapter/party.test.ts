@@ -4,7 +4,7 @@ import { orbit } from "@/game/logic/cameraGlide";
 import { crowns, solids } from "@/game/world/clearance";
 import type { Point3 } from "@/game/world/types";
 import { EVERYBODY, EXTRAS, GUEST_WORLDS, HOSTS, TO_BRING_HOME, passengersOf, type GuestWorld } from "./cast";
-import { COMING, PARTY, askForPhoto, closeAlbum, howManyHere, isCalling, isFree, leapAt, leaptTo, newParty, nextName, partyShot, rippleAt, tickParty, type PartyEvent, type PartyInput, type PartyState } from "./party";
+import { COMING, PARTY, askForPhoto, closeAlbum, howManyHere, isCalling, isFree, isWaiting, leapAt, leaptTo, newParty, nextName, partyShot, rippleAt, tickParty, type PartyEvent, type PartyInput, type PartyState } from "./party";
 import { FAMILY_PLACES, GUESTS, NAMED, PARTY_START, PARTY_WORLD, QUINNS_CAMERA } from "./partyPlaces";
 import { SCREENS, seen } from "@/test/screen";
 import { GREAT_CLOUD, PHOTO_PLACES, STAR, photoShot } from "./photo";
@@ -117,6 +117,19 @@ describe("the families come to the party", () => {
     expect(at.castle).toBeUndefined();
     expect(party.came.castle).toBeNull();
     expect(count("all-here")).toBe(0);
+  });
+});
+
+describe("where the families stand", () => {
+  it("all round the way he comes in by, near enough to walk to in a moment, and with their faces to the middle", () => {
+    // Halfway from where he comes in to the great cloud.
+    const middle = { x: 0, z: 8 };
+    for (const world of GUEST_WORLDS) {
+      const { x, z, yaw } = FAMILY_PLACES[world];
+      const far = flat({ x, z }, middle);
+      expect(far, world).toBeLessThan(28);
+      expect((Math.sin(yaw) * (middle.x - x) + Math.cos(yaw) * (middle.z - z)) / far, world).toBeGreaterThan(0.55);
+    }
   });
 });
 
@@ -408,6 +421,14 @@ describe("the photograph", () => {
     const never = visit(keen, { seconds: 90, ready: (world) => world !== "castle" });
     expect(gathered(never)).toBeLessThan(40);
     expect(never.count("end")).toBe(1);
+  });
+
+  it("is known to wait while a family is missing, so that whoever builds it makes haste, and at no other time", () => {
+    const party = newParty(0, false);
+    const here = Object.fromEntries(GUEST_WORLDS.map((world) => [world, 1])) as PartyState["came"];
+    expect(isWaiting({ ...party, stage: "gathering", came: { ...here, castle: null } })).toBe(true);
+    expect(isWaiting({ ...party, stage: "gathering", came: here })).toBe(false);
+    expect(isWaiting({ ...party, stage: "party", came: { ...here, castle: null } })).toBe(false);
   });
 
   it("keeps him standing there no longer than that, however slowly one family after another is got ready", () => {

@@ -10,6 +10,7 @@ import { fbm2D } from "@/game/core/noise";
 import { createRng, randInt, randRange, type Rng } from "@/game/core/rng";
 import { pathsDistance } from "../curves";
 import { leavesRoomForMusic } from "../music";
+import { standsFree } from "../standsFree";
 import type { ClearZone } from "../types";
 import { WORLD } from "./config";
 import {
@@ -404,8 +405,9 @@ export function generateScenery(seed: number = WORLD.seed): TownScenery {
   const rocks = settleRocks(rng, zones, placed);
   const tufts = growTufts(rng, seed, placed);
   const music = leavesRoomForMusic(MUSIC_BOX, CHIMES);
+  const free = standsFree("town");
   return {
-    trees: trees.filter((t) => music.big(TREE_SIZE[t.kind].reach)(t)),
+    trees: trees.filter((t) => music.big(TREE_SIZE[t.kind].reach)(t) && free(t)),
     bushes: bushes.filter(music.big(BUSH_SIZE.reach)),
     rocks: rocks.filter((r) => (r.solid ? music.big(1)(r) : music.small(r))),
     cones: cones.filter(music.big(CLUTTER_SIZE.cone)),

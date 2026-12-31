@@ -94,8 +94,8 @@ export const FLOCKS: Partial<Record<WorldId, Flock>> = {
   },
 };
 
-/** How many of a flock fly, by how many butterflies the graphics setting has: at least two, so that no island's air is empty. */
-export const flying = (flock: Flock, butterflies: number): number => Math.min(flock.flights.length, Math.max(2, butterflies - 1));
+/** How many of a flock fly: one less than the graphics setting has butterflies, which is two on the lowest of them, so that no island's air is empty. */
+export const flying = (flock: Flock, butterflies: number): number => Math.min(flock.flights.length, butterflies - 1);
 
 /** One wing with half of its bird, lying flat: the wing reaches out along +x, and the bird flies towards +z. */
 export function buildHalfBird({ colours, wing: { span, deep, tail } }: Flock): THREE.BufferGeometry {

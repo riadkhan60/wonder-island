@@ -324,6 +324,9 @@ describe("what there is to do over the sea", () => {
     expect(line("round")).toMatch(/Hooray/);
     // Where there is nothing to do he is told what there is to see.
     for (const going of ["waking", "joining", "parade", "opening"]) expect(line(going), going).not.toMatch(/arrow|Fly|Fetch|Shout/);
+    expect(line("waking")).toMatch(/waking up/);
+    expect(line("joining")).toMatch(/aboard/);
+    expect(line("parade")).toMatch(/all flying with you/);
   });
 });
 

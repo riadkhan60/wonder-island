@@ -4,6 +4,7 @@ import { slowly } from "@/test/airfieldGames";
 import { TAU, angleDelta } from "@/game/core/math";
 import { createRng } from "@/game/core/rng";
 import { handsUpTo } from "@/game/logic/pilot";
+import { PLANE } from "@/game/logic/plane";
 import { littleOnesOf, pickedUpAt } from "./adrift";
 import { GUEST_WORLDS, TO_BRING_HOME, passengersOf, type GuestWorld } from "./cast";
 import { RESCUE, aboardSoFar, guide, isReadyToCheer, newSea, tickSea, underWay, type SeaState } from "./rescue";
@@ -293,7 +294,8 @@ describe("everybody climbs aboard", () => {
       const { sea, minutes, events } = fly(idle, { from: told.sea, most: 1, done: (s) => s.show === null });
       expect(minutes * 60).toBeGreaterThan(4);
       expect(minutes * 60).toBeLessThan(5.5);
-      expect(wayTo(sea.plane, HOME_ISLET).far).toBeLessThan(wayTo(told.sea.plane, HOME_ISLET).far - 30);
+      // Straight home, not round the island once more.
+      expect(wayTo(told.sea.plane, HOME_ISLET).far - wayTo(sea.plane, HOME_ISLET).far).toBeGreaterThan(0.95 * minutes * 60 * PLANE.cruise);
       expect(events).toEqual([]);
       // Once, and not again.
       fly(idle, { from: sea, most: 3, look: ({ show }) => expect(show).toBeNull() });
@@ -638,6 +640,10 @@ describe("the great cloud", () => {
       expect(wait).toBeLessThan(3);
     }
     expect(isReadyToCheer({ ...round, now: round.now + great.first + 0.01 })).toBe(true);
+    // One press is one Hooray: the next one comes by itself, a good deal later.
+    const once = fly((s) => ({ ...NOTHING, hop: s.now - round.now < 0.2 }), { from: round, done: (s) => s.cheers.length === 2 });
+    const [asked, alone] = ofType(once.events, "cheer");
+    expect(alone.at - asked.at).toBeCloseTo(great.byItself, 1);
     expect(isReadyToCheer(newSea(GUEST_WORLDS, 0))).toBe(false);
   });
 

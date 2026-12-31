@@ -295,5 +295,8 @@ describe("what Anton has grown", () => {
     expect(orange.max.y).toBeGreaterThan(0.2);
     expect(bounds(corners(carrot)).max.y).toBeGreaterThan(1);
     expect(triangles(buildVegetables())).toBeLessThan(6000);
+    // All of them are out there, and not only in the seed bag.
+    const shoulders = paintedIn(buildLandmarks(), VEGETABLES.carrot);
+    for (const { x, z } of CARROTS) expect(shoulders.some((point) => Math.hypot(point.x - x, point.z - z) < 0.5), `${x}, ${z}`).toBe(true);
   });
 });

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { CALVES, CHIMES, DRINKING_POOLS, NPCS } from "@/game/world/savanna/layout";
 import { TABLE_ROCK } from "@/game/world/savanna/sites";
 import { pathDistance, rockDistance, terrainHeight } from "@/game/world/savanna/terrain";
-import { buildTableStone } from "./tableRock";
+import { buildTableStone, stoneShare } from "./tableRock";
 
 describe("the stone of Table Rock", () => {
   const { position, normal } = buildTableStone().attributes;
@@ -13,6 +14,14 @@ describe("the stone of Table Rock", () => {
       expect(away).toBeGreaterThan(TABLE_ROCK.topRadius - 0.5);
       expect(away).toBeLessThan(TABLE_ROCK.radius);
       expect(pathDistance(x, z)).toBeGreaterThan(1.2);
+    }
+  });
+
+  it("leaves everybody who stands up there, the calves, the pools and the chimes in the open", () => {
+    const places = [...NPCS, ...NPCS.flatMap(({ stage }) => (stage ? [stage] : [])), ...CALVES, ...DRINKING_POOLS, ...CHIMES];
+    for (const { x, z } of places) {
+      expect(stoneShare(x, z)).toBe(0);
+      for (const corner of corners) expect(Math.hypot(corner.x - x, corner.z - z), `${x}, ${z}`).toBeGreaterThan(1.2);
     }
   });
 

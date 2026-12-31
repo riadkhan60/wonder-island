@@ -22,10 +22,12 @@ describe("a touch on the picture", () => {
   });
 
   it("means them at their feet and at the top of their head as well", () => {
-    for (const up of [0.05, 0.95]) {
-      const { x, y } = at(OLIVE, up);
-      expect(touch(x, y)).toBe("olive");
-    }
+    // Milo is so near that his head is further from his feet than a finger is wide.
+    for (const thing of [MILO, OLIVE])
+      for (const up of [0.05, 0.95]) {
+        const { x, y } = at(thing, up);
+        expect(touch(x, y), `${thing.id} at ${up}`).toBe(thing.id);
+      }
   });
 
   it("may miss somebody small by the width of a finger, and no more", () => {
