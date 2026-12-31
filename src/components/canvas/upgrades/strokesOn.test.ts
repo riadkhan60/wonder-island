@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { drawnOut, strokes, type Seen } from "@/test/strokes";
+import { drawnOut, running, strokes, type Seen } from "@/test/strokes";
 import { finish } from "../lib/background";
-import { at, ball, box, capsule, cone, cylinder, faceted, madeAt, merge, paint, softBox, torus, tube, turned, type Vec3 } from "../lib/geometry";
+import { at, ball, box, capsule, cone, cylinder, faceted, madeAt, merge, paint, skin, softBox, torus, tube, turned, type Vec3 } from "../lib/geometry";
 import { surfaces, SURFACES } from "../lib/surfaces";
 import { BOARDED } from "./strokeRules";
 import { laidOn } from "./strokesOn";
@@ -108,6 +108,16 @@ describe("the strokes laid on what is built up in rows", () => {
     for (const { p, along } of seen) expect(along - foot).toBeCloseTo(p.y > 0 ? 4 : 0, 2);
   });
 
+  it("go round a roof however low its pitch is, as if it could be pressed flat", () => {
+    for (const color of [COLOURS.tiles, COLOURS.cloth]) {
+      for (const high of [0.5, 0.9, 2]) {
+        const roof = paint(turned([[5.5, 0], [3.4, high]], 24), color);
+        const seen = strokes(roof);
+        for (const { corner, way } of running(roof, seen)) expect(Math.abs(way.dot(new THREE.Vector3(0, 1, 0).projectOnPlane(seen[corner].n).normalize())), `${color} ${high}`).toBeGreaterThan(0.97);
+      }
+    }
+  });
+
   it("follow a pointed roof up to its tip", () => {
     const roof = paint(cone(2, 3, 12), COLOURS.tiles);
     // One of its corners at the tip is part of nothing.
@@ -134,6 +144,72 @@ describe("the strokes laid on what is round", () => {
       const odd = out.filter(({ least, most }) => least < 0.5 || most > 2).reduce((sum, { area }) => sum + area, 0);
       // But for its two tips.
       expect(odd / all, name).toBeLessThan(0.12);
+    }
+  });
+
+  it("run up a stump as it has grown, however short it is cut, and round a nest", () => {
+    const short = () => cylinder(0.5, 0.58, 0.35, 12);
+    const felled: Vec3 = [Math.PI / 2, 0, 0.4];
+    const stumps: Record<string, [THREE.BufferGeometry, Vec3?]> = {
+      stump: [short()],
+      "without its ends": [cylinder(0.5, 0.58, 0.35, 12, true)],
+      "with flat sides": [faceted(short())],
+      felled: [at(short(), { r: felled }), felled],
+    };
+    for (const [name, [shape, turn = [0, 0, 0]]] of Object.entries(stumps)) {
+      const stump = paint(shape, COLOURS.bark);
+      const seen = strokes(stump);
+      const up = new THREE.Vector3(0, 1, 0).applyEuler(new THREE.Euler(...turn));
+      const sides = running(stump, seen).filter(({ corner }) => Math.abs(seen[corner].n.dot(up)) < 0.5);
+      expect(sides.length, name).toBeGreaterThan(15);
+      for (const { way } of sides) expect(Math.abs(way.dot(up)), name).toBeGreaterThan(0.9);
+      // Where it is cut there is no bark, however wide it is.
+      for (const { n, picture } of seen) if (Math.abs(n.dot(up)) > 0.9) expect(picture, name).toBe("brush");
+    }
+    const nest = paint(torus(1.2, 0.3, 24, 8), COLOURS.bark);
+    const seen = strokes(nest);
+    for (const { corner, way } of running(nest, seen)) {
+      const { x, y } = seen[corner].p;
+      expect(Math.abs(way.x * y - way.y * x) / Math.hypot(x, y)).toBeGreaterThan(0.8);
+    }
+  });
+
+  it("follow a limb round its bend", () => {
+    // Up from the ground, over, and down again.
+    const bow = Array.from({ length: 9 }, (_, i) => (i / 8) * Math.PI);
+    for (const color of [COLOURS.wood, COLOURS.bark]) {
+      const limb = paint(tube(bow.map((turn) => ({ p: [3 * Math.cos(turn), 3 * Math.sin(turn), 0], r: 0.25 })), 9, 3), color);
+      const seen = strokes(limb);
+      let [all, along] = [0, 0];
+      for (const { corner, way, area } of running(limb, seen)) {
+        const { x, y } = seen[corner].p;
+        all += area;
+        along += area * Math.abs((way.x * y - way.y * x) / Math.hypot(x, y));
+      }
+      expect(along / all, color).toBeGreaterThan(0.95);
+    }
+  });
+
+  it("run along the hull of a boat right up to its bow, where it is as thin as a leaf", () => {
+    // From rim to rim, row by row from the stern: wide at first, and at the end no wider than a line.
+    const rows = Array.from({ length: 10 }, (_, i): Vec3[] => {
+      const bow = Math.max(0, (i / 9 - 0.45) / 0.55);
+      const [wide, foot, rim] = [Math.max(0.001, 0.8 * (1 - bow ** 2.6)), -0.2 + 0.3 * bow ** 2, 0.55 + 0.24 * bow ** 2];
+      const half: Vec3[] = [[wide, rim, 0], [wide * 0.94, foot + (rim - foot) * 0.45, 0], [wide * 0.62, foot + 0.07, 0]];
+      return [...half.map(([x, y]): Vec3 => [-x, y, i * 0.4]), [0, foot, i * 0.4], ...half.reverse().map(([x, y]): Vec3 => [x, y, i * 0.4])];
+    });
+    const built = paint(skin(rows, true), COLOURS.painted);
+    // Most models are joined in such a way that no two facets share a corner.
+    for (const hull of [built, built.toNonIndexed()]) {
+      const seen = strokes(hull);
+      for (const { corner, least, most, area } of drawnOut(hull, seen)) {
+        if (area < 0.02) continue;
+        const at = `at ${seen[corner].p.toArray().map((x) => x.toFixed(2)).join(" ")}`;
+        expect(least, at).toBeGreaterThan(0.5);
+        expect(most, at).toBeLessThan(2);
+      }
+      // Straight on from stern to bow, as far as the side it is on lets it.
+      for (const { corner, way } of running(hull, seen)) expect(Math.abs(way.dot(new THREE.Vector3(0, 0, 1).projectOnPlane(seen[corner].n).normalize()))).toBeGreaterThan(0.9);
     }
   });
 

@@ -184,13 +184,12 @@ const LAYERS: Readonly<Record<PictureName, Picture>> = {
     },
   },
   plaster: {
-    wide: 2.5,
-    long: 2.5,
+    wide: 3,
+    long: 3,
     contrast: 0.34,
     *paint(on, rng) {
-      yield* each(on, (x, y) => 0.28 * chanceOn(on, x, y, 4, 4, 6) + 0.2 * chanceOn(on, x, y, 9, 9, 7));
-      yield* cover(on, rng, [6, 6], () => ({ turn: (rng() < 0.5 ? 1 : -1) * randRange(rng, 0.7, 1.4), long: randRange(rng, 0.5, 0.9), wide: randRange(rng, 0.2, 0.34), tone: randRange(rng, -0.5, 0.5), firm: 0.5, hairs: 0.1, bend: randRange(rng, -0.08, 0.08), soft: 0.95 }));
-      yield* cover(on, rng, [5, 7], () => ({ turn: (rng() < 0.5 ? 1 : -1) * randRange(rng, 0.9, 1.5), long: randRange(rng, 0.35, 0.7), wide: randRange(rng, 0.08, 0.14), tone: randRange(rng, -0.45, 0.55), firm: 0.3, hairs: 0.2, bend: randRange(rng, -0.05, 0.05), soft: 0.7 }));
+      // Wide sweeps from the shoulder, one across the other.
+      for (let i = 0; i < 2; i++) yield* cover(on, rng, [7, 7], () => ({ turn: (rng() < 0.5 ? 1 : -1) * randRange(rng, 0.6, 1.35), long: randRange(rng, 0.8, 1.35), wide: randRange(rng, 0.2, 0.33), tone: randRange(rng, -0.5, 0.5), firm: 0.55, hairs: 0.12, bend: randRange(rng, -0.14, 0.14), soft: 0.65 }));
     },
   },
   brush: {

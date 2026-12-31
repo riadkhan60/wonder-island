@@ -9,7 +9,7 @@
 import * as THREE from "three";
 import type { CompassPoint } from "@/game/world/compass";
 import { HOUSES, MAILBOXES, ROCK_ARCH } from "@/game/world/canyon/layout";
-import { at, ball, box, cone, cylinder, faceted, insideOut, merge, paint, paintFaces, part, rod, softBox, torus, turned, type Triangle, type Vec3 } from "../../lib/geometry";
+import { at, ball, box, cone, cylinder, faceted, insideOut, madeOf, merge, paint, paintFaces, part, rod, softBox, torus, turned, type Triangle, type Vec3 } from "../../lib/geometry";
 import { flatGlyph } from "../../minigames/glyphs";
 import { rockAt, solid, stacked } from "./models";
 import { ADOBE, CACTUS, CARAVAN, DEN, HOUSE_COLOURS, POST_PAINT, ROCKS, STRATA, TRACK, WORKSHOP } from "./palette";
@@ -96,7 +96,7 @@ function awningOf(colours: readonly string[], stripes: number, width: number, fr
   const dip = Math.atan2(from[0] - to[0], to[1] - from[1]);
   const each = width / stripes;
   return Array.from({ length: stripes }, (_, i) =>
-    part(box(each, 0.03, length), colours[i % colours.length], { r: [dip, 0, 0], p: [middle - width / 2 + (i + 0.5) * each, (from[0] + to[0]) / 2, (from[1] + to[1]) / 2] }),
+    madeOf(part(box(each, 0.03, length), colours[i % colours.length], { r: [dip, 0, 0], p: [middle - width / 2 + (i + 0.5) * each, (from[0] + to[0]) / 2, (from[1] + to[1]) / 2] }), "cloth"),
   );
 }
 
@@ -132,7 +132,7 @@ export function buildHouse(point: CompassPoint): THREE.BufferGeometry {
     part(box(2 * half, wall, 2 * half), ADOBE.wall, { p: [0, step + wall / 2, 0] }),
     part(box(2 * half + 0.08, 0.34, 2 * half + 0.08), ADOBE.base, { p: [0, step + 0.17, 0] }),
     // The roof: a pyramid, its four sides in line with the walls.
-    paint(faceted(at(cone(out * Math.SQRT2, roof, 4), { r: [0, Math.PI / 4, 0], p: [0, eaves + roof / 2, 0] })), colour),
+    madeOf(paint(faceted(at(cone(out * Math.SQRT2, roof, 4), { r: [0, Math.PI / 4, 0], p: [0, eaves + roof / 2, 0] })), colour), "tiles"),
     // The door, in its frame, with a knob.
     part(box(0.98, 1.58, 0.05), ADOBE.woodDark, { p: [0, step + 0.79, half + 0.025] }),
     part(box(0.82, 1.5, 0.05), colour, { p: [0, step + 0.75, half + 0.05] }),

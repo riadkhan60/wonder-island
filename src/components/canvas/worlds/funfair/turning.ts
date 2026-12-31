@@ -197,7 +197,7 @@ export function buildPony(): THREE.BufferGeometry {
 
 /** A painted wooden goose, its back on the origin, swimming along +z. Its wings and its collar take the colour it is given. */
 export function buildGoose(): THREE.BufferGeometry {
-  const down = "#fffaf0";
+  const down = "#FFFAF0";
   return merge([
     part(ball(1, 2), down, { p: [0, -0.31, -0.02], s: [0.3, 0.3, 0.55] }),
     part(cone(0.17, 0.36, 7), down, { p: [0, -0.18, -0.6], r: [-2.0, 0, 0] }),

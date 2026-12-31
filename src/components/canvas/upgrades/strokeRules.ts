@@ -14,8 +14,12 @@ export interface Coat {
 }
 
 export interface Rule {
-  /** Which way the strokes run on the whole of a thing: the longest way of it, as the grain of a board does, or straight up, as rows of stones lie level. */
-  readonly runs: "long" | "up";
+  /**
+   * Which way the strokes run on the whole of a thing: the longest way of it,
+   * as the grain of a board does; the way it has grown, as bark does, however
+   * short a stump is cut; or straight up, as rows of stones lie level.
+   */
+  readonly runs: "long" | "grown" | "up";
   /** For a face so wide across the strokes; `end` is one that cuts through the grain. */
   readonly coat: (wide: number, end: boolean) => Coat;
 }
@@ -33,14 +37,14 @@ const STONE: Coat = { picture: "stone", firm: 0.9, parts: [0, 4], own: 0.3 };
 const BRICK: Coat = { picture: "brick", firm: 0.9, parts: [8, 8], own: 0.3 };
 const TILES: Coat = { picture: "tiles", firm: 0.9, parts: [8, 4], own: 0.2 };
 const STRAW: Coat = { picture: "straw", firm: 0.9, own: 0.3 };
-const PLASTER: Coat = { picture: "plaster", firm: 0.45 };
+const PLASTER: Coat = { picture: "plaster", firm: 0.36 };
 const CLOTH: Coat = { picture: "cloth", firm: 0.5 };
 
 /** What is built. All else is painted from its place alone, or not at all. */
 export const RULES: Readonly<Partial<Record<Surface, Rule>>> = {
   wood: { runs: "long", coat: (wide, end) => (end ? QUIET : wide < BOARDED ? GRAIN : BOARDS) },
   painted: { runs: "long", coat: (wide, end) => (end ? QUIET : wide < BOARDED ? BRUSH : PAINTED) },
-  bark: { runs: "long", coat: (_, end) => (end ? QUIET : BARK) },
+  bark: { runs: "grown", coat: (_, end) => (end ? QUIET : BARK) },
   stone: { runs: "up", coat: () => STONE },
   brick: { runs: "up", coat: () => BRICK },
   tiles: { runs: "up", coat: () => TILES },

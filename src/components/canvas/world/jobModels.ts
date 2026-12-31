@@ -1692,7 +1692,7 @@ function brassBell(): JobModels {
 // ---------------------------------------------------------------------------
 
 /** A seedling of the garden: how high it stands once it is propped up, and the colours a test tells apart. */
-export const SEEDLING = { tall: 1.0, stem: "#6cb84f", limp: "#a9b55a", twig: "#9a7048", string: "#ff8f7a" } as const;
+export const SEEDLING = { tall: 1.0, stem: "#6cb84f", limp: "#a9b55a", twig: "#9a7048", string: "#FF8F7A" } as const;
 
 /** A leaf of a seedling at a point: a flat round blade held out one way and tilted. */
 function seedlingLeaf(p: Vec3, turn: number, tilt: number, size: number, color: string, sway: number): THREE.BufferGeometry {

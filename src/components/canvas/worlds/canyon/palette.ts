@@ -157,7 +157,7 @@ export const WORKSHOP = {
   sign: "#ffcf40",
   shutter: "#c3cad9",
   chest: "#d93a45",
-  drum: "#3cc8c8",
+  drum: "#3CC8C8",
 } as const;
 
 /** Milo's caravan. */
@@ -182,7 +182,7 @@ export const TRACK = {
   metal: "#7b8194",
   metalDark: "#4d5266",
   /** The banner over the start line, and the writing on it. */
-  banner: "#d93a45",
+  banner: "#D93A45",
   lettering: "#fff8ee",
   rubber: "#3a3644",
   rubberLight: "#575163",
@@ -199,7 +199,7 @@ export const TRACK = {
   bronze: "#b5693a",
   ramp: "#ffd66b",
   /** The springy skin over a big tyre, and the star painted on it. */
-  skin: "#3cc8c8",
+  skin: "#3CC8C8",
   skinMark: "#fff8ee",
 } as const;
 
@@ -325,9 +325,10 @@ export const TORTOISE = {
 /** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
 surfaces({
   wood: [ADOBE.wood, ADOBE.woodDark],
+  // Their roofs, which are tiled, say so themselves.
+  painted: HOUSE_COLOURS,
   bark: [PALM.trunk, PALM.trunkDark],
   rock: [STRATA.rock, STRATA.rockDark, STRATA.pale],
-  tiles: HOUSE_COLOURS,
   straw: [TRACK.straw, TRACK.strawDark, KART_BASKET.wicker, KART_BASKET.weave],
   plaster: [ADOBE.wall, ADOBE.base, ADOBE.terrace, WORKSHOP.wall],
   cloth: KART_BASKET.blanket,

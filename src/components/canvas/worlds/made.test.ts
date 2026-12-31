@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { ALL_WORLDS } from "@/game/world/worlds";
 import { madeAt, merge } from "../lib/geometry";
 import { SURFACES, type Surface } from "../lib/surfaces";
+import { RULES } from "../upgrades/strokeRules";
 
 type Builder = (...given: readonly unknown[]) => unknown;
 const builders: { name: string; build: Builder }[] = [];
@@ -73,6 +74,10 @@ describe("what the islands say their models are made of", () => {
       expect(sum(of, "rock", "moss", "snow", "sand"), name).toBeGreaterThan(0.85);
       expect(of.rock, name).toBeGreaterThan(0.45);
     }
+    // The stones round the castle's pool are as they were found: nobody has laid them in rows.
+    const [pool] = modelsCalled(/^castle buildPool$/);
+    expect(pool.of.rock).toBeGreaterThan(0.2);
+    expect(pool.of.stone).toBeUndefined();
   });
 
   it("is bark and leaves for every tree", () => {
@@ -96,6 +101,27 @@ describe("what the islands say their models are made of", () => {
     const [house] = modelsCalled(/^funfair build\w*House$/).filter(({ of }) => (of.wood ?? 0) > 0.02);
     expect(house.of.painted).toBeGreaterThan(0.2);
     expect(house.of.tiles).toBeGreaterThan(0.1);
+  });
+
+  it("is tiles on the roofs of the canyon's houses, and not on whatever else is painted in the colour of one", () => {
+    const [house] = modelsCalled(/^canyon buildHouse$/, ["north"]);
+    expect(house.of.tiles).toBeGreaterThan(0.15);
+    // Its door and its shutters.
+    expect(house.of.painted).toBeGreaterThan(0.015);
+    const [mailbox] = modelsCalled(/^canyon buildMailbox$/, ["#d93a45"]);
+    expect(mailbox.of.tiles).toBeUndefined();
+    expect(mailbox.of.painted).toBeGreaterThan(0.4);
+    const [post] = modelsCalled(/^canyon buildPostOffice$/);
+    expect(post.of.tiles).toBeUndefined();
+    expect(post.of.cloth).toBeGreaterThan(0.01);
+    const bouncer = builders.find(({ name }) => name === "canyon buildTyreBouncer")!.build({ capRadius: 1.3, capHeight: 0.7 });
+    expect(shares(bouncer as THREE.BufferGeometry).nothing).toBeCloseTo(1, 9);
+  });
+
+  it("is nothing that is built for whoever has fur or feathers, though they may ride on a carousel", () => {
+    const animals = modelsCalled(/ build(Gull|Goose|Pony|Lamb|Marmot|Whale|Fish|HalfBird)$/);
+    expect(animals.length).toBeGreaterThan(3);
+    for (const { name, of } of animals) expect(sum(of, ...(Object.keys(RULES) as Surface[])), name).toBe(0);
   });
 
   it("is leaves for every bush", () => {

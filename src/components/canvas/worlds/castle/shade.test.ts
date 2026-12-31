@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { ball, box, madeOf, paint } from "../../lib/geometry";
+import { ball, box, madeAt, madeOf, paint } from "../../lib/geometry";
 import { SURFACES } from "../../lib/surfaces";
 import { bounds, corners, ready, triangles } from "@/test/models";
 import { castOnly, quiet, showAll, whole, withShade } from "./shade";
@@ -75,7 +75,7 @@ describe("shadows that cost less than what casts them", () => {
     expect(made.count).toBe(position.count);
     expect(made.array).toBeInstanceOf(Int16Array);
     const [plain, stones, petals] = [box(1, 1, 1), wall(), flower()].map((g) => g.attributes.position.count);
-    for (let i = 0; i < made.count; i++) expect(made.getX(i), `corner ${i}`).toBe(i < plain ? 0 : i < plain + stones ? stone : i < plain + stones + petals ? petal : 0);
+    for (let i = 0; i < made.count; i++) expect(madeAt(tree, i), `corner ${i}`).toBe(i < plain ? 0 : i < plain + stones ? stone : i < plain + stones + petals ? petal : 0);
     expect(whole([wall(), flower()]).attributes.made).toBeUndefined();
   });
 

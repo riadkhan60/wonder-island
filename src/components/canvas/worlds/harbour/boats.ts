@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { BOAT_TOP } from "@/game/logic/boat";
 import type { RegattaBoatId } from "@/game/logic/regatta";
 import type { CarryRuntime } from "@/game/state/runtime";
-import { at, ball, box, cone, cylinder, madeOf, merge, paint, part, rod, sheet, skin, torus, type Vec3 } from "../../lib/geometry";
+import { at, ball, box, cone, cylinder, madeOf, merge, paint, part, rod, sheet, skin, torus, unmarked, type Vec3 } from "../../lib/geometry";
 import { seatOn, type Place } from "../peaks/rides";
 import { METAL, PAINT, PLANKS } from "./palette";
 
@@ -76,7 +76,7 @@ export function buildBoat(): Geo {
     part(ball(0.055, 1), METAL.brass, { p: [0, 1.78, mast] }),
     madeOf(paint(sheet([[[0, 1.7, mast], [0, 1.36, mast]], [[0, 1.6, mast - 0.32], [0, 1.4, mast - 0.32]], [[0, 1.5, mast - 0.62], [0, 1.49, mast - 0.62]]], "each"), "#ffffff", 1), "cloth"),
     // A fat rubber ring at each side, for soft bumps.
-    ...[-1, 1].map((side) => part(torus(0.15, 0.06, 12, 5), PAINT.navy, { p: [side * (BOAT_SIZE.half + 0.03), 0.2, -0.75], r: [0, Math.PI / 2, 0] })),
+    ...[-1, 1].map((side) => part(torus(0.15, 0.06, 12, 5), PAINT.navy.toUpperCase(), { p: [side * (BOAT_SIZE.half + 0.03), 0.2, -0.75], r: [0, Math.PI / 2, 0] })),
   ]);
 }
 
@@ -84,21 +84,23 @@ export function buildBoat(): Geo {
 export function buildGull(): Geo {
   const [hx, hy, hz] = BOAT_HANDS;
   const { y, z } = BOAT_SEAT;
-  return merge([
-    part(ball(0.3, 2), PAINT.white, { p: [0, y + 0.3, z], s: [0.92, 1.1, 1.05] }),
-    part(ball(0.2, 2), PAINT.white, { p: [0, y + 0.76, z + 0.05] }),
-    part(torus(0.17, 0.055, 14, 6), "#ffffff", { p: [0, y + 0.59, z + 0.03], r: [Math.PI / 2, 0, 0] }, 1),
-    part(box(0.1, 0.26, 0.05), "#ffffff", { p: [0.12, y + 0.5, z - 0.26], r: [0.25, 0, 0.12] }, 1),
-    part(cone(0.06, 0.2, 7), "#f5a623", { p: [0, y + 0.73, z + 0.31], r: [Math.PI / 2, 0, 0] }),
-    ...[-1, 1].flatMap((side) => [
-      part(ball(0.033, 1), PAINT.navy, { p: [side * 0.085, y + 0.81, z + 0.22] }),
-      // A grey wing, its tip on the wheel.
-      paint(rod([side * 0.25, y + 0.42, z + 0.02], [side * hx, hy + 0.02, hz - 0.02], 0.075, 7), "#a9b7c4"),
-      part(ball(0.085, 1), "#e8edf1", { p: [side * hx, hy + 0.02, hz - 0.02] }),
-      part(ball(0.2, 1), "#a9b7c4", { p: [side * 0.21, y + 0.32, z - 0.05], s: [0.45, 0.95, 1.05] }),
+  return unmarked(() =>
+    merge([
+      part(ball(0.3, 2), PAINT.white, { p: [0, y + 0.3, z], s: [0.92, 1.1, 1.05] }),
+      part(ball(0.2, 2), PAINT.white, { p: [0, y + 0.76, z + 0.05] }),
+      part(torus(0.17, 0.055, 14, 6), "#ffffff", { p: [0, y + 0.59, z + 0.03], r: [Math.PI / 2, 0, 0] }, 1),
+      part(box(0.1, 0.26, 0.05), "#ffffff", { p: [0.12, y + 0.5, z - 0.26], r: [0.25, 0, 0.12] }, 1),
+      part(cone(0.06, 0.2, 7), "#f5a623", { p: [0, y + 0.73, z + 0.31], r: [Math.PI / 2, 0, 0] }),
+      ...[-1, 1].flatMap((side) => [
+        part(ball(0.033, 1), PAINT.navy, { p: [side * 0.085, y + 0.81, z + 0.22] }),
+        // A grey wing, its tip on the wheel.
+        paint(rod([side * 0.25, y + 0.42, z + 0.02], [side * hx, hy + 0.02, hz - 0.02], 0.075, 7), "#a9b7c4"),
+        part(ball(0.085, 1), "#e8edf1", { p: [side * hx, hy + 0.02, hz - 0.02] }),
+        part(ball(0.2, 1), "#a9b7c4", { p: [side * 0.21, y + 0.32, z - 0.05], s: [0.45, 0.95, 1.05] }),
+      ]),
+      part(cone(0.16, 0.34, 5), "#a9b7c4", { p: [0, y + 0.18, z - 0.4], r: [-1.9, 0, 0], s: [1, 1, 0.4] }),
     ]),
-    part(cone(0.16, 0.34, 5), "#a9b7c4", { p: [0, y + 0.18, z - 0.4], r: [-1.9, 0, 0], s: [1, 1, 0.4] }),
-  ]);
+  );
 }
 
 /** Two arms of white water spreading back from the bow and a patch of it at the stern: flat on the sea, for a boat going flat out. */

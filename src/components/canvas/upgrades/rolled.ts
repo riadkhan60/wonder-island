@@ -9,17 +9,20 @@
  */
 import { finish } from "../lib/background";
 import type { Vec3 } from "../lib/geometry";
-import { axesOf, heap } from "./axes";
+import { axesOf, crossed, dot, heap, squareTo } from "./axes";
 import { BOUND, LOOSE, type Built } from "./built";
 import { fitted, type Run } from "./fitted";
 import { pictureOf } from "./strokePictures";
 import type { Coat, Rule } from "./strokeRules";
+import { unfold } from "./unfolded";
 
 const TURN = Math.PI * 2;
 /** Drawn out or squeezed less than this on the whole, and no other axis is tried. */
 const GOOD = 0.08;
 /** How much more that may be for the axis the strokes should follow than for any other. */
 const LIKED = 0.12;
+/** Rows that do not lie level are as bad as this, where they lie quite askew; on a slope of less than so much it hardly shows. */
+const [ASKEW, SLOPE] = [1, 0.12];
 /** So much of a skin looks one way, or that way and back again as a wing does, that it is worth trying to press the picture on flat... */
 const FLATTISH = 0.6;
 /** ...or to take that way for the axis. */
@@ -28,10 +31,14 @@ const LEANS = 0.15;
 const LYING = 0.2;
 /** An outline of which less than this lies, or runs down again inside, goes simply from one end to the other: its length is measured in so many steps along the axis. */
 const [SIMPLE, STEPS] = [0.01, 48];
-/** So much of a turn makes a ring. */
-const RING = 0.97 * TURN;
-/** A ring this many times longer round than it is high has its grain running round it. */
+/** So much of a turn makes a ring, if it covers so much of the sheet that is rolled round it: a hull does not, that is closed at its bow alone. */
+const [RING, CLOSED] = [0.97 * TURN, 0.6];
+/** A ring this many times longer round than it is high has its grain running round it... */
 const HOOP = 5;
+/** ...and so has one of bark, if that has not grown along the axis at least so much. */
+const ALONG = 0.7;
+/** A piece of a ring, such as a bent limb, has so much of it look inwards, and is so many times longer than it is round. */
+const [INWARDS, BENT] = [0.25, 2];
 /** A ring narrower than so much of a picture has a seam rather than a whole picture squeezed onto it. */
 const NARROW = 0.6;
 /** After so many facets the rest may wait for another turn. */
@@ -58,22 +65,8 @@ interface Laid {
   /** How far round it goes, in radians, and how many metres a turn is long. */
   sweep: number;
   turn: number;
-}
-
-const dot = (a: Readonly<Vec3>, b: Readonly<Vec3>) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const crossed = (a: Readonly<Vec3>, b: Readonly<Vec3>): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-/** A way square to another: what is left of the first of these that is not nearly the same as it. */
-function squareTo(way: Readonly<Vec3>, ...wanted: readonly Readonly<Vec3>[]): Vec3 {
-  let [best, most]: [Vec3, number] = [[1, 0, 0], 0.34];
-  for (const each of wanted) {
-    const off = dot(each, way);
-    const left: Vec3 = [each[0] - off * way[0], each[1] - off * way[1], each[2] - off * way[2]];
-    const long = Math.hypot(...left);
-    if (long <= most) continue;
-    best = [left[0] / long, left[1] / long, left[2] / long];
-    most = 1;
-  }
-  return best;
+  /** How much of it looks towards the axis. */
+  inwards: number;
 }
 
 /** Whether the strokes go up over an arch, such as the cover of a wagon, whose axis lies level. */
@@ -107,6 +100,9 @@ export class Rolling {
   private radius = 1;
   /** How far round its facets reach on the whole, in radians. */
   private stride = 0;
+  /** How much of the skin looks towards the axis, and how much of the sheet it covers. */
+  private inwards = 0;
+  private covers = 0;
   /** How long the outline is up to each step along the axis, and how long that step of it is. */
   private readonly lengths = new Float64Array(STEPS);
   private readonly weights = new Float64Array(STEPS);
@@ -200,7 +196,7 @@ export class Rolling {
     const { rule, grain, axes } = plan;
     const { spread, mean, even } = this.looks();
     const looks = axesOf(spread);
-    let laid: Laid = { cost: Infinity, axis: null, sweep: 0, turn: 0 };
+    let laid: Laid = { cost: Infinity, axis: null, sweep: 0, turn: 0, inwards: 0 };
     const keep = (tried: Laid, disliked: number) => {
       const cost = tried.cost * (1 + LIKED * disliked);
       if (cost >= laid.cost) return;
@@ -208,7 +204,7 @@ export class Rolling {
       [this.now, this.best] = [this.best, this.now];
     };
     if (looks[0].share > FLATTISH * (looks[0].share + looks[1].share + looks[2].share)) {
-      keep(this.pressed(even > FLATTISH ? mean : looks[0].way, grain), 0);
+      keep(this.pressed(even > FLATTISH ? mean : looks[0].way, plan), 0);
       yield;
     }
     const tried: Readonly<Vec3>[] = [];
@@ -217,6 +213,10 @@ export class Rolling {
       if (tried.some((other) => Math.abs(dot(other, way)) > 0.995)) continue;
       tried.push(way);
       keep(this.wrapped(way, rule), 1 - Math.abs(dot(way, grain)));
+      yield;
+    }
+    if (laid.cost > GOOD && laid.sweep <= RING && laid.inwards < INWARDS) {
+      keep(yield* this.unfolded(plan), 0);
       yield;
     }
     this.fit(laid, plan, put);
@@ -244,7 +244,7 @@ export class Rolling {
   }
 
   /** Makes the best that was found fit: whole boards and whole rows, and no seam in a ring. */
-  private fit({ axis, sweep, turn }: Laid, { rule, shift }: Plan, put: Put): void {
+  private fit({ axis, sweep, turn, inwards }: Laid, { rule, grain, shift }: Plan, put: Put): void {
     const { walk, best, many } = this;
     const { corners } = this.built;
     let left = Infinity;
@@ -263,8 +263,10 @@ export class Rolling {
       }
     }
     const ring = axis !== null && sweep > RING;
-    // Over an arch, and round a hoop, the strokes follow the bend.
-    const bends = axis !== null && (arches(axis, rule) || (rule.runs === "long" && ring && right - left > HOOP * (high - low)));
+    // Over an arch, round a hoop and along a bent limb the strokes follow the bend.
+    const hoop = rule.runs === "long" ? right - left > HOOP * (high - low) : rule.runs === "grown" && axis !== null && Math.abs(dot(axis, grain)) < ALONG;
+    const limb = rule.runs !== "up" && inwards > INWARDS && right - left > BENT * (high - low);
+    const bends = axis !== null && (arches(axis, rule) || (ring ? hoop : limb));
     const coat = rule.coat(bends ? high - low : right - left, false);
     const { wide, long } = pictureOf(coat.picture);
     const [across, along] = coat.parts ?? [0, 0];
@@ -286,7 +288,7 @@ export class Rolling {
   }
 
   /** Tries to press the picture on flat, as seen along `face`. */
-  private pressed(face: Readonly<Vec3>, grain: Readonly<Vec3>): Laid {
+  private pressed(face: Readonly<Vec3>, { rule, grain }: Plan): Laid {
     const { walk, now, many } = this;
     const { corners, places } = this.built;
     const along = squareTo(face, grain, [0, 0, 1], [1, 0, 0]);
@@ -302,7 +304,22 @@ export class Rolling {
         now[corner * 2 + 1] = x * along[0] + y * along[1] + z * along[2];
       }
     }
-    return { cost: this.drawnOut(), axis: null, sweep: 0, turn: 0 };
+    return { cost: this.drawnOut(rule, false), axis: null, sweep: 0, turn: 0, inwards: 0 };
+  }
+
+  /** Tries to do better than the best so far, facet by facet. */
+  private *unfolded({ rule, grain }: Plan): Generator<void, Laid> {
+    const { walk, many, now, best } = this;
+    const { corners } = this.built;
+    for (let i = 0; i < many; i++) {
+      const f = Math.floor(walk[i] / 3) * 3;
+      for (let k = f; k < f + 3; k++) {
+        now[corners[k] * 2] = best[corners[k] * 2];
+        now[corners[k] * 2 + 1] = best[corners[k] * 2 + 1];
+      }
+    }
+    yield* unfold(this.built, walk.subarray(0, many), grain, now);
+    return { cost: this.drawnOut(rule, false), axis: null, sweep: 0, turn: 0, inwards: 0 };
   }
 
   /** Tries to roll the picture round this axis. */
@@ -317,7 +334,8 @@ export class Rolling {
     if (arches(axis, rule)) this.close(0);
     else if (torn) this.close(this.fold());
     else this.close(null);
-    return { cost: this.drawnOut(), axis, sweep: torn ? 0 : sweep, turn: TURN * this.radius };
+    const cost = this.drawnOut(rule, arches(axis, rule));
+    return { cost, axis, sweep: torn || this.covers < CLOSED ? 0 : sweep, turn: TURN * this.radius, inwards: this.inwards };
   }
 
   /** Finds where the axis runs: as near as may be to every line along which a facet looks, and if these do not say, through the middle. */
@@ -424,17 +442,21 @@ export class Rolling {
     let high = -Infinity;
     let area = 0;
     let odd = 0;
+    let inwards = 0;
     for (let i = 0; i < many; i++) {
       const f = Math.floor(walk[i] / 3) * 3;
       const nh = facing[f] * axis[0] + facing[f + 1] * axis[1] + facing[f + 2] * axis[2];
+      const inside = !this.looksOut(f);
       area += areas[f / 3];
-      if (1 - nh * nh <= LYING * LYING || !this.looksOut(f)) odd += areas[f / 3];
+      if (inside) inwards += areas[f / 3];
+      if (inside || 1 - nh * nh <= LYING * LYING) odd += areas[f / 3];
       for (let k = f; k < f + 3; k++) {
         const h = highAt[spot[corners[k]]];
         if (h < low) low = h;
         if (h > high) high = h;
       }
     }
+    this.inwards = inwards / area;
     if (odd > SIMPLE * area || high - low < 1e-6) return false;
     // How much longer the outline is than the axis, step by step: as it is on the whole of the ring there.
     lengths.fill(0);
@@ -581,17 +603,35 @@ export class Rolling {
     }
   }
 
-  /** How much the picture is drawn out and squeezed, as it is being tried, over the whole of the skin: 0 is true to size everywhere. */
-  private drawnOut(): number {
+  /**
+   * How much the picture is drawn out and squeezed, as it is being tried, over
+   * the whole of the skin, and how far its rows are from level, if it has any
+   * (`turned`: they run along it rather than across): 0 is true to size
+   * everywhere. Finds too how much of the sheet is covered.
+   */
+  private drawnOut(rule: Rule, turned: boolean): number {
     const { walk, now, many } = this;
-    const { corners, places, areas } = this.built;
+    const { corners, places, facing, areas } = this.built;
     let cost = 0;
     let area = 0;
+    let covered = 0;
+    let left = Infinity;
+    let right = -Infinity;
+    let low = Infinity;
+    let high = -Infinity;
     for (let i = 0; i < many; i++) {
       const f = Math.floor(walk[i] / 3) * 3;
       const a = corners[f];
       const b = corners[f + 1];
       const c = corners[f + 2];
+      for (let k = f; k < f + 3; k++) {
+        const u = now[corners[k] * 2];
+        const v = now[corners[k] * 2 + 1];
+        if (u < left) left = u;
+        if (u > right) right = u;
+        if (v < low) low = v;
+        if (v > high) high = v;
+      }
       const bx = places[b * 3] - places[a * 3];
       const by = places[b * 3 + 1] - places[a * 3 + 1];
       const bz = places[b * 3 + 2] - places[a * 3 + 2];
@@ -602,6 +642,7 @@ export class Rolling {
       const bv = now[b * 2 + 1] - now[a * 2 + 1];
       const cu = now[c * 2] - now[a * 2];
       const cv = now[c * 2 + 1] - now[a * 2 + 1];
+      covered += Math.abs(bu * cv - bv * cu) / 2;
       // From the squares of the sides, on the skin and on the picture.
       const bb = bx * bx + by * by + bz * bz;
       const bc = bx * cx + by * cy + bz * cz;
@@ -617,7 +658,18 @@ export class Rolling {
       const surface = (ee * ff - ef * ef) / square;
       const apart = Math.sqrt(Math.max(0, both * both - 4 * surface));
       cost += w * Math.min(3, (Math.abs(Math.log((both + apart) / 2 + 1e-6)) + Math.abs(Math.log((both - apart) / 2 + 1e-6))) / 2);
+      if (rule.runs !== "up") continue;
+      // The way over the facet that stays in one place across the picture: it should go straight up the slope.
+      const s = turned ? cv : cu;
+      const t = turned ? bv : bu;
+      const x = s * bx - t * cx;
+      const y = s * by - t * cy;
+      const z = s * bz - t * cz;
+      const slope = Math.sqrt(Math.max(0, 1 - facing[f + 1] * facing[f + 1]));
+      const straight = Math.abs(y) / (Math.sqrt(x * x + y * y + z * z) * slope + 1e-9);
+      cost += w * ASKEW * Math.max(0, 1 - straight) * Math.min(1, slope / SLOPE);
     }
+    this.covers = covered / ((right - left) * (high - low) || 1);
     return cost / (area || 1);
   }
 }

@@ -12,7 +12,7 @@ import { ARCH, type CourseArch, type HurdleSpec, MEADOW_FENCES } from "@/game/wo
 import { NEST_SITE, POOL_SITE } from "@/game/world/castle/sites";
 import { bridgeDeckHeight } from "@/game/world/props";
 import type { BouncerSpec, BridgeSpec, StepSpec } from "@/game/world/types";
-import { at, ball, box, capsule, cone, cylinder, disc, heartShape, moonShape, paint, paintGradient, part, rod, skin, starShape, torus, tube, turned, type Vec3 } from "../../lib/geometry";
+import { at, ball, box, capsule, cone, cylinder, disc, heartShape, madeOf, moonShape, paint, paintGradient, part, rod, skin, starShape, torus, tube, turned, type Vec3 } from "../../lib/geometry";
 import { nameBoard } from "./castleModels";
 import { archDoor, archShape, archWindow, clump, cutOut, type Geo, patch, plaque, put, quiet, slab, slope, whole } from "./masonry";
 import { CLOTH, FRUIT, GREY, HAY, LEAF, METAL, PAVING, ROOF, STONE, THATCH, TIMBER, WINDOW } from "./palette";
@@ -148,7 +148,7 @@ export function buildDen(): Geo {
   for (const side of [-1, 1]) door.push(part(torus(0.19, 0.08, 11, 4), SCALES.light, { p: [side * 0.62, 1.93, nose - 0.62], r: [Math.PI / 2 - 0.5, 0, 0] }), part(disc(0.17, 10), CLOTH.ink, { p: [side * 0.62, 1.92, nose - 0.62], r: [0.9, 0, 0] }));
   parts.push(...quiet(door));
   // Ears, and the plates over its back.
-  for (const side of [-1, 1]) parts.push(part(tube([{ p: [side * 1.25, high - 0.7, 0.9], r: 0.3 }, { p: [side * 1.5, high - 0.12, 0.72], r: 0.24 }, { p: [side * 1.62, high + 0.38, 0.42], r: 0.13 }], 7, 1), STONE.pale));
+  for (const side of [-1, 1]) parts.push(part(tube([{ p: [side * 1.25, high - 0.7, 0.9], r: 0.3 }, { p: [side * 1.5, high - 0.12, 0.72], r: 0.24 }, { p: [side * 1.62, high + 0.38, 0.42], r: 0.13 }], 7, 1), STONE.pale.toUpperCase()));
   const plates = [
     [0.75, 0.85],
     [0.28, 1],
@@ -177,7 +177,7 @@ export function buildDen(): Geo {
   // Two big soft paws, one each side of the door.
   for (const side of [-1, 1]) {
     parts.push(part(ball(0.62, 1), SCALES.light, { p: [side * 1.98, 0.32, 2.78], s: [0.95, 0.75, 1.2] }));
-    parts.push(...quiet([-1, 0, 1].map((k) => part(ball(0.17, 0), STONE.pale, { p: [side * 1.98 + k * 0.33, 0.17, 3.42 - Math.abs(k) * 0.12] }))));
+    parts.push(...quiet([-1, 0, 1].map((k) => part(ball(0.17, 0), STONE.pale.toUpperCase(), { p: [side * 1.98 + k * 0.33, 0.17, 3.42 - Math.abs(k) * 0.12] }))));
   }
   return whole(parts);
 }
@@ -201,7 +201,7 @@ export function buildPool(): Geo {
   for (let i = 0; i < stones; i++) {
     const angle = (i / stones) * Math.PI * 2;
     const size = randRange(rng, 0.52, 0.66);
-    parts.push(part(ball(size, 1), [GREY.light, GREY.mid, STONE.light][i % 3], { p: [Math.sin(angle) * (POOL_SITE.radius - 0.24), 0.14, Math.cos(angle) * (POOL_SITE.radius - 0.24)], s: [1.05, randRange(rng, 0.55, 0.72), 0.85], r: [0, angle, 0] }));
+    parts.push(madeOf(part(ball(size, 1), [GREY.light, GREY.mid, STONE.light][i % 3], { p: [Math.sin(angle) * (POOL_SITE.radius - 0.24), 0.14, Math.cos(angle) * (POOL_SITE.radius - 0.24)], s: [1.05, randRange(rng, 0.55, 0.72), 0.85], r: [0, angle, 0] }), "rock"));
   }
   parts.push(...suds(rng, -1.1, 0.3, -1, 13, 1.05), ...suds(rng, 1.35, 0.25, -0.5, 7, 0.6), ...suds(rng, 0.2, 0.2, 1.5, 6, 0.55));
   // A cake of soap on the biggest stone.

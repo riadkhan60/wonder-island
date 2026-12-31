@@ -373,7 +373,7 @@ function buildCushion(): THREE.BufferGeometry {
     paint(turned([[0.6, -0.27], [0.86, -0.2], [0.94, -0.09], [0.93, -0.02]], 20), "#c4c4c4", 1),
     paint(turned([[0.93, -0.02], [0.82, 0.02], [0.62, 0.042], [0.4, 0.042], [0.16, 0.022]], 20), "#ffffff", 1),
     // The velvet is darker where it is drawn in, and along the eight creases that run out from there.
-    paint(turned([[0.16, 0.022], [0.07, 0.004], [0, 0.003]], 20), "#c9c9c9", 1),
+    paint(turned([[0.16, 0.022], [0.07, 0.004], [0, 0.003]], 20), "#C9C9C9", 1),
     part(torus(0.945, 0.032, 22, 5), gold, { p: [0, -0.055, 0], r: [-Math.PI / 2, 0, 0] }),
     part(ball(0.085, 1), gold, { p: [0, 0.03, 0], s: [1, 0.36, 1] }),
   ];
@@ -382,7 +382,7 @@ function buildCushion(): THREE.BufferGeometry {
     const at = (r: number, side: number, y: number): Vec3 => [Math.cos(angle) * r - Math.sin(angle) * side, y, Math.sin(angle) * r + Math.cos(angle) * side];
     return [at(0.12, -0.03, 0.046), at(0.12, 0.03, 0.046), at(0.84, 0, 0.046)];
   });
-  parts.push(paint(twoSided(creases), "#c9c9c9", 1));
+  parts.push(paint(twoSided(creases), "#C9C9C9", 1));
   for (let i = 0; i < 4; i++) {
     const angle = (i / 4) * Math.PI * 2;
     const [x, z] = [Math.cos(angle), Math.sin(angle)];

@@ -1,5 +1,22 @@
-/** The three ways, square to each other, in which a heap of weighted arrows spreads. */
+/** Ways through a model, and the three of them, square to each other, in which a heap of weighted arrows spreads. */
 import type { Vec3 } from "../lib/geometry";
+
+export const dot = (a: Readonly<Vec3>, b: Readonly<Vec3>): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const crossed = (a: Readonly<Vec3>, b: Readonly<Vec3>): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+/** A way square to another: what is left of the first of these that is not nearly the same as it. */
+export function squareTo(way: Readonly<Vec3>, ...wanted: readonly Readonly<Vec3>[]): Vec3 {
+  let [best, most]: [Vec3, number] = [[1, 0, 0], 0.34];
+  for (const each of wanted) {
+    const off = dot(each, way);
+    const left: Vec3 = [each[0] - off * way[0], each[1] - off * way[1], each[2] - off * way[2]];
+    const long = Math.hypot(...left);
+    if (long <= most) continue;
+    best = [left[0] / long, left[1] / long, left[2] / long];
+    most = 1;
+  }
+  return best;
+}
 
 export interface Axis {
   readonly way: Vec3;

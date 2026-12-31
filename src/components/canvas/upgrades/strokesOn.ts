@@ -12,7 +12,7 @@
 import type * as THREE from "three";
 import type { Vec3 } from "../lib/geometry";
 import { SURFACE_ROOM, SURFACES } from "../lib/surfaces";
-import { axesOf, heap } from "./axes";
+import { axesOf, crossed, dot, heap } from "./axes";
 import { FLAT, LOOSE, readBuilt, type Built } from "./built";
 import { fitted, REACH } from "./fitted";
 import { Rolling } from "./rolled";
@@ -42,7 +42,6 @@ export function readStroke({ attributes: { made } }: THREE.BufferGeometry, corne
 const RULE_OF = SURFACES.map((name): Rule | undefined => (name === "nothing" ? undefined : RULES[name]));
 const LAYER_OF = Object.fromEntries(PICTURES.map((name, i) => [name, i])) as Record<PictureName, number>;
 
-const dot = (a: Readonly<Vec3>, b: Readonly<Vec3>) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** What is left of a way when it is pressed flat on a face, and how much that is. */
 function pressed(way: Readonly<Vec3>, face: Readonly<Vec3>): { way: Vec3; left: number } {
   const off = dot(way, face);
@@ -51,7 +50,6 @@ function pressed(way: Readonly<Vec3>, face: Readonly<Vec3>): { way: Vec3; left: 
   const by = 1 / (left || 1);
   return { way: [flat[0] * by, flat[1] * by, flat[2] * by], left };
 }
-const crossed = (a: Readonly<Vec3>, b: Readonly<Vec3>): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /** A number from 0 to 1 that hangs on where something is alone. */
 function chanceAt(x: number, y: number, z: number, seed: number): number {
@@ -68,6 +66,12 @@ interface Face {
   facets: number[];
 }
 
+/** A way a piece may run, and how well it is liked. */
+interface Way {
+  readonly way: Vec3;
+  readonly liked: number;
+}
+
 /** So near to each other do two facets look for them to be one face. */
 const ONE_FACE = 0.978;
 /** A facet of a soft edge belongs to the face it is nearest to, if that is at least so large a part of the whole and not turned further away than this. */
@@ -77,6 +81,8 @@ const LARGE = 0.03;
 const ASKED = 8;
 /** A face that sees so little of the grain is an end of it. */
 const END = 0.34;
+/** Of two ways a trunk may have grown, one is no better than the other if there is less than this between them. */
+const AS_GOOD = 0.05;
 
 /** After so many facets the rest may wait for another turn. */
 const BIT = 400;
@@ -158,7 +164,7 @@ class Laying {
 
     const own = chanceAt(...middle, 1) * 2 - 1;
     const shift = [chanceAt(...middle, 2), chanceAt(...middle, 3)] as const;
-    const grain = rule.runs === "up" ? ([0, 1, 0] as Vec3) : this.longest(faces, axes, many, area);
+    const grain = rule.runs === "up" ? ([0, 1, 0] as Vec3) : this.longest(rule.runs === "grown" ? this.grown(from, to, faces, axes) : this.waysOf(faces, axes, area), many);
     for (const face of faces) this.layFace(face, faces, grain, axes, rule, own, shift);
     if (round.length === 0) return;
     yield* this.rolling.roll(round, { rule, grain, axes, shift }, (corner, across, along, coat) => this.put(corner, across, along, coat, own));
@@ -206,11 +212,38 @@ class Laying {
     return high - low;
   }
 
-  /** Which way a piece is longest: a way one of its faces looks, if it has any to speak of, or the way it spreads the most. Of two alike, the one that lies level. */
-  private longest(faces: readonly Face[], axes: readonly Vec3[], many: number, area: number): Vec3 {
-    let [best, most] = [axes[0], 0];
-    const asked = faces.slice(0, ASKED).map(({ way, area: own }) => ({ way, liked: own > area * LARGE ? 1.03 : 0.97 }));
-    for (const { way, liked } of [...asked, { way: axes[0], liked: 1 }]) {
+  /** The ways a board may run, and how well each is liked: one that a face of it looks, if that is any to speak of, or the way it spreads the most. */
+  private waysOf(faces: readonly Face[], axes: readonly Vec3[], area: number): Way[] {
+    return [...faces.slice(0, ASKED).map(({ way, area: own }) => ({ way, liked: own > area * LARGE ? 1.03 : 0.97 })), { way: axes[0], liked: 1 }];
+  }
+
+  /** The ways a trunk may have grown: everything on it looks out square to that, or is an end of it. Of a ball or a ring as much can be said of one way as of another. */
+  private grown(from: number, to: number, faces: readonly Face[], axes: readonly Vec3[]): Way[] {
+    const { order, facing, areas } = this.built;
+    const looks = [0, 0, 0, 0, 0, 0];
+    let area = 0;
+    for (let i = from; i < to; i++) {
+      const f = order[i];
+      heap(looks, facing[f * 3], facing[f * 3 + 1], facing[f * 3 + 2], areas[f]);
+      area += areas[f];
+    }
+    const ways = [...faces.slice(0, ASKED), ...axesOf(looks), ...axes.map((way) => ({ way }))].map(({ way }) => {
+      let odd = 0;
+      for (let i = from; i < to; i++) {
+        const f = order[i];
+        const off = (facing[f * 3] * way[0] + facing[f * 3 + 1] * way[1] + facing[f * 3 + 2] * way[2]) ** 2;
+        odd += areas[f] * Math.min(off, 1 - off);
+      }
+      return { way, liked: 1, odd: odd / area };
+    });
+    const least = Math.min(...ways.map(({ odd }) => odd));
+    return ways.filter(({ odd }) => odd < least + AS_GOOD);
+  }
+
+  /** The way a piece is longest, of these. Of two alike, the one that lies level. */
+  private longest(ways: readonly Way[], many: number): Vec3 {
+    let [best, most] = [ways[0].way, 0];
+    for (const { way, liked } of ways) {
       const long = this.span(way, many) * liked * (Math.abs(way[1]) > 0.7 ? 1 : 1.02);
       if (long > most) [best, most] = [way, long];
     }
@@ -239,7 +272,7 @@ class Laying {
       if (rule.runs === "up") {
         along = crossed(face.way, along);
         end = false;
-      } else end = Math.min(this.span(along, many), this.span(crossed(along, face.way), many)) < BOARDED;
+      } else if (rule.runs === "long") end = Math.min(this.span(along, many), this.span(crossed(along, face.way), many)) < BOARDED;
     }
     const across = crossed(along, face.way);
     const [left, right] = this.reach(across, many);
