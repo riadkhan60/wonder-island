@@ -13,6 +13,9 @@ import { GROUND, fieldCoast, fieldHeight } from "./fieldGround";
 /** How far from the middle everybody may run, and how far out flowers grow. */
 export const FIELD = { roam: 81, flowers: 80 } as const;
 
+/** Milo stands in a ring of light on the grass, so that he is found in the crowd: so far it reaches from him, and as long as he stands everybody else keeps out of it. */
+export const MILOS_LIGHT = 1.3;
+
 const onTheGround = <P extends Point2>(at: P): P & { y: number } => ({ ...at, y: fieldHeight(at.x, at.z) });
 
 /** The balloon sets him down here, in the middle of the plain. */

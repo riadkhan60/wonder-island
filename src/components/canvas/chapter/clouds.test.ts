@@ -246,7 +246,7 @@ describe("a cloud's face", () => {
         const face = faceAt(world, boat);
         expect(puffs).toContainEqual(face);
         // Nothing of the rest of the cloud covers it.
-        const covered = (boat < 0.5 ? (["asleep", "yawning"] as const) : (["awake", "blinking"] as const)).flatMap((kind) =>
+        const covered = (boat < 0.5 ? (["asleep", "peeping", "yawning"] as const) : (["awake", "blinking"] as const)).flatMap((kind) =>
           corners(buildFace(kind)).filter((p) => {
             const [x, y, z] = [face.x + p.x * face.sx, face.y + p.y * face.sy, face.z + p.z * face.sz];
             return puffs.some((puff) => puff.x !== face.x || puff.z !== face.z ? ((x - puff.x) / puff.sx) ** 2 + ((y - puff.y) / puff.sy) ** 2 + ((z - puff.z) / puff.sz) ** 2 < 1 : false);
@@ -282,11 +282,19 @@ describe("a cloud's face", () => {
     expect(awake.cheek.out).toBeGreaterThan(awake.eye.out);
     expect(paintedIn(buildFace("awake"), CLOUDS.glint).length).toBeGreaterThan(8);
     expect(paintedIn(buildFace("asleep"), CLOUDS.glint)).toHaveLength(0);
+    // When it peeps one eye is wide open, with a glint in it, and the other as shut as before.
+    const peeps = paintedIn(buildFace("peeping"), CLOUDS.eye);
+    const [open, dreams] = [right(peeps), peeps.filter((p) => !right(peeps).includes(p))].map((eye) => measure(eye, blanket));
+    expect(open.high).toBeGreaterThan(dreams.high * 1.5);
+    expect(dreams.high).toBeCloseTo(asleep.eye.high, 1);
+    const glint = paintedIn(buildFace("peeping"), CLOUDS.glint);
+    expect(glint.length).toBeGreaterThan(8);
+    expect(right(glint)).toHaveLength(glint.length);
     // Big enough to be seen from forty metres: an eye as big as a head on the boat, twice that on the blanket.
     expect(awake.eye.high).toBeGreaterThan(0.8);
     expect(asleep.eye.wide).toBeGreaterThan(2);
     // Nothing of the sleeping face is under water.
-    for (const face of ["asleep", "yawning"] as const) expect(Math.min(...corners(buildFace(face)).map((p) => p.y * blanket.sy + blanket.y + BOAT.deck)), face).toBeGreaterThan(0.6);
+    for (const face of ["asleep", "peeping", "yawning"] as const) expect(Math.min(...corners(buildFace(face)).map((p) => p.y * blanket.sy + blanket.y + BOAT.deck)), face).toBeGreaterThan(0.6);
   });
 
   it("has eyes, cheeks and a tongue without a gap, and as round as they look from as near as they come", () => {

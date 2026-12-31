@@ -289,6 +289,20 @@ describe("everybody on the sea", () => {
     expect(crowd.of(world).filter((figure) => rest.some((one) => one.id === figure.who)).every((figure) => figure.on === "puff")).toBe(true);
   });
 
+  it("waves to him, all of them, when he looks back at the parade", () => {
+    const [high, lift] = [new Map<string, number>(), new Map<string, number>()];
+    watch(besideIsland("city", others("city")), ({ sea, crowd }) => {
+      if (sea.show?.kind !== "parade") return;
+      for (const figure of crowd.figures) {
+        high.set(figure.who, Math.max(high.get(figure.who) ?? 0, figure.hop));
+        lift.set(figure.who, Math.max(lift.get(figure.who) ?? 0, figure.lift));
+      }
+    }, { done: (sea) => sea.show?.kind === "parade" && sea.now - sea.show.since > 0.95 * RESCUE.looksBack });
+    expect(high.size).toBe(EVERYBODY.length + EXTRAS.length);
+    expect(Math.min(...high.values())).toBeGreaterThan(0.1);
+    expect(Math.min(...lift.values())).toBeGreaterThan(0.8);
+  });
+
   it("hops with arms up at every Hooray, and when she loops, all of them and not in step", () => {
     const base = newSea(GUEST_WORLDS, 0);
     const go = (over: Partial<SeaState>) => {

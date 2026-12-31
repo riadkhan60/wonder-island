@@ -204,6 +204,20 @@ describe("the last card", () => {
     expect(wrong).toEqual([]);
   });
 
+  it("has its button on it even where a window is very low: the names give way", () => {
+    for (const wide of [480, 568, 640, 740, 915]) {
+      for (let high = 190; high <= 330; high += 5) {
+        const rules = rulesAt(sheetsFor(wide, high), wide, high);
+        const px = (length: string) => pixels(length, wide, high);
+        const { padding, ...card } = rules[".finale"];
+        const line = (selector: string) => (rules[selector].display === "none" ? 0 : Math.max(1.2 * px(rules[selector]["font-size"]), px(rules[selector]["min-block-size"] ?? "0px")));
+        const [, least] = /minmax\(([\w.]+), 1fr\)/.exec(card["grid-template-rows"] ?? card["grid-template"])!;
+        const button = px(rules[".finale__back .btn"]["min-block-size"]) + parseFloat(rules[".finale__back .btn"]["--drop"]) + px(rules[".finale__back"]["margin-block-start"]);
+        expect(2 * px(partsOf(padding)[0]) + line(".finale__title") + line(".finale__thanks") + px(least) + button, `${wide}x${high}`).toBeLessThanOrEqual(high - 2.4 * 16);
+      }
+    }
+  });
+
   it("has a cross in its corner that a small finger finds, clear of the title, the thanks and the photograph", () => {
     // In letters as wide as they are high.
     const [title, thanks] = [3.75, 7.7];

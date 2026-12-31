@@ -77,7 +77,9 @@ module.exports = async (page, h) => {
   let tapped = false;
   const run = async (x = 0, y = 0) => {
     if (touch) {
-      const box = await page.locator('.stick').first().boundingBox();
+      // Under a card there is no stick, and it has let go by itself.
+      const box = (await page.locator('.stick').count()) ? await page.locator('.stick').first().boundingBox() : null;
+      if (!box) return;
       const [cx, cy, r] = [box.x + box.width / 2, box.y + box.height / 2, box.width / 2];
       if (!x && !y) {
         await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -182,6 +184,8 @@ module.exports = async (page, h) => {
       }, RUNS);
       await plays(4);
       await shot(`run-${name.replace(/ /g, '-')}`);
+      // The card for having run with them all comes as he runs: he reads it, and runs on another way.
+      if ((await field()).cards) { h.log(`  ${name}: a card comes up`); await cards(); continue; }
       const ran = await W(() => window.__RAN__);
       const spent = (await field()).time - from.time;
       h.log(`  ${name}: ${ran.far.toFixed(0)} m in ${spent.toFixed(1)} s, slower than half his pace for ${ran.slow.toFixed(1)} s`);
@@ -222,6 +226,10 @@ module.exports = async (page, h) => {
 
   if (parts.includes('running')) {
     // They can only do it where he stands: they tell him so, and it begins as soon as he does.
+    // From the middle, or he runs out into the sea, where he is held and so stands.
+    await cards();
+    await walk(8, 8, 3, 90);
+    await plays(3);
     for (const [name, x] of [['shape', -0.7], ['hug', 0.7]]) {
       await cards();
       await run(x, 0.7);
@@ -259,7 +267,7 @@ module.exports = async (page, h) => {
     for (const [out, way] of [[80, 0.9], [90, 3.4]]) {
       await cards();
       h.log(`to the sea, ${out} m from the middle:`, await walk(out * Math.sin(way), out * Math.cos(way), 1, 90));
-      await plays(4);
+      await plays(8);
       await cards();
       const stands = await seen();
       await call('hug');

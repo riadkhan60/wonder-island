@@ -644,4 +644,15 @@
       block-size: 1.9rem;
     }
   }
+
+  /* In a very low window the names give way, and the thanks, which are said aloud: the button to go on is always there. */
+  @media (min-aspect-ratio: 1/1) and (max-height: 19rem) {
+    .finale {
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+    }
+
+    .finale__thanks {
+      display: none;
+    }
+  }
 }

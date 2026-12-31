@@ -136,6 +136,11 @@ describe("the great cloud", () => {
     expect(great({ now: 50 }).up).toBe(0);
     const moved = [0.05, 0.1, 0.15, 0.3].map((t) => Math.abs(great({ now: 60 + t, phase: "round", since: 58, cheers: [60] }).tall - great({ now: 60 + t, phase: "round", since: 58 }).tall));
     expect(Math.max(...moved)).toBeGreaterThan(0.03);
+    // At the second Hooray it is said that it opens one eye: so it does, a little after the shout, and keeps it open.
+    const round = (t: number, cheers: readonly number[]) => great({ now: 60 + t, phase: "round", since: 50, cheers }).face;
+    expect(round(5, [60])).toBe("asleep");
+    expect(round(0.1, [56, 60])).toBe("asleep");
+    for (const t of [0.5, 2, 5]) expect(round(t, [56, 60])).toBe("peeping");
     const opening = (t: number) => great({ now: 70 + t, phase: "opening", since: 70 });
     expect(opening(0.7).face).toBe("yawning");
     expect(opening(0.7)).toMatchObject({ up: 0, away: 0 });

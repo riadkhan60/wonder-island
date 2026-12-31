@@ -19,7 +19,7 @@ import { PLAYER } from "@/game/config/player";
 import { TAU, angleDelta, clamp, expDamp, smoothstep } from "@/game/core/math";
 import { WORLD_IDS, type Point2, type Point3, type WorldId } from "@/game/world/types";
 import { Apart } from "./apart";
-import { FIELD, FIELD_WORLD, OBSTACLES } from "./fieldPlaces";
+import { FIELD, FIELD_START, FIELD_WORLD, MILOS_LIGHT, OBSTACLES } from "./fieldPlaces";
 import { FLIERS, RADII, WALKERS, leastWalking, ringPlaces, rowsBehind, shapePlaces, type Body, type ShapeName } from "./formations";
 import { rippleAt, type Hop } from "./party";
 
@@ -97,9 +97,10 @@ const NIMBLE = 8;
 
 /** The lane they make for him: how far ahead of him it begins, how much wider than he is, and how quickly they are out of it. */
 const LANE = { ahead: 4.4, behind: 0.3, room: 0.32, quick: 7, speed: 1 } as const;
-/** Nobody comes nearer to him than this, whatever happens; and nobody's place is nearer to him than this. */
+/** Nobody comes nearer to him than this, whatever happens, nor in a hug, so that he is still to be seen in the middle of it; and nobody's place is nearer to him than this: round him outside of his ring of light, in a shape a little nearer, for there everybody is needed where they are. */
 const TOUCH = 0.12;
-const AWAY = 0.6;
+const HUGGED = 0.42;
+const AWAY = { round: MILOS_LIGHT - PLAYER.radius, shape: 0.6 } as const;
 
 /** They go round whatever stands in their way: so many seconds before they are there, and at least so far off. */
 const ROUND_IT = { sooner: 0.45, room: 0.35 } as const;
@@ -129,7 +130,7 @@ const DANCE = 1.1;
 const DOZE = { own: 3.6, falls: 0.9, wakes: 0.35, later: 0.045, wakesOwn: 0.2 } as const;
 
 /** They come from so far away, from the edge of the plain, each family from a side of its own; nobody appears nearer to Milo than this. */
-const COMES = { from: 74, side: 8, apart: 0.95, clear: 45 } as const;
+const COMES = { from: 74, first: 0.06, apart: 0.95, clear: 45 } as const;
 
 /** Where the dragonflies fly: how far round him from straight away from the camera, so that they never come between the two; how far off and how high; how quickly they follow and how fast they dart when they are `near` that place already, and how they bob. */
 const AIR: readonly { way: number; far: number; high: number }[] = [
@@ -286,7 +287,9 @@ const NTH: readonly number[] = EVERYBODY.map((body, i) => EVERYBODY.slice(0, i).
 
 /** Where somebody comes from: the edge of the plain, together with their family. */
 function edgeFor(i: number, milo: Point2): Point2 {
-  let way = ((WORLD_IDS.indexOf(EVERYBODY[i].who.world) * COMES.side) / WORLD_IDS.length) * TAU;
+  // The first of them from nearly straight ahead, where the camera looks as he comes; the others from further and further round, from the right and from the left in turn.
+  const nth = WORLD_IDS.indexOf(EVERYBODY[i].who.world);
+  let way = FIELD_START.yaw + COMES.first + ((nth % 2 === 1 ? -1 : 1) * Math.ceil(nth / 2) * TAU) / WORLD_IDS.length;
   // Nobody pops up right beside him: if he is over there, they come from the other side.
   if (long(COMES.from * Math.sin(way) - milo.x, COMES.from * Math.cos(way) - milo.z) < COMES.clear) way += Math.PI;
   const [off, round] = [COMES.apart * Math.sqrt(NTH[i]), NTH[i] * 2.4];
@@ -471,8 +474,9 @@ export class FieldCrowd {
   private readonly givePlaces = (x: Float64Array, z: Float64Array): boolean => {
     const moved = this.keep(x, z);
     const { him } = this;
+    const away = PLAYER.radius + (this.doing === "shape" ? AWAY.shape : AWAY.round);
     let near = false;
-    for (let i = 0; i < x.length; i++) near = pushOut(x, z, i, him, PLAYER.radius + AWAY + RADII[i]) || near;
+    for (let i = 0; i < x.length; i++) near = pushOut(x, z, i, him, away + RADII[i]) || near;
     return moved || near;
   };
 
@@ -697,7 +701,8 @@ export class FieldCrowd {
   /** Whatever happens, nobody stands in him. */
   private leaveHimRoom(): void {
     const { him, x, z, slim } = this;
-    for (let i = 0; i < WALKERS.length; i++) if (slim[i] > 0) pushOut(x, z, i, him, RADII[i] + PLAYER.radius + TOUCH);
+    const least = PLAYER.radius + (this.call?.kind === "hug" && him.still > 0 ? HUGGED : TOUCH);
+    for (let i = 0; i < WALKERS.length; i++) if (slim[i] > 0) pushOut(x, z, i, him, RADII[i] + least);
   }
 
   // -------------------------------------------------------------------------

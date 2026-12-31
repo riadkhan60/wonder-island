@@ -1379,14 +1379,16 @@ In every world:
   voice of their own. Their little ones were asleep on its smallest puffs, and those have floated
   off: low over the water, high up, on the tops of things, round and round, in a row, or behind
   something. Milo flies past and each hops into a cup on Buttercup's wings. Then the cloud flies
-  after him with everybody on it, and so does every cloud he wakes after that.
+  after him with everybody on it, and so does every cloud he wakes after that. When the last friends
+  have joined, the camera looks back at the whole parade, and everybody waves.
 - **The great cloud** lies on the little airfield's runway, in a nightcap, and sleeps on. Milo
   cannot wake that one alone: at every press of a big round button all two hundred shout Hooray and
-  hop.
+  hop. At every Hooray another third of the clouds has gathered round it. At the second it opens one
+  eye, and at the third it wakes up.
 - **The party.** Through the clouds and down to the real airfield, in the evening. The parade lands
-  behind him and everybody hops off. There are lanterns, a cake, a dance, and soft colored lights
-  that open in the sky without a bang. Everybody says who they are when Milo comes up to them, and
-  hops when he hops.
+  behind him and everybody hops off. The families stand close round Milo, so there is somebody to
+  meet on every side. There are lanterns, a cake, a dance, and soft colored lights that open in the
+  sky without a bang. Everybody says who they are when Milo comes up to them, and hops when he hops.
 - **The photograph.** Quinn takes one of everybody, on the great cloud's steps. But where is Milo?
   He runs to the golden star in the middle, and it is taken once more. Then comes The End, with the
   photograph and everybody's name, and each name can be pressed to hear who it is.
@@ -1411,12 +1413,14 @@ six lambs come as well, but nobody has ever counted them without falling asleep.
   side to side, with trees and a beach all round. It is empty. "What a big green field, Milo! Is
   anybody here?" Then they come running from all sides, one island's friends after the other, each
   to its own little tune: the hundred and five friends, their eighty-seven little ones, the twenty
-  who have no game of their own, and Lola's six lambs.
+  who have no game of their own, and Lola's six lambs. The camera begins low behind Milo, and rises
+  once the first families are with him.
 - **Everybody follows Milo.** Where he runs, they all run after him, the small ones close by and the
   tall ones further out, and a start or a turn goes through them like a wave. When he stands, they
   gather round and look at him. When he runs right into them, they make way and fall in behind him.
   When he hops, they hop, from him outwards. When he goes down to the beach, they wait where the
-  grass ends.
+  grass ends. A soft ring of light on the grass goes with him, so that he is easy to find among them
+  all.
 - **Four calls.** Hooray: all of them cheer and throw up their arms. Line: they line up two by two
   and follow him along the very way he went, until it is pressed again. The third button makes
   something of all of them together, each time the next one: a heart, a star, a smile and a dance in
@@ -2507,16 +2511,16 @@ The target is a mid-range Android phone.
 
   The last chapter was measured in every picture while a script played it at 1280×720. Over the wide
   sea, with nineteen little islands and everybody who is awake in the air behind Milo, a picture
-  costs at most 52 draw calls and about 176,000 triangles on Low, 53 and about 231,000 on High.
-  The dearest seconds of the party are its first, when all eighteen clouds come down past the camera
-  at once: at most 104 draw calls and about 303,000 triangles on Low, 130 and about 357,000 on
-  Medium and 132 and about 391,000 on High. Once all two hundred stand there it was looked at from
-  nine places as well, all eight ways from each, and costs at most 95 draw calls and about 295,000
+  costs at most 52 draw calls and about 176,000 triangles on Low, 53 and about 231,000 on High. The
+  dearest seconds of the party are its first, when all eighteen clouds come down past the camera at
+  once: at most 104 draw calls and about 303,000 triangles on Low, 130 and about 357,000 on Medium
+  and 132 and about 391,000 on High. Once all two hundred stand there it was looked at from nine
+  places as well, all eight ways from each, and costs at most 95 draw calls and about 295,000
   triangles on Low, 120 and about 358,000 on Medium and 122 and about 375,000 on High. To keep it
   there, half of the small flowers and tufts of grass are drawn at the party, every puff of a cloud
-  has the simplest shape that looks the same from where the camera is, and the animals share what
-  they may cost: all of them as finely as they are made would be about 624,000 triangles, and there
-  they get by with 105,000 between them.
+  has the simplest shape that looks the same from where the camera is, puffs outside the picture are
+  not drawn at all, and the animals share what they may cost: all of them as finely as they are made
+  would be about 624,000 triangles, and there they get by with 105,000 between them.
 
   In Friendship Field all 218 are round Milo all the time. Looked at from the middle of them, a
   picture costs at most 53 draw calls and about 270,000 triangles on High at 1280×720 while they are

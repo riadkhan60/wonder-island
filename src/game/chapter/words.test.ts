@@ -11,7 +11,7 @@ import { EVERYBODY, EXTRAS, GUEST_WORLDS, HOSTS, passengersOf } from "./cast";
 import { TOGETHER, callAll, lookFromAbove, newField, sowAgain, tickField, type CallName, type FieldEvent, type FieldState } from "./field";
 import { FIELD_START } from "./fieldPlaces";
 import { PICTURES } from "./flowerPictures";
-import { PARTY, askForPhoto, closeAlbum, newParty, tickParty, type PartyEvent, type PartyState } from "./party";
+import { COMING, PARTY, askForPhoto, closeAlbum, newParty, tickParty, type PartyEvent, type PartyState } from "./party";
 import { STAR } from "./photo";
 import { RESCUE, newSea, underWay, type SeaEvent, type SeaState } from "./rescue";
 import { LANDMARKS } from "./sea";
@@ -71,6 +71,7 @@ const PARTY_EVENTS: Record<PartyEvent["type"], boolean> = {
   hello: true,
   calls: true,
   gather: true,
+  last: true,
   click: true,
   missing: true,
   reminds: true,
@@ -114,7 +115,7 @@ fly(held({ throttle: 1 }), { most: 3, look: (sea, events) => events.forEach((eve
 for (const type of ["loop", "waggle", "edge"] as const) HEARD.push({ event: type === "waggle" ? { type } : ({ type } as SeaEvent), sea: newSea([], 0), at: 0 });
 
 /** A party with everything in it: idle, or with a child who asks Quinn and is `slow` to find the star. */
-function partyOf({ asks = 14, finds = 12, seconds = 90, taken = false } = {}): { event: PartyEvent; party: PartyState; at: number }[] {
+function partyOf({ asks = 14, finds = 12, seconds = 90, taken = false, slow = 0 } = {}): { event: PartyEvent; party: PartyState; at: number }[] {
   const heard: { event: PartyEvent; party: PartyState; at: number }[] = [];
   let party = newParty(0, taken);
   const walk = [
@@ -127,7 +128,7 @@ function partyOf({ asks = 14, finds = 12, seconds = 90, taken = false } = {}): {
     if (party.stage === "end" && party.now - party.since > 2) party = closeAlbum(party);
     const there = party.stage === "missing" && party.now - party.since > finds;
     const milo = { ...(there ? STAR : walk[Math.floor(t / 3) % 3]), y: 1.6 };
-    const step = tickParty(party, t, { milo, hands: true, hopped: false, ready: () => true });
+    const step = tickParty(party, t, { milo, hands: true, hopped: false, ready: (world) => t >= slow * COMING.indexOf(world) });
     party = step.state;
     for (const event of step.events) heard.push({ event, party, at: t });
   }
@@ -306,7 +307,7 @@ describe("what there is to do over the sea", () => {
   }
 
   it("stands on the plate all the time, and is the same for the same thing", () => {
-    expect([...told.keys()].sort()).toEqual(["asleep", "boarding", "done", "home", "joining", "open", "opening", "round", "waking"]);
+    expect([...told.keys()].sort()).toEqual(["asleep", "boarding", "done", "home", "joining", "open", "opening", "parade", "round", "waking"]);
     for (const [going, lines] of told) {
       expect([...lines], going).toHaveLength(1);
       // It has one row beside the arrow's part of the sky, on the smallest window that shows it.
@@ -322,7 +323,7 @@ describe("what there is to do over the sea", () => {
     expect(line("home")).toMatch(/arrow.*great cloud/);
     expect(line("round")).toMatch(/Hooray/);
     // Where there is nothing to do he is told what there is to see.
-    for (const going of ["waking", "joining", "opening"]) expect(line(going), going).not.toMatch(/arrow|Fly|Fetch|Shout/);
+    for (const going of ["waking", "joining", "parade", "opening"]) expect(line(going), going).not.toMatch(/arrow|Fly|Fetch|Shout/);
   });
 });
 
@@ -342,7 +343,7 @@ describe("what is only said by the way over the sea", () => {
 describe("what is said at the party", () => {
   it("something is said of everything that is worth it, and nothing against the rules", () => {
     const heard = new Set<string>();
-    for (const { event } of [...partyOf(), ...partyOf({ finds: 60 }), ...partyOf({ asks: 1000 })]) {
+    for (const { event } of [...partyOf(), ...partyOf({ finds: 60 }), ...partyOf({ asks: 1000 }), ...partyOf({ asks: 3, slow: 1.2 })]) {
       const words = partyWords(event);
       expect(words !== null || (event.type === "click" && event.n === 1), event.type).toBe(PARTY_EVENTS[event.type]);
       heard.add(event.type);
@@ -550,6 +551,13 @@ describe("what the friends of the airfield say", () => {
       expect(partyScript(id, HOME).lines[0].split("!")[0], id).toBe(call);
     }
     expect(partyScript("quinn", HOME).lines.join(" ")).toMatch(/Everybody you know is here.* one big photograph/);
+    // While they are still coming down nobody says that they are all there.
+    for (const id of ["quinn", "suki"] as const) {
+      const early = partyScript(id, HOME, 53).lines;
+      expect(early[0], id).toMatch(/they are all coming, Milo!/i);
+      expect(early.slice(1), id).toEqual(partyScript(id, HOME).lines.slice(1));
+      expect(partyScript(id, HOME, 200), id).toEqual(partyScript(id, HOME));
+    }
     expect(partyScript("quinn", DONE).lines.join(" ")).toMatch(/lovely photograph .*again\?/);
     expect(partyScript("suki", HOME).lines.join(" ")).toMatch(/Quinn/);
   });

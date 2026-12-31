@@ -21,8 +21,8 @@ import { FLIERS, WALKERS, shapePlaces, type ShapeName } from "./formations";
 import type { Hop } from "./party";
 
 export const TOGETHER = {
-  /** For so long he sees the empty field as he comes: at least, whatever is touched, and at the most. */
-  arrives: { least: 1.6, most: 6.6 },
+  /** He sees them come running until so many families are with him, or so long at the most; then the camera takes so long to where it follows him from. Whoever touches anything has it there after the least of all. */
+  arrives: { least: 1.6, families: 3, waits: 9, most: 11.4, rises: 2.4 },
   /** The first family comes running so long after he has landed, and then one every so many seconds; and so long the last of them needs until they are with him. */
   first: 1.6,
   every: 0.42,
@@ -59,8 +59,9 @@ export const TOGETHER = {
   rises: 3.4,
   looks: { least: 3, most: 8.5 },
   lands: 2.6,
-  /** When they all have run so many metres with him, they are told to be his. */
+  /** When they all have run so many metres with him, they are told to be his; but as long as one family after another still comes, and none has been so long in coming, that waits until everybody is there. */
   follows: 60,
+  late: 12,
 } as const;
 
 /** So many of his hops are remembered, for so long: until the last of them has run through the crowd. */
@@ -90,6 +91,8 @@ export interface FieldState {
   told: number;
   stage: FieldStage;
   since: number;
+  /** Since when the first families are with him, as he comes: from then on the camera goes up. */
+  met: number | null;
   /** What he has called for, as long as it goes on, and where he stood then. */
   call: Call | null;
   called: Point2;
@@ -196,6 +199,7 @@ export function newField(now: number, picture: number, followed: boolean): Field
     told: -Infinity,
     stage: "arrival",
     since: now,
+    met: null,
     call: null,
     called: FIELD_START,
     waits: null,
@@ -236,6 +240,12 @@ export const isEverybodyThere = ({ came, now }: Pick<FieldState, "came" | "now">
 function isTime(field: FieldState): boolean {
   return isEverybodyThere(field) || WORLD_IDS.some((world) => field.now - (field.came[world] ?? Infinity) >= TOGETHER.waits);
 }
+
+/** How many families have had time to reach him. */
+const howManyMet = ({ came, now }: Pick<FieldState, "came" | "now">): number => WORLD_IDS.reduce((sum, world) => sum + (now - (came[world] ?? Infinity) >= TOGETHER.reach ? 1 : 0), 0);
+
+/** Whether nobody else is to be waited for: everybody is there and that has been said, or the last who came did so long ago. */
+const isNobodyMissed = ({ came, now, complete }: FieldState): boolean => complete || (WORLD_IDS.some((world) => came[world] === null) && WORLD_IDS.every((world) => now - (came[world] ?? -Infinity) >= TOGETHER.late));
 
 /** How many of them are with him, all of a family at once as they come running. */
 export const howManyFollow = ({ came }: Pick<FieldState, "came">): number => [...FAMILY_OF.values()].reduce((sum, world) => sum + (came[world] === null ? 0 : 1), 0);
@@ -364,7 +374,8 @@ export function tickField(before: FieldState, now: number, { milo, hands, hopped
   }
   if (there && !field.followed && free) {
     field.ran += gone;
-    if (field.ran >= TOGETHER.follows) {
+    // It comes with a card, which would hide whatever is to be seen just then.
+    if (field.ran >= TOGETHER.follows && quiet && field.told !== now && field.call === null && isNobodyMissed(field)) {
       field.followed = true;
       events.push({ type: "follows" });
     }
@@ -374,7 +385,8 @@ export function tickField(before: FieldState, now: number, { milo, hands, hopped
   const spent = now - field.since;
   switch (field.stage) {
     case "arrival":
-      if (spent >= (hands ? TOGETHER.arrives.least : TOGETHER.arrives.most)) enter("together");
+      if (field.met === null && (howManyMet(field) >= TOGETHER.arrives.families || spent >= TOGETHER.arrives.waits)) field.met = now;
+      if (hands ? spent >= TOGETHER.arrives.least : field.met !== null && now - field.met >= TOGETHER.arrives.rises) enter("together");
       break;
     case "together":
       answers(field, { busy, near, there }, events);
@@ -469,10 +481,10 @@ interface Look extends Point3 {
   far: number;
 }
 
-/** As he comes: from so high, and so far away on a wide screen and on an upright one; and from when on it comes down to him. */
-const ARRIVAL = { down: 0.92, wide: 50, upright: 66, from: 0.3 } as const;
-/** A shape is seen from almost straight above; the camera looks so high above the ground that whoever stands at its rim is seen from head to foot, and `stands` is for their width. */
-const OVER_A_SHAPE = { down: 1.18, up: 1, stands: 0.8 } as const;
+/** As he comes: from low behind him, looking so high above the ground there, to where the first families come running from. */
+const ARRIVAL = { down: 0.16, up: 2.6, wide: 12, upright: 13 } as const;
+/** A shape is seen from almost straight above; the camera looks at a point so high above the ground, `stands` is for the width of whoever stands at its rim, and so tall are those in its upper row. */
+const OVER_A_SHAPE = { down: 1.18, up: 1, stands: 0.8, tall: 2.5 } as const;
 /** The room for a shape on the screen as long as nobody has measured it. */
 const SOME_ROOM: Readonly<Room> = { left: 0.22, right: 0.78, top: 0.12, bottom: 0.84 };
 /** From one shape to the next the camera glides for so long, in seconds, and for longer when it has to turn: so many seconds for a radian. */
@@ -554,10 +566,13 @@ function overAShape({ x, y, z, yaw, across, deep }: Frame, aspect: number, room:
     return steep / (Math.sin(down) - steep * Math.cos(down));
   };
   const [head, foot] = [ground(room.top), ground(room.bottom)];
-  const on = (head + foot) / 2;
+  // Whoever stands in the upper row reaches further up on the screen than the ground at their feet: as far as the ground so far behind them.
+  const heads = Math.max(0, (OVER_A_SHAPE.tall - up) / Math.tan(down - Math.atan((1 - 2 * room.top) * tall)) - OVER_A_SHAPE.stands);
+  const middle = (head + foot) / 2;
   // And so far to either side of the middle of the picture, as far on as the middle of the room.
-  const wide = tall * aspect * (1 + on * Math.cos(down));
-  const far = Math.max((2 * deep) / (head - foot), across / ((room.right - room.left) * wide));
+  const wide = tall * aspect * (1 + middle * Math.cos(down));
+  const far = Math.max((2 * deep + heads) / (head - foot), across / ((room.right - room.left) * wide));
+  const on = middle - heads / 2 / far;
   const aside = (room.left + room.right - 1) * wide;
   const [sin, cos] = [far * Math.sin(yaw), far * Math.cos(yaw)];
   return { x: x - on * sin + aside * cos, y: y + up, z: z - on * cos - aside * sin, yaw, down, far };
@@ -592,8 +607,8 @@ export function fieldShot(field: FieldState, aspect: number, calm = false, room:
   const above = (): Look => ({ x: 0, y: OVER_ALL.ground, z: 0, yaw: Math.PI, down: OVER_ALL.down, far: farEnough(OVER_ALL.half, aspect) });
   switch (stage) {
     case "arrival": {
-      const first: Look = { ...FIELD_START, y: FIELD_START.y + 1, yaw: FIELD_START.yaw, down: ARRIVAL.down, far: aspect < 1 ? ARRIVAL.upright : ARRIVAL.wide };
-      const t = calm ? 0 : smoothstep(ARRIVAL.from * TOGETHER.arrives.most, TOGETHER.arrives.most, spent);
+      const first: Look = { ...FIELD_START, y: FIELD_START.y + ARRIVAL.up, yaw: FIELD_START.yaw, down: ARRIVAL.down, far: aspect < 1 ? ARRIVAL.upright : ARRIVAL.wide };
+      const t = calm || field.met === null ? 0 : smoothstep(0, TOGETHER.arrives.rises, field.now - field.met);
       return show(between(first, behindHim(field, field.view.yaw, aspect), t), field.view.yaw);
     }
     case "together": {

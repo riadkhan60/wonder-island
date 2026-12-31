@@ -368,7 +368,7 @@ describe("the snoring", () => {
   });
 
   it("is still while a cloud wakes up, and while everybody hops aboard", () => {
-    for (const kind of ["waking", "joining"] as const) expect(snoring("forest", 35, 9, { over: { show: { kind, world: "snow", since: 100, until: 200, turn: 1 } } })).toEqual([]);
+    for (const kind of ["waking", "joining", "parade"] as const) expect(snoring("forest", 35, 9, { over: { show: { kind, world: "snow", since: 100, until: 200, turn: 1 } } })).toEqual([]);
     expect(snoring("airfield", 50, 9, { home: [...GUEST_WORLDS], over: { phase: "opening", since: 100 } })).toEqual([]);
     expect(snoring("airfield", 50, 9, { home: [...GUEST_WORLDS], over: { phase: "round", since: 100 } }).length).toBeGreaterThan(2);
   });

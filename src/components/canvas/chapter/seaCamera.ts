@@ -4,7 +4,8 @@
  * that the first clouds of the parade behind her are in the picture. When a
  * cloud wakes up it looks over her shoulder at its face; when everybody of an
  * island is together it goes over to a place in front of them, and shows their
- * faces; and round the great cloud it stands further out than she flies.
+ * faces; when everybody of all the islands is with her it looks back once at
+ * the whole parade; and round the great cloud it stands further out than she flies.
  *
  * Where the way it looks changes only a little it glides from one to the
  * other, and where it would have to swing round it cuts. It never whips round,
@@ -39,6 +40,17 @@ const COMES = { out: 13, high: 17, looks: 5, at: 0.75, behind: 0.17, more: { out
 const DRAWS_OUT = { from: 1.1, over: 2.2 } as const;
 /** Everybody together: so far ahead of her and the new cloud, but so far that at least so many metres to either side are in the picture; so far round to the outer side, and so high for every metre. It looks at a place between the two of them, never further from her than this, and a little lower than the cloud's deck, where its face is. */
 const TOGETHER = { ahead: 18, wide: 11.4, side: 0.2, up: 0.33, looks: 0.55, beside: 6.4, under: 1 } as const;
+/**
+ * The whole parade: from in front of her, on the far side of them all, or, on
+ * an upright screen, along the row they make; as near as lets everybody into
+ * the picture, but no nearer than this, so high over her and so much higher
+ * for every metre. So much of the picture they take to either side and from
+ * the top to the foot, and their middle is so far under that of the screen,
+ * for the plate is at the top; over it on an upright screen, where there is
+ * room, and the buttons come up beside them. Half a cloud is so wide, and with all who sit on
+ * it so high. It goes along with her, and finds what it looks at so gently.
+ */
+const PARADE = { nearest: 15, furthest: 220, up: 7, higher: 0.16, across: 0.84, deep: 0.62, under: 0.16, over: 0.12, half: 7, tall: 4.5, gentle: 1.6 } as const;
 /** Round the great cloud: further out than she is, and higher. */
 const GREAT = { out: 17, up: 7, behind: 0.2, high: 8, more: { out: 20, up: 12, behind: -0.08 } } as const;
 /** She flies straight in to it as it opens its eyes, with the camera behind her: it looks so high over the sea at the face, and then lower, for the airfield before it. */
@@ -46,12 +58,12 @@ const OPENS = { back: 12, up: 3.3, face: 9, field: { high: 4, from: 3.6, to: 5 }
 /** It glides if the way it looks changes by no more than this, and takes so long. */
 const GLIDE = { most: 0.7, time: 1.2 } as const;
 
-type Mode = "behind" | "waking" | "together" | "great" | "opens";
+type Mode = "behind" | "waking" | "together" | "parade" | "great" | "opens";
 /** She has been put into another picture then, and the camera goes over to her. */
 const ELSEWHERE: readonly Mode[] = ["waking", "together", "opens"];
 
 function modeOf({ show, phase }: SeaState): Mode {
-  if (show) return show.kind === "waking" ? "waking" : "together";
+  if (show) return show.kind === "joining" ? "together" : show.kind;
   return phase === "flying" ? "behind" : phase === "round" ? "great" : "opens";
 }
 
@@ -105,6 +117,9 @@ export class SeaCamera {
   private pressed = 0;
   /** A glide: how long it has gone on, and how far off the picture was when it began. */
   private gone = 0;
+  /** From which side of her it looks back at the parade, along the ground, and how far off. */
+  private way = 0;
+  private far = 0;
   private readonly off = newView();
   private readonly aim = newView();
   private readonly view = newView();
@@ -126,6 +141,7 @@ export class SeaCamera {
     }
     const upright = aspect < 1 ? Math.min(1, (1 - aspect) / 0.5) : 0;
     if (mode === "together") this.together(plane, show!, clouds[show!.world], aspect);
+    else if (mode === "parade") this.parade(sea, clouds, aspect, upright, changed, dt);
     else if (mode === "waking") this.waking(sea, show!, clouds[show!.world], upright);
     else if (mode === "great") this.great(sea, upright);
     else if (mode === "opens") this.opens(sea, upright);
@@ -229,5 +245,63 @@ export class SeaCamera {
     const way = plane.yaw - turn * side;
     const far = Math.max(ahead, wide / (Math.tan((viewAngle(aspect) * Math.PI) / 360) * aspect));
     lookFrom(this.aim, x + Math.sin(way) * far, y + up * far, z + Math.cos(way) * far, x, y, z);
+  }
+
+  /** Back at everybody. Which side it looks from is found once, as it begins; from then on it only goes along. */
+  private parade({ plane }: SeaState, clouds: Readonly<Record<GuestWorld, CloudPlace>>, aspect: number, upright: number, begins: boolean, dt: number): void {
+    if (begins) {
+      let [x, z, furthest] = [0, 0, 0];
+      for (const world of GUEST_WORLDS) furthest = Math.max(furthest, Math.hypot(clouds[world].x - plane.x, clouds[world].z - plane.z));
+      for (const world of GUEST_WORLDS) {
+        const [dx, dz] = [clouds[world].x - plane.x, clouds[world].z - plane.z];
+        // On an upright screen the last ones count for most: they are the far end of the row.
+        const counts = lerp(1, (Math.hypot(dx, dz) / furthest) ** 8, upright);
+        x -= dx * counts;
+        z -= dz * counts;
+      }
+      this.way = Math.atan2(x, z);
+    }
+    const tall = Math.tan((viewAngle(aspect) * Math.PI) / 360);
+    const { nearest, furthest, gentle } = PARADE;
+    let [least, most] = [nearest as number, furthest as number];
+    for (let i = 0; i < 12; i++) {
+      const far = (least + most) / 2;
+      if (this.sees(plane, clouds, far, tall * aspect, tall, upright)) most = far;
+      else least = far;
+    }
+    this.far = begins ? most : expDamp(this.far, most, gentle, dt);
+    this.sees(plane, clouds, this.far, tall * aspect, tall, upright);
+    const { aim, back } = this;
+    if (begins) return void Object.assign(aim, back);
+    for (const key of ["x", "y", "z", "pitch", "far"] as const) aim[key] = key === "pitch" || key === "far" ? expDamp(aim[key], back[key], gentle, dt) : back[key];
+    aim.yaw = dampAngle(aim.yaw, back.yaw, gentle, dt);
+  }
+  private readonly back = newView();
+
+  /** Whether all of them and she are in the picture from so far off, with their middle where it belongs; and what is looked at then. */
+  private sees(plane: Plane, clouds: Readonly<Record<GuestWorld, CloudPlace>>, off: number, wide: number, tall: number, upright: number): boolean {
+    const { up, higher, across, deep, under, over, half, tall: high } = PARADE;
+    const [eyeX, eyeY, eyeZ] = [plane.x + Math.sin(this.way) * off, plane.y + up + off * higher, plane.z + Math.cos(this.way) * off];
+    let [left, right, top, foot] = [Infinity, -Infinity, -Infinity, Infinity];
+    const middle = this.way + Math.PI;
+    const see = (x: number, y: number, z: number, side: number, above: number, below: number): void => {
+      const [dx, dz] = [x - eyeX, z - eyeZ];
+      const flat = Math.max(1, Math.hypot(dx, dz));
+      const at = angleDelta(middle, Math.atan2(dx, dz));
+      left = Math.min(left, at - side / flat);
+      right = Math.max(right, at + side / flat);
+      top = Math.max(top, Math.atan2(y + above - eyeY, flat));
+      foot = Math.min(foot, Math.atan2(y - below - eyeY, flat));
+    };
+    see(plane.x, plane.y, plane.z, 4, 2.5, 1);
+    for (const world of GUEST_WORLDS) see(clouds[world].x, clouds[world].y, clouds[world].z, half, high, 3);
+    const pitch = (top + foot) / 2 + Math.atan(lerp(under, -over, upright) * tall);
+    // What it looks at is beside her, as far off as she is.
+    const [yaw, far] = [middle + (left + right) / 2, Math.hypot(off, up + off * higher)];
+    const flat = Math.cos(pitch) * far;
+    const { back } = this;
+    [back.x, back.y, back.z] = [eyeX + Math.sin(yaw) * flat, eyeY + Math.sin(pitch) * far, eyeZ + Math.cos(yaw) * flat];
+    [back.yaw, back.pitch, back.far] = [yaw, pitch, far];
+    return (right - left) / 2 <= Math.atan(across * wide) && (top - foot) / 2 <= Math.atan(deep * tall);
   }
 }

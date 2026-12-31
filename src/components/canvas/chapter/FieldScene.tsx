@@ -46,6 +46,7 @@ import { FieldShown } from "./fieldShown";
 import { fieldSparkles } from "./fieldSparkles";
 import { buildFieldTrunks, fieldTrees, placeFieldTree } from "./fieldThings";
 import { FlowerField } from "./flowerField";
+import { MilosLight } from "./milosLight";
 import { Snoozes } from "./snoozes";
 
 const SCENE = { world: FIELD_WORLD, look: FIELD_LOOK };
@@ -170,6 +171,7 @@ export function FieldScene({ stock }: { stock: ChapterStock }) {
       </Suspense>
       <CameraRig />
       <Flowers />
+      <Drawn make={() => new MilosLight()} draw={(light) => light.draw(runtime.view, runtime.time, lessMotion?.matches ?? false)} />
       <Drawn
         make={() => new CrowdShadows(getBlobShadowMaterial(), WALKERS.length + FLIERS.length)}
         draw={(soft) => soft.draw(chapterView.people, (world) => stock.crowd.has(world), floorInTheField, slopeInTheField)}

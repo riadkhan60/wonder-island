@@ -156,8 +156,10 @@ describe("names at the party", () => {
   });
 
   it("nobody of a family that has not come yet, or is only just hopping off its cloud", () => {
+    // The next family stands close by.
+    const without = (forest: number | null) => nextName({ ...here, came: { ...here.came, forest } }, rosie);
+    for (const forest of [null, -1]) expect(GUESTS.find((guest) => guest.who.id === without(forest))?.who.world).not.toBe("forest");
     expect(nextName(all, rosie)).toBeNull();
-    expect(nextName({ ...here, came: { ...here.came, forest: -1 } }, rosie)).toBeNull();
     // Suki's gliders live here.
     const puff = GUESTS.find((guest) => guest.who.id === "puff")!;
     expect(nextName(all, puff)).toBe("puff");
@@ -290,6 +292,12 @@ describe("the photograph", () => {
     expect(party.stage).toBe("end");
   });
 
+  it("not right after he was told to go and see them all, where the last of them came late", () => {
+    const { when } = visit(idle, { seconds: 80, ready: (world, now) => world !== COMING[17] || now > 48 });
+    expect(when("all-here")).toBeGreaterThan(47);
+    expect(when("gather") - when("all-here")).toBeGreaterThan(PARTY.toSee - 1);
+  });
+
   it("does not come over a child who only hops, however short a press it takes", () => {
     let n = 0;
     // On a slow phone a quick tap is up again before anybody has looked: only the hop itself is seen.
@@ -416,6 +424,39 @@ describe("the photograph", () => {
       if (comes.length !== GUEST_WORLDS.length) wrong.push(`one every ${every} s: ${comes.length} come`);
     }
     expect(wrong).toEqual([]);
+  });
+
+  it("nobody tells him to go and say hello while it is taken: those who are still to come hurry, and it is said that they are coming", () => {
+    // One family is ready every so many seconds, and he asks as soon as he can.
+    const coming = (every: number) => visit(keen, { seconds: 60, ready: (world, now) => now > every * COMING.indexOf(world) });
+    const slow = coming(1);
+    const gathers = slow.stages.find(({ stage }) => stage === "gathering")!.at;
+    expect(slow.events.filter(({ type, at }) => type === "comes" && at > gathers).length).toBeGreaterThan(5);
+    expect(slow.count("all-here")).toBe(0);
+    expect(slow.count("last")).toBe(1);
+    // After what he was told as they were called together, and before it clicks.
+    expect(slow.when("last") - gathers).toBeGreaterThan(4);
+    expect(slow.when("last")).toBeLessThan(slow.when("click"));
+    // Where all of them are there in time nobody speaks of last ones, and he is told while he may go to them.
+    const quick = visit(keen, { seconds: 60 });
+    expect(quick.count("last")).toBe(0);
+    const all = visit(idle, { seconds: 30 });
+    expect(all.count("all-here")).toBe(1);
+    // And they come one closer upon the other than at the party.
+    const held = visit(keen, { seconds: 60, ready: (_, now) => now > 9 });
+    const at = held.events.filter((event) => event.type === "comes").map((event) => event.at);
+    expect(at).toHaveLength(18);
+    expect(at[17] - at[0]).toBeLessThan(17 * PARTY.every * 0.7);
+  });
+
+  it("Quinn calls for it only once most of them are there", () => {
+    const { events, when, party } = visit(idle, { seconds: 45, ready: (world, now) => now > 1.6 * COMING.indexOf(world) });
+    const called = when("calls");
+    const here = (at: number) => events.filter((event) => event.type === "comes" && event.at <= at).reduce((sum, event) => sum + (event.type === "comes" ? passengersOf(event.world).length : 0), 0);
+    expect(here(called)).toBeGreaterThanOrEqual(PARTY.enough);
+    expect(here(called - 0.1)).toBeLessThan(PARTY.enough);
+    expect(called).toBeGreaterThan(PARTY.arrives.most + PARTY.calls + 2);
+    expect(howManyHere(party)).toBe(TO_BRING_HOME);
   });
 
   it("does not click while somebody is still in the air", () => {

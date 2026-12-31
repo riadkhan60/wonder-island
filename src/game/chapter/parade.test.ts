@@ -216,6 +216,20 @@ describe("the clouds", () => {
     });
   });
 
+  it("come round it a third at a time for whoever shouts Hooray as soon as it is heard: more at every one", () => {
+    for (const from of [{ ...newSea(GUEST_WORLDS, 0), plane: inTheAir({ x: 0, y: 20, z: -130, yaw: 0 }) }, besideIsland("city", GUEST_WORLDS.filter((world) => world !== "city"))]) {
+      const there: number[] = [];
+      lead((s) => (s.phase === "round" ? { steer: 0, throttle: 0, brake: 0, hop: Math.floor(s.now * 6) % 2 === 0 } : ace(s)), from, 3, (s, { clouds }) => {
+        if (s.cheers.length > there.length) there.push(GUEST_WORLDS.filter((world) => flat(clouds[world], HOME_ISLET) < 1.25 * PARADE.ring).length);
+      });
+      expect(there).toHaveLength(RESCUE.great.cheers);
+      const [first, second, third] = there;
+      expect(first).toBeGreaterThanOrEqual(3);
+      expect(second).toBeGreaterThanOrEqual(first + 4);
+      expect(third).toBeGreaterThanOrEqual(GUEST_WORLDS.length - 2);
+    }
+  });
+
   it("make way for her as she comes in between them to the great cloud, which looks straight at her", () => {
     let near = Infinity;
     let opened = 0;

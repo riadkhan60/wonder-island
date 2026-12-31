@@ -16,6 +16,8 @@
     --field-gap: 0.5rem;
     /* Under the count and Pause. */
     --field-under: calc(var(--safe-top) + 4.6rem);
+    /* As high as what is said of a heart, with a little air. */
+    --field-words: 3.9rem;
     /* As wide as the count with everybody there. */
     --field-count: 11.75rem;
 
@@ -194,12 +196,12 @@
 
   /* ------------------------------------------------------------------------
    * What is left for the hearts and the stars, clear of all that can be
-   * pressed: the camera fits them into it. It is the same whatever is on the
-   * screen just now, so that nothing jumps.
+   * pressed and under what is said of them: the camera fits them into it. It is
+   * the same whatever is on the screen just now, so that nothing jumps.
    * --------------------------------------------------------------------- */
   .field__room {
     position: absolute;
-    inset-block: var(--field-under) calc(var(--safe-bottom) + var(--field-high) + 1.5rem);
+    inset-block: calc(var(--field-under) + var(--field-words)) calc(var(--safe-bottom) + var(--field-high) + 1.5rem);
     inset-inline: calc(var(--safe-left) + var(--field-count)) calc(var(--safe-right) + var(--field-map) + 0.75rem);
     visibility: hidden;
   }
@@ -247,7 +249,7 @@
     }
   }
 
-  /* Held sideways it has little height: that place is between the count and Pause, and a heart reaches up there as well. */
+  /* Held sideways it has little height: that place is between the count and Pause, and a heart begins right under it. */
   @media (min-aspect-ratio: 1/1) and (max-height: 31rem) {
     .field__said {
       inset-block-start: var(--safe-top);
@@ -255,7 +257,7 @@
     }
 
     .field__room {
-      inset-block-start: var(--safe-top);
+      inset-block-start: calc(var(--safe-top) + 2.9rem);
     }
 
     .field__again {
@@ -263,11 +265,21 @@
     }
   }
 
-  /* Little width between the stick and the buttons. */
+  /* Little width between the stick and the buttons, and for what is said, which takes two rows. */
   @media (min-aspect-ratio: 1/1) and (max-width: 42.99rem) {
+    .field {
+      --field-words: 5.6rem;
+    }
+
     .field[data-touch] {
       --field-call: 3.75rem;
       --field-gap: 0.3125rem;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (max-width: 39.99rem) and (max-height: 31rem) {
+    .field__room {
+      inset-block: calc(var(--safe-top) + 4.1rem) calc(var(--safe-bottom) + var(--field-high) + 1.15rem);
     }
   }
 
@@ -292,7 +304,7 @@
     }
 
     .field[data-touch] .field__room {
-      inset-block: var(--field-under) calc(var(--safe-bottom) + var(--stick-size) + 1.75rem);
+      inset-block: calc(var(--field-under) + var(--field-words)) calc(var(--safe-bottom) + var(--stick-size) + 1.75rem);
       inset-inline-end: calc(var(--safe-right) + max(var(--field-map), var(--field-call)) + 0.5rem);
     }
 
@@ -326,6 +338,7 @@
   @media (max-aspect-ratio: 1/1) and (max-width: 47.99rem) {
     .field {
       --field-map: 4rem;
+      --field-words: 2.9rem;
     }
 
     .field__map {
@@ -340,7 +353,7 @@
     }
 
     .field__room {
-      inset-block-start: var(--field-under);
+      inset-block-start: calc(var(--field-under) + var(--field-words));
     }
 
     .field[data-touch] .field__room {
@@ -349,6 +362,13 @@
 
     .field[data-touch] .field__calls {
       inset-block-start: calc(var(--field-under) + 4.75rem);
+    }
+  }
+
+  /* Here what is said takes two rows. */
+  @media (max-aspect-ratio: 1/1) and (max-width: 23.49rem) {
+    .field {
+      --field-words: 4.2rem;
     }
   }
 

@@ -111,6 +111,12 @@ describe("what there is to press over the sea", () => {
       expect(page(sea, true)).toMatch(/class="sea"[^>]*data-rests=""/);
     }
     expect(page(newSea([], 0), true)).not.toContain("data-rests");
+    // As he looks back at the parade he can have her back at once, and what is said is over nobody.
+    expect(page(newSea(GUEST_WORLDS, 0), true)).not.toContain("data-looks");
+    const looks = page(until(besideIsland("city", GUEST_WORLDS.filter((world) => world !== "city")), ({ show }) => show?.kind === "parade"), true);
+    expect(names(looks)).toEqual(WHEEL);
+    expect(looks).toMatch(/class="sea"[^>]*data-looks=""/);
+    expect(looks).not.toMatch(/data-rests|lead-arrow/);
   });
 
   it("is one big Hooray at the great cloud", () => {
@@ -119,6 +125,9 @@ describe("what there is to press over the sea", () => {
       const html = page(round, touch);
       expect(names(html)).toEqual([touch ? "Hooray!" : "Hooray!Space"]);
       expect(html).not.toContain("drives");
+      // It glows only when it is heard at once.
+      expect(html).not.toContain("data-ready");
+      expect(page({ ...round, now: round.now + 3 }, touch)).toMatch(/sea__hooray"[^>]*data-ready=""/);
       // How many are with him stays; the map, on which everything is ticked now, makes room.
       expect(called(html, "sea__count")).toBe("200 of 200 friends are with you");
       expect(html).not.toContain("sea__map");

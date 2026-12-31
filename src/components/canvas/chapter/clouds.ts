@@ -211,8 +211,8 @@ export function buildRoll(): THREE.BufferGeometry {
 // The face
 // ---------------------------------------------------------------------------
 
-export type Face = "asleep" | "yawning" | "awake" | "blinking";
-export const FACES: readonly Face[] = ["asleep", "yawning", "awake", "blinking"];
+export type Face = "asleep" | "peeping" | "yawning" | "awake" | "blinking";
+export const FACES: readonly Face[] = ["asleep", "peeping", "yawning", "awake", "blinking"];
 
 /** Whose shape a face is drawn for: it is to be round there. And how far up on its puff it is, as a share of that puff's height, and how big. */
 export interface FaceOn {
@@ -289,9 +289,11 @@ const smile = (half: number, top: number, deep: number): (readonly [number, numb
 const EYES = { apart: 1.12, up: 0.32, wide: 0.4, tall: 0.48 } as const;
 
 const cheeks = (on: FaceOn): THREE.BufferGeometry[] => [-1, 1].map((side) => laid(oval(side * 1.92, -0.3, 0.46, 0.3, 12), on, CLOUDS.cheek));
-const lids = (on: FaceOn): THREE.BufferGeometry[] => [-1, 1].map((side) => laid(arc(side * EYES.apart, EYES.up + 0.14, 0.52, 0.34, 0.19), on, CLOUDS.eye));
-const eyes = (on: FaceOn): THREE.BufferGeometry[] =>
-  [-1, 1].flatMap((side) => [
+/** Both sides of the face, as whoever looks at it sees them: the left one, and the right one. */
+const BOTH = [-1, 1] as const;
+const lids = (on: FaceOn, sides: readonly number[] = BOTH): THREE.BufferGeometry[] => sides.map((side) => laid(arc(side * EYES.apart, EYES.up + 0.14, 0.52, 0.34, 0.19), on, CLOUDS.eye));
+const eyes = (on: FaceOn, sides: readonly number[] = BOTH): THREE.BufferGeometry[] =>
+  sides.flatMap((side) => [
     laid(oval(side * EYES.apart, EYES.up, EYES.wide, EYES.tall), on, CLOUDS.eye),
     laid(oval(side * EYES.apart + 0.13, EYES.up + 0.18, 0.14, 0.16, 8, SMALL_RIM), on, CLOUDS.glint, 0.008),
   ]);
@@ -299,10 +301,12 @@ const mouth = (on: FaceOn, half: number, tall: number, down: number): THREE.Buff
 const grin = (on: FaceOn): THREE.BufferGeometry[] => [laid(smile(0.62, -0.28, 0.62), on, CLOUDS.mouth), laid(oval(0, -0.68, 0.32, 0.16, 10, SMALL_RIM), on, CLOUDS.tongue, 0.008)];
 
 /** A whole face, on a ball a metre in radius that looks along +z: scaled as the puff it is on, it lies on that. Asleep it is made for the blanket, awake for the boat, unless told for what else. */
-export function buildFace(face: Face, on: FaceOn = face === "asleep" || face === "yawning" ? ON.blanket : ON.boat): THREE.BufferGeometry {
+export function buildFace(face: Face, on: FaceOn = face === "asleep" || face === "peeping" || face === "yawning" ? ON.blanket : ON.boat): THREE.BufferGeometry {
   switch (face) {
     case "asleep":
       return merge([...lids(on), ...cheeks(on), ...mouth(on, 0.25, 0.27, -0.5)]);
+    case "peeping":
+      return merge([...lids(on, [-1]), ...eyes(on, [1]), ...cheeks(on), ...mouth(on, 0.25, 0.27, -0.5)]);
     case "yawning":
       return merge([...lids(on), ...cheeks(on), ...mouth(on, 0.52, 0.62, -0.62)]);
     case "awake":

@@ -55,10 +55,13 @@ export const RESCUE = {
   acrossEvery: 0.24,
   joinRing: 60,
   high: 17,
+  /** Once everybody is with him he looks back at all of them for so long. Whoever takes hold of her anew has her back at once, but for the first moments. */
+  looksBack: 4.8,
+  least: 1,
   /** Further from an island than this he is leaving it: the little ones with him hop onto their cloud. */
   leaves: 58,
-  /** The great cloud at home: she begins to circle it from this far off. It wakes at the third Hooray, yawns, and leaves the ground; and from so far out she flies straight in to it, and on under it as it floats up. */
-  great: { near: 84, ring: 52, high: 24, cheers: 3, first: 1.2, every: 0.9, byItself: 5.5, from: { far: 94, high: 14 }, low: 8, yawns: 1.25, leaves: 1.4, opens: 5.8 },
+  /** The great cloud at home: she begins to circle it from this far off. It wakes at the third Hooray; at every one of them another third of the clouds has come round it, for they need so long to their places; it yawns, and leaves the ground; and from so far out she flies straight in to it, and on under it as it floats up. */
+  great: { near: 84, ring: 52, high: 24, cheers: 3, first: 2.4, every: 2.4, byItself: 5.5, from: { far: 94, high: 14 }, low: 8, yawns: 1.25, leaves: 1.4, opens: 5.8 },
 } as const;
 
 export type Stage = "asleep" | "waking" | "boarding" | "joining" | "following";
@@ -81,13 +84,15 @@ export interface IslandState {
 }
 export type Islands = Readonly<Record<GuestWorld, IslandState>>;
 
-/** A few seconds in which she flies herself and something is shown: a cloud waking up, or everybody of an island together. */
+/** A few seconds in which she flies herself and something is shown: a cloud waking up, everybody of an island together, or, after the last island, the whole parade behind him. */
 export interface Show {
-  kind: "waking" | "joining";
+  kind: "waking" | "joining" | "parade";
   world: GuestWorld;
   since: number;
   until: number;
   turn: 1 | -1;
+  /** Of the parade: whether nothing has been held for a moment since it began. What is held down still from before is not for this. */
+  loose?: boolean;
 }
 
 export interface SeaState extends Alone {
@@ -107,6 +112,8 @@ export interface SeaState extends Alone {
   /** When each Hooray was, and which way she goes round the great cloud. */
   cheers: readonly number[];
   turn: 1 | -1;
+  /** Whether the next one has been pressed for already: it is shouted as soon as the next clouds are there. */
+  asks: boolean;
   /** How long nobody has touched the pedals. */
   level: number;
   /** How long nothing has come of what the child does; the nearest they have come to the target since; and how much they steer as the wind does, 0 to 1. */
@@ -192,6 +199,7 @@ export function newSea(home: readonly GuestWorld[], now: number): SeaState {
     met: [],
     cheers: [],
     turn: 1,
+    asks: false,
     idle: 0,
     press: 0,
     level: 0,
@@ -290,11 +298,12 @@ function pilot(sea: SeaState): PlaneInput {
   return handsUpTo(sea.plane, { ...to, y: to.y - NEAR.middle });
 }
 
-/** She flies herself while something is shown: round the island that wakes up, and on towards the next one when everybody is together. */
-function showPilot({ plane }: SeaState, show: Show): PlaneInput {
+/** She flies herself while something is shown: round the island that wakes up, on towards the next one when everybody is together, and home with all of them. */
+function showPilot(sea: SeaState, show: Show): PlaneInput {
+  if (show.kind === "parade") return pilot(sea);
   const { x, z } = isletOf(show.world);
   const ring = show.kind === "waking" ? { y: RESCUE.past, radius: RESCUE.ring } : { y: RESCUE.high, radius: RESCUE.joinRing };
-  return handsRound(plane, { x, z, ...ring, turn: show.turn });
+  return handsRound(sea.plane, { x, z, ...ring, turn: show.turn });
 }
 
 /** Her on a ring round an island, at so much of a bearing from its middle, going the way of `turn`. */
@@ -496,7 +505,11 @@ function tickIsland(world: GuestWorld, island: IslandState, plane: Plane, was: n
   return next;
 }
 
-/** Round the great cloud with everybody: a press is a Hooray, and one comes by itself now and then. */
+/** Whether a press is a Hooray at once. */
+export const isReadyToCheer = ({ now, phase, since, cheers }: SeaState): boolean =>
+  phase === "round" && now - (cheers.length > 0 ? cheers[cheers.length - 1] : since) >= (cheers.length > 0 ? RESCUE.great.every : RESCUE.great.first);
+
+/** Round the great cloud with everybody: a press is a Hooray, as soon as the next clouds are there, and one comes by itself now and then. */
 function tickGreat(sea: SeaState, pressed: boolean, events: SeaEvent[]): SeaState {
   const { now, plane, phase, since, cheers } = sea;
   const { great } = RESCUE;
@@ -507,11 +520,11 @@ function tickGreat(sea: SeaState, pressed: boolean, events: SeaEvent[]): SeaStat
   }
   if (phase === "round") {
     const last = cheers.length > 0 ? cheers[cheers.length - 1] : since;
-    const ready = now - last >= (cheers.length > 0 ? great.every : great.first);
-    if (!(pressed && ready) && now - last < great.byItself) return sea;
+    const asks = pressed || sea.asks;
+    if (!(asks && isReadyToCheer(sea)) && now - last < great.byItself) return asks === sea.asks ? sea : { ...sea, asks };
     const n = cheers.length + 1;
     events.push({ type: "cheer", n });
-    const next = { ...sea, cheers: [...cheers, now] };
+    const next = { ...sea, cheers: [...cheers, now], asks: false };
     if (n < great.cheers) return next;
     events.push({ type: "opens" });
     const { far, high } = great.from;
@@ -527,9 +540,14 @@ function tickGreat(sea: SeaState, pressed: boolean, events: SeaEvent[]): SeaStat
 /** What puts the wind off. */
 const GOT_ON: ReadonlySet<SeaEvent["type"]> = new Set(["near", "pop", "caught", "together"]);
 
+/** Whether the child takes hold of her while he looks back at everybody: a press made since then, for one held down still from before is not meant for this. */
+const takesHer = ({ show }: SeaState, now: number, hands: PlaneInput | null): boolean => show?.kind === "parade" && show.loose === true && now - show.since >= RESCUE.least && (hands?.hop === true || steered(hands));
+
 /** The sea a moment later, with what the child does (null: nothing at all), and whatever has happened. */
-export function tickSea(sea: SeaState, now: number, hands: PlaneInput | null): { state: SeaState; events: SeaEvent[] } {
-  if (sea.phase === "done") return { state: sea, events: [] };
+export function tickSea(before: SeaState, now: number, hands: PlaneInput | null): { state: SeaState; events: SeaEvent[] } {
+  if (before.phase === "done") return { state: before, events: [] };
+  // What gives her back to him is itself done at once: a turn, or a loop.
+  const sea = takesHer(before, now, hands) ? { ...before, show: null } : before;
   const events: SeaEvent[] = [];
   const dt = clamp(now - sea.now, 0, MAX_GAP);
   const hop = hands?.hop === true;
@@ -577,10 +595,14 @@ export function tickSea(sea: SeaState, now: number, hands: PlaneInput | null): {
     plane = { ...out.plane, pressed: plane.pressed };
   }
   if (show && now >= show.until) {
-    if (show.kind === "waking") events.push({ type: "fetch", world: show.world });
-    else if (target === "airfield") events.push({ type: "everybody" });
+    const { kind, world } = show;
     show = null;
-  }
+    if (kind === "waking") events.push({ type: "fetch", world });
+    else if (kind === "joining" && target === "airfield") {
+      events.push({ type: "everybody" });
+      show = { kind: "parade", world, since: now, until: now + RESCUE.looksBack, turn: goingRound(plane, isletOf(world)) };
+    }
+  } else if (show?.kind === "parade" && !show.loose && !hop && !steered(hands)) show = { ...show, loose: true };
   // An island he has flown to himself is the one he is shown from then on.
   if (target !== "airfield") target = GUEST_WORLDS.find((world) => !isDone(islands[world]) && farFrom(plane, world) < RESCUE.about) ?? target;
 

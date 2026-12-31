@@ -16,7 +16,7 @@ import { EXTRAS, GUEST_WORLDS, TO_BRING_HOME, passenger, passengersOf } from "./
 import type { FieldEvent, FieldState } from "./field";
 import { pictureOf, type PictureName } from "./flowerPictures";
 import type { PartyEvent } from "./party";
-import { RESCUE, underWay, type SeaEvent, type SeaState } from "./rescue";
+import { RESCUE, underWay, type SeaEvent, type SeaState, type Show } from "./rescue";
 import { LANDMARKS } from "./sea";
 
 const say = (line: string, tone: WordsTone): ActionWords => ({ line, tone });
@@ -89,11 +89,14 @@ export function seaWords(event: SeaEvent, { islands }: Pick<SeaState, "islands">
   }
 }
 
+/** What there is to see while she flies herself. */
+const LOOK: Readonly<Record<Show["kind"], string>> = { waking: "Look who is waking up!", joining: "Everybody hops aboard!", parade: "Look! They are all flying with you!" };
+
 /** What there is to do just now, or what there is to see, as it stands on the plate. */
 export function seaHow(sea: SeaState): string {
   if (sea.phase === "round") return "Shout Hooray to wake the great cloud!";
   if (sea.phase !== "flying") return "Down we go to the party!";
-  if (sea.show) return sea.show.kind === "waking" ? "Look who is waking up!" : "Everybody hops aboard!";
+  if (sea.show) return LOOK[sea.show.kind];
   const world = underWay(sea);
   if (world) return sea.islands[world].stage === "asleep" ? "Fly through the snores to wake the cloud!" : "Fetch the little ones who floated off!";
   return sea.target === "airfield" ? "Follow the arrow to the great cloud!" : "Follow the arrow to the next cloud!";
@@ -140,6 +143,8 @@ export function partyWords(event: PartyEvent): ActionWords | null {
       return say("Skippity-hop! Milo! Come to me for the big photograph!", "call");
     case "gather":
       return say("Everybody together! Up on the cloud we go!", "go");
+    case "last":
+      return say("Look, here come more friends!", "good");
     case "click":
       return event.n === 2 ? say("Click! What a lovely picture!", "cheer") : null;
     case "missing":
@@ -281,20 +286,20 @@ const AT_THE_PARTY: Partial<Record<NpcId, string>> = {
   rufus: "Snort, snort! I carried our cake out here, and I kept it level all the way!",
 };
 
-/** What a friend of the airfield says at the party. */
-export function partyScript(npc: NpcId, progress: Progress): DialogScript {
+/** What a friend of the airfield says at the party, when so many of the two hundred have come. */
+export function partyScript(npc: NpcId, progress: Progress, here: number = TO_BRING_HOME): DialogScript {
   const taken = isChapterComplete(progress);
   if (npc === "quinn") {
     const lines = taken
       ? ["Skippity-hop! What a lovely photograph of us all!", "Do you want to take it again?"]
-      : ["Skippity-hop! Everybody you know is here, Milo!", "I want us all in one big photograph. Are you ready?"];
+      : [here < TO_BRING_HOME ? "Skippity-hop! They are all coming, Milo!" : "Skippity-hop! Everybody you know is here, Milo!", "I want us all in one big photograph. Are you ready?"];
     return { speaker: npc, lines, action: { type: "photograph" }, actionLabel: taken ? "Once more!" : "I am ready!" };
   }
   // Nobody is to fly off before they are in the picture.
   if (npc === "amelia" && taken) return { speaker: npc, lines: ["A-honk, a-honk! What a flight that was, with all those clouds!", "Do you want to fly the Big Rescue again?"], action: { type: "fly", to: "sea" }, actionLabel: "Fly again!" };
   if (npc !== "suki") return { speaker: npc, lines: [AT_THE_PARTY[npc] ?? `Hello, Milo! What a party!`] };
   if (taken) return { speaker: npc, lines: ["Whee-chirrup! What a party, Milo! You brought us all together.", "Out there is a wide green field. Shall we all go and run there?"], ...TO_THE_FIELD };
-  return { speaker: npc, lines: ["Whee-chirrup! Everybody is here, Milo! You woke every single cloud!", "Quinn wants a picture of us all. Go and ask Quinn!"] };
+  return { speaker: npc, lines: [`Whee-chirrup! ${here < TO_BRING_HOME ? "Look, they are all coming" : "Everybody is here"}, Milo! You woke every single cloud!`, "Quinn wants a picture of us all. Go and ask Quinn!"] };
 }
 
 /** The sign over a friend's head at the party: at first only Quinn has something for him to do, and after the photograph Suki, until they have all been in the field. */

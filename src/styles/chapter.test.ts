@@ -148,6 +148,27 @@ describe("the screen over the sea", () => {
     expect(atFoot).toBeGreaterThan(20);
   });
 
+  it("what is said while a cloud is shown stands under it, between the buttons that rest, in every low window with room for it", () => {
+    const wrong: string[] = [];
+    let low = 0;
+    for (const [wide, high] of WINDOWS) for (const rim of rims(wide, high)) {
+      const rules = rulesAt(SHEETS, wide, high);
+      const said = rules['.sea[data-pad="fly"][data-rests] .sea__said'];
+      const name = `${wide}x${high}${rim === PLAIN ? "" : " beside a notch"}`;
+      const { wheel, pedals, wordsAtFoot, words } = seaOn(wide, high, true, rim);
+      if (((wide >= 640 && high <= 416) || (wide >= 700 && high <= 496)) && !said && !wordsAtFoot) wrong.push(`${name}: over them`);
+      if (!said) continue;
+      low++;
+      if (said["align-self"] !== "end" || said["grid-row"] !== "3 / 5") wrong.push(`${name}: not at the foot`);
+      const own = pixels(rules['.sea[data-pad="fly"][data-rests]']["--sea-words"], wide, high, { "sea-wheel": wheel.right - rim.left, "100%": wide - rim.left - rim.right });
+      const middle = (words.left + words.right) / 2;
+      if (middle - own / 2 < wheel.right - 1 || middle + own / 2 > pedals.left + 1) wrong.push(`${name}: on the buttons`);
+      if (own < 150) wrong.push(`${name}: only ${own.toFixed(0)} wide`);
+    }
+    expect(wrong).toEqual([]);
+    expect(low).toBeGreaterThan(20);
+  });
+
   it("the map stands over the card of keys, or beside it", () => {
     const wrong: string[] = [];
     let beside = 0;

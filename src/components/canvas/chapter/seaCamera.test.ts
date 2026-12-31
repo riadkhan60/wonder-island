@@ -241,6 +241,31 @@ describe("the camera over the sea", () => {
     }
   });
 
+  it.each(aspects.map((aspect) => [aspect.toFixed(2), aspect] as const))("looks back once at every one of them when everybody is with her, and at her with them (%s)", (_, aspect) => {
+    for (const world of ["funfair", "forest", "snow", "reef"] as const) {
+      const lost = new Map<string, number>();
+      let [looked, near, high, low] = [0, 0, -Infinity, Infinity];
+      filmed((sea) => (sea.show?.kind === "parade" ? null : ace(sea)), aspect, ({ sea, shot, parade, cut, turned }) => {
+        if (sea.show?.kind !== "parade") return;
+        if (!cut) expect(turned).toBeLessThan(95);
+        if (sea.now - sea.show.since < 1.8) return;
+        looked++;
+        near = Math.max(near, Math.hypot(shot.x - sea.plane.x, shot.z - sea.plane.z));
+        for (const other of [...GUEST_WORLDS, "her"] as const) {
+          const at = seen(other === "her" ? hers(sea) : { ...parade.clouds[other], y: parade.clouds[other].y + 0.5 }, shot, aspect);
+          if (!inside(at)) lost.set(other, (lost.get(other) ?? 0) + 1);
+          [high, low] = [Math.max(high, at.y), Math.min(low, at.y)];
+        }
+      }, besideIsland(world, GUEST_WORLDS.filter((other) => other !== world)), 4);
+      expect(looked, world).toBeGreaterThan(150);
+      expect(Object.fromEntries(lost), world).toEqual({});
+      // The plate and what is said are at the top.
+      expect(high, world).toBeLessThan(0.5);
+      expect(low, world).toBeGreaterThan(-0.9);
+      expect(near, world).toBeLessThan(130);
+    }
+  });
+
   it("shows the great cloud's face as it sleeps, yawns and floats up, and the clouds round it", () => {
     for (const aspect of aspects) {
       const wrong: string[] = [];

@@ -86,11 +86,11 @@ function Plate({ view: { aboard, how, task } }: { view: SeaView }) {
   );
 }
 
-/** Everybody shouts together: one big button in the middle, and Space with a keyboard. */
-function HoorayButton({ touch }: { touch: boolean }) {
+/** Everybody shouts together: one big button in the middle, and Space with a keyboard. It glows when the next clouds are there. */
+function HoorayButton({ touch, ready }: { touch: boolean; ready: boolean }) {
   const hold = useHold(LOOP);
   return (
-    <button type="button" className="btn btn--sun sea__hooray" {...hold}>
+    <button type="button" className="btn btn--sun sea__hooray" data-ready={ready ? "" : undefined} {...hold}>
       <span>Hooray!</span>
       {!touch && <Key wide>Space</Key>}
     </button>
@@ -101,9 +101,11 @@ function HoorayButton({ touch }: { touch: boolean }) {
  * The screen of the last chapter's flight: how many friends are flying with
  * Milo, what there is to do and how much of it is done, the last thing said,
  * the arrow that shows the way, the map, and the plane's own buttons; at the
- * great cloud, where there is nowhere left to go to, the one big Hooray. While something is shown the buttons only
- * turn paler and stay where they are, so that a thumb can stay on them; when
- * the great cloud opens its eyes there is nothing in the way at all. Nothing
+ * great cloud, where there is nowhere left to go to, the one big Hooray.
+ * While something is shown the buttons only turn paler and stay where they
+ * are, so that a thumb can stay on them (but as he looks back at the parade
+ * the first press gives her back, and they are as bright as ever); when the
+ * great cloud opens its eyes there is nothing in the way at all. Nothing
  * here counts down.
  */
 export function SeaOverlay() {
@@ -112,9 +114,9 @@ export function SeaOverlay() {
   const touch = useTouchMode();
   const [glow, setGlow] = useState<Arrow | null>(null);
   if (!view) return null;
-  const { pad, rests, arrow, aside, islets, awake, target } = view;
+  const { pad, ready, rests, arrow, aside, islets, awake, target } = view;
   return (
-    <div className="sea" data-pad={pad ?? undefined} data-touch={touch ? "" : undefined} data-rests={rests ? "" : undefined}>
+    <div className="sea" data-pad={pad ?? undefined} data-touch={touch ? "" : undefined} data-rests={rests ? "" : undefined} data-looks={pad === "fly" && !rests && !arrow ? "" : undefined}>
       {!aside && <Plate view={view} />}
       <Words said={said} className="sea__said" />
       {arrow && <LeadingArrow way={overTheSea} onLit={setGlow} />}
@@ -122,7 +124,7 @@ export function SeaOverlay() {
       {pad === "fly" && (touch ? <PlanePad aloft glow={glow ?? undefined} /> : <KeyCard className="hints--action sea__foot" hints={planeKeys(true, null)} />)}
       {pad === "hooray" && (
         <div className="sea__foot">
-          <HoorayButton touch={touch} />
+          <HoorayButton touch={touch} ready={ready} />
         </div>
       )}
     </div>

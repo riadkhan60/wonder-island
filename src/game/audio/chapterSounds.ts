@@ -190,6 +190,8 @@ export function partySounds(event: PartyEvent): Sound[] {
       return [["skippity"]];
     case "gather":
       return [0, 1, 2, 3, 4, 5].map((i): Sound => ["cloudhop", { rate: up(STEPS[i]), volume: 0.8 }, i * 140]);
+    case "last":
+      return [];
     case "click":
       return event.n === 1 ? [["camera"]] : [["camera"], ["hooray", { volume: 0.9 }, 260]];
     case "missing":

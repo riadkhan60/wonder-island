@@ -5,7 +5,7 @@
  */
 import { littleOnesOf } from "@/game/chapter/adrift";
 import { GUEST_WORLDS, type GuestWorld } from "@/game/chapter/cast";
-import { aboardSoFar, underWay, type SeaState } from "@/game/chapter/rescue";
+import { aboardSoFar, isReadyToCheer, underWay, type SeaState } from "@/game/chapter/rescue";
 import { seaHow } from "@/game/chapter/words";
 import type { WorldId } from "@/game/world/types";
 
@@ -27,6 +27,8 @@ export interface SeaView {
   task: SeaTask | null;
   /** What there is to press: what flies her, the one big button that is a Hooray, or nothing. */
   pad: "fly" | "hooray" | null;
+  /** Whether the big button is heard at once: before that the next clouds are still coming. */
+  ready: boolean;
   /** While something is shown she flies by herself. The buttons keep their places, for a thumb that stays on them. */
   rests: boolean;
   /** Whether the arrow shows the way. */
@@ -65,7 +67,9 @@ export function seaView(sea: SeaState): SeaView {
     how: seaHow(sea),
     task: taskAt(sea),
     pad: phase === "flying" ? "fly" : phase === "round" ? "hooray" : null,
-    rests: phase === "flying" && !free,
+    ready: isReadyToCheer(sea),
+    // While he looks back at the parade they are his as soon as he presses one.
+    rests: phase === "flying" && show !== null && show.kind !== "parade",
     arrow: free,
     aside: phase === "opening" || phase === "done",
     islets,

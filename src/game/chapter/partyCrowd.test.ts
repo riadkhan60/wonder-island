@@ -72,7 +72,7 @@ describe("everybody at the party", () => {
     const last = new Map<string, { x: number; z: number }>();
     const place = FAMILY_PLACES.town;
     let quickest = 0;
-    const { milo, now } = run(crowd, [{ x: place.x, z: place.z + 8 }, { x: place.x, z: place.z - 6 }, { x: 0, z: 10 }], () => {
+    const { milo, now } = run(crowd, [{ x: 6, z: place.z }, { x: place.x + 6, z: place.z }, { x: 0, z: 10 }], () => {
       for (const guest of standing) {
         const at = crowd.at(guest.who.id);
         const before = last.get(guest.who.id);

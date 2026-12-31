@@ -6,7 +6,7 @@ import { createRng } from "@/game/core/rng";
 import { handsUpTo } from "@/game/logic/pilot";
 import { littleOnesOf, pickedUpAt } from "./adrift";
 import { GUEST_WORLDS, TO_BRING_HOME, passengersOf, type GuestWorld } from "./cast";
-import { RESCUE, aboardSoFar, guide, newSea, tickSea, underWay, type SeaState } from "./rescue";
+import { RESCUE, aboardSoFar, guide, isReadyToCheer, newSea, tickSea, underWay, type SeaState } from "./rescue";
 import { HOME_ISLET, ISLETS, boatPlace, inTheAir, isletOf, wayTo } from "./sea";
 import { NEAR, near, snoreAt, snoresOf } from "./snores";
 
@@ -251,7 +251,7 @@ describe("everybody climbs aboard", () => {
       const after = fly(held({ steer: 1, throttle: 0, brake: 1, hop: true }), {
         from: sea,
         most: 0.2,
-        done: (s) => s.show === null,
+        done: (s) => s.show?.kind !== "joining",
         look: ({ plane }) => (nearest = Math.min(nearest, wayTo(isletOf(world), plane).far)),
       }).sea;
       expect(sea.target, world).not.toBe(world);
@@ -281,6 +281,64 @@ describe("everybody climbs aboard", () => {
       return now.show!.turn;
     });
     expect(new Set(sides).size).toBe(2);
+  });
+
+  describe("and once everybody of every island is with him", () => {
+    const city = fly(ace, { from: besideIsland("city", GUEST_WORLDS.filter((world) => world !== "city")), done: (s) => s.show?.kind === "joining" }).sea;
+    /** Told that everybody is with him, with nothing held. */
+    const told = fly(idle, { from: city, done: (s) => s.show?.kind === "parade" });
+
+    it("lets him look back at the parade for a few calm seconds while it is said, on her way home", () => {
+      expect(ofType(told.events, "everybody")).toHaveLength(1);
+      const { sea, minutes, events } = fly(idle, { from: told.sea, most: 1, done: (s) => s.show === null });
+      expect(minutes * 60).toBeGreaterThan(4);
+      expect(minutes * 60).toBeLessThan(5.5);
+      expect(wayTo(sea.plane, HOME_ISLET).far).toBeLessThan(wayTo(told.sea.plane, HOME_ISLET).far - 30);
+      expect(events).toEqual([]);
+      // Once, and not again.
+      fly(idle, { from: sea, most: 3, look: ({ show }) => expect(show).toBeNull() });
+      // Not after the islands before it.
+      fly(ace, { from: besideIsland("beach"), most: 1, look: ({ show }) => expect(show?.kind).not.toBe("parade") });
+    });
+
+    it("gives her back at the first press, that does at once what it says", () => {
+      const looking = fly(idle, { from: told.sea, most: 1.5 / 60 }).sea;
+      expect(looking.show?.kind).toBe("parade");
+      for (const hands of [{ steer: 1 }, { steer: -1 }, { throttle: 1 }, { brake: 1 }] as const) {
+        const { sea } = fly(held(hands), { from: looking, most: 0.5 / 60 });
+        expect(sea.show).toBeNull();
+        if ("steer" in hands) expect(Math.sign(angleDelta(looking.plane.yaw, sea.plane.yaw))).toBe(hands.steer === 1 ? -1 : 1);
+      }
+      const loop = fly(held({ hop: true }), { from: looking, most: 0.2 / 60 });
+      expect(loop.sea.show).toBeNull();
+      expect(ofType(loop.events, "loop")).toHaveLength(1);
+    });
+
+    it("is not put off by what is held down still from before, nor by a press in its first moment", () => {
+      const holding = fly(held({ steer: 1 }), { from: city, most: 0.5, done: (s) => s.show?.kind === "parade" }).sea;
+      const { minutes } = fly(held({ steer: 1 }), { from: holding, most: 1, done: (s) => s.show === null });
+      expect(minutes * 60).toBeCloseTo(RESCUE.looksBack, 1);
+      const early = fly((s) => (s.now - told.sea.now < 0.5 ? NOTHING : ace(s)), { from: told.sea, most: 1, done: (s) => s.show === null });
+      expect(early.minutes * 60).toBeCloseTo(RESCUE.least, 1);
+    });
+
+    it("never has her in under the great cloud meanwhile, from the island nearest to it as well", () => {
+      for (const world of GUEST_WORLDS) {
+        const from = besideIsland(world, GUEST_WORLDS.filter((other) => other !== world));
+        let looked = 0;
+        fly((s) => (s.show?.kind === "parade" ? null : ace(s)), {
+          from,
+          most: 5,
+          done: (s) => s.phase === "round",
+          look: ({ show, plane }) => {
+            if (show?.kind !== "parade") return;
+            looked++;
+            expect(wayTo(plane, HOME_ISLET).far, world).toBeGreaterThan(RESCUE.great.ring - 6);
+          },
+        });
+        expect(looked, world).toBeGreaterThan(100);
+      }
+    });
   });
 
   it("waits for the last friend as well, if he has picked up all of the little ones before", () => {
@@ -555,6 +613,32 @@ describe("the great cloud", () => {
     const gaps = ofType(kept.events, "cheer").map((event) => event.at);
     expect(gaps).toHaveLength(3);
     expect(gaps[2] - gaps[1]).toBeGreaterThan(3);
+  });
+
+  it("keeps a press that comes too soon till the next clouds are there, and then shouts by itself", () => {
+    const round = fly(ace, { from: home(), done: (s) => s.phase === "round" }).sea;
+    const { great } = RESCUE;
+    // One short tap right at the beginning, and one right after the first Hooray.
+    let first = 0;
+    const { events } = fly((s) => ({ ...NOTHING, hop: s.now - round.now < 0.2 || (s.cheers.length === 1 && s.now - s.cheers[0] < 0.2) }), {
+      from: round,
+      done: (s) => s.cheers.length === 2,
+      look: (s) => {
+        if (s.cheers.length === 0) expect(isReadyToCheer(s)).toBe(false);
+        first ||= s.cheers[0] ?? 0;
+      },
+    });
+    const [one, two] = ofType(events, "cheer");
+    expect(one.at - round.now).toBeCloseTo(great.first, 1);
+    expect(first).toBe(one.at);
+    expect(two.at - one.at).toBeCloseTo(great.every, 1);
+    // Nobody has to wait long for it, and it is long enough to be a shout each.
+    for (const wait of [great.first, great.every]) {
+      expect(wait).toBeGreaterThan(2);
+      expect(wait).toBeLessThan(3);
+    }
+    expect(isReadyToCheer({ ...round, now: round.now + great.first + 0.01 })).toBe(true);
+    expect(isReadyToCheer(newSea(GUEST_WORLDS, 0))).toBe(false);
   });
 
   it("goes over to another picture as it opens its eyes: she comes in from the open sea, straight at its face, low and lower, and is over the airfield at the end", () => {

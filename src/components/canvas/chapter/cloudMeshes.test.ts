@@ -10,7 +10,7 @@ import { viewAngle } from "@/game/config/player";
 import { facesOf, triangles } from "@/test/models";
 import { propMaterial } from "../lib/materials";
 import { chapterView } from "./chapterView";
-import { BLANKET, GREAT_BLANKET, PUFFS_EACH, UNDER_DECK, boatOf, faceAt, rollsOf } from "./clouds";
+import { BLANKET, FACES, GREAT_BLANKET, PUFFS_EACH, UNDER_DECK, boatOf, faceAt, rollsOf } from "./clouds";
 import { CloudMeshes, type CloudsShown, type DrawnCloud } from "./cloudMeshes";
 import { CLOUDS, TINTS } from "./palette";
 import { PartyShown } from "./partyShown";
@@ -52,10 +52,11 @@ const puffAt = (puffs: readonly Drawn[], x: number, y: number, z: number): Drawn
 const costOf = (meshes: CloudMeshes): number => (meshes.group.children as THREE.InstancedMesh[]).filter((mesh) => mesh.visible).reduce((sum, mesh) => sum + triangles(mesh.geometry) * (mesh.count ?? 1), 0);
 
 describe("the clouds as they are drawn", () => {
-  it("are nothing at all where there are none, and never more draws than ten", () => {
+  it("are nothing at all where there are none, and no more than eleven draws, of which no moment needs all", () => {
     const meshes = new CloudMeshes();
     meshes.draw(none, eye(0, 20, 60, [0, 0, 0]));
-    expect(meshes.group.children.length).toBeLessThanOrEqual(10);
+    // One of them is the face of the great cloud as it peeps, and nobody else sleeps by then.
+    expect(meshes.group.children.length).toBeLessThanOrEqual(11);
     expect(meshes.group.children.filter((mesh) => mesh.visible)).toEqual([]);
   });
 
@@ -87,6 +88,28 @@ describe("the clouds as they are drawn", () => {
     placesIn(rolls).forEach(({ size }, i) => expect(size.x).toBeCloseTo(rollsOf("castle")[i].sx, 4));
   });
 
+  /** The puffs and rolls of a cloud that ought to be in the picture and are not drawn: some of their own skin is in it. */
+  const missed = (meshes: CloudMeshes, one: DrawnCloud, camera: THREE.Camera) => {
+    const parts = () => [...puffsIn(meshes), ...placesIn(meshesOf(meshes).rolls)].map(({ at, size }) => ({ at: at.clone(), size: size.clone() }));
+    meshes.draw({ ...none, clouds: [one] }, eye(one.x, one.y + 4, one.z + 120, [one.x, one.y, one.z]));
+    expect(puffsIn(meshes)).toHaveLength(PUFFS_EACH);
+    const all = parts();
+    meshes.draw({ ...none, clouds: [one] }, camera);
+    const drawn = parts();
+    const [spot, UP] = [new THREE.Vector3(), new THREE.Vector3(0, 1, 0)];
+    const shows = ({ at, size }: { at: THREE.Vector3; size: THREE.Vector3 }) => {
+      for (let up = 0; up <= 24; up++) {
+        for (let round = 0; round < 48; round++) {
+          const [a, b] = [(up / 24) * Math.PI, (round / 24) * Math.PI];
+          spot.set(size.x * Math.sin(a) * Math.cos(b), size.y * Math.cos(a), size.z * Math.sin(a) * Math.sin(b)).applyAxisAngle(UP, one.yaw).add(at).project(camera);
+          if (Math.abs(spot.x) < 1 && Math.abs(spot.y) < 1 && Math.abs(spot.z) < 1) return true;
+        }
+      }
+      return false;
+    };
+    return all.filter((part) => shows(part) && !drawn.some(({ at }) => at.distanceTo(part.at) < 0.01)).length;
+  };
+
   it("are left out as soon as they are out of sight, and rougher the further off they are", () => {
     const meshes = new CloudMeshes();
     const camera = eye(0, 14, 50, [0, 5, -100]);
@@ -103,9 +126,9 @@ describe("the clouds as they are drawn", () => {
     expect(there).toBeGreaterThan(away * 1.6);
     // One that only its rim is to be seen of is there all the same.
     for (const x of [30, 45, 60]) {
-      meshes.draw({ ...none, clouds: [cloud("forest", { x, z: 0 })] }, camera);
+      expect(missed(meshes, cloud("forest", { x, z: 0 }), camera), `${x} m aside`).toBe(0);
       const rim = new THREE.Vector3(x - 19, 3, 0).project(camera);
-      if (Math.abs(rim.x) < 1) expect(near.count + middle.count + far.count, `${x} m aside`).toBe(PUFFS_EACH);
+      if (Math.abs(rim.x) < 1) expect(near.count + middle.count + far.count, `${x} m aside`).toBeGreaterThan(0);
     }
   });
 
@@ -126,7 +149,9 @@ describe("the clouds as they are drawn", () => {
         const camera = eye(0, BOAT.deck + up, away, [0, BOAT.deck, 0]);
         meshes.draw({ ...none, clouds: [cloud(world, { boat })] }, camera);
         const seen = puffsIn(meshes).filter(({ at }) => !under.some(({ x, y, z }) => Math.hypot(at.x - x, at.y - BOAT.deck - y, at.z - z) < 1e-3));
-        expect(seen).toHaveLength(PUFFS_EACH - under.length);
+        // From so near that the rim of the picture cuts it off, only the parts beyond that are not drawn.
+        if (away >= 26) expect(seen, `${world} at ${boat}, ${away} m off`).toHaveLength(PUFFS_EACH - under.length);
+        else expect(missed(meshes, cloud(world, { boat }), camera), `${world} at ${boat}, ${away} m off`).toBe(0);
         for (const puff of seen) {
           used.add(puff.name);
           const now = points(share[puff.name], puff, camera.position);
@@ -185,6 +210,25 @@ describe("the clouds as they are drawn", () => {
     }
   });
 
+  it("draw of a cloud that is half in the picture only what can be seen, and all of one that is well in it", () => {
+    const meshes = new CloudMeshes();
+    const one = cloud("reef", { y: 12, boat: 1 });
+    const drawnFrom = (camera: THREE.Camera) => {
+      meshes.draw({ ...none, clouds: [one] }, camera);
+      return puffsIn(meshes).length;
+    };
+    expect(drawnFrom(eye(0, 15, 40, [0, 12, 0]))).toBe(PUFFS_EACH);
+    // He looks past it: the rim of the picture goes through the middle of it.
+    const camera = eye(0, 15, 16, [30, 12, 0]);
+    const seen = drawnFrom(camera);
+    expect(seen).toBeGreaterThan(0);
+    expect(seen).toBeLessThan(PUFFS_EACH);
+    // Nothing is missed, whichever way he looks past it: whatever is left out has nothing of itself in the picture.
+    for (const [boat, yaw] of [[0, 0], [1, 0], [1, 0.8], [1, 2.2]]) {
+      for (const [x, y] of [[30, 12], [-30, 12], [0, 34], [0, -12], [18, 26], [14, 12], [20, 12], [25, 12], [-14, 12], [-20, 12], [-25, 12], [0, 20], [0, 26], [0, 2], [0, -5]]) expect(missed(meshes, { ...one, boat, yaw }, eye(0, 15, 16, [x, y, 0])), `${boat}, turned ${yaw}, towards ${x}, ${y}`).toBe(0);
+    }
+  });
+
   it("cost less than there is to spare while the whole parade comes down past the camera, on every screen", () => {
     for (const aspect of [16 / 9, 844 / 390, 390 / 844]) {
       const [meshes, shown] = [new CloudMeshes(), new PartyShown()];
@@ -201,21 +245,23 @@ describe("the clouds as they are drawn", () => {
         camera.updateMatrixWorld();
         meshes.draw(chapterView, camera);
         most = Math.max(most, costOf(meshes));
-        together = Math.max(together, puffsIn(meshes).length / PUFFS_EACH);
+        expect(chapterView.clouds).toHaveLength(GUEST_WORLDS.length);
+        together = Math.max(together, FACES.reduce((sum, face) => sum + placesIn(meshesOf(meshes)[face]).length, 0));
       }
       expect(party.stage).toBe("party");
-      if (aspect > 1) expect(together).toBe(GUEST_WORLDS.length);
+      // The first of them sails out of the picture just as the last comes into it.
+      if (aspect > 1) expect(together).toBeGreaterThanOrEqual(GUEST_WORLDS.length - 1);
       expect(most, `${aspect.toFixed(2)}`).toBeLessThan(51_000);
     }
   });
 
   it("wear the face of the moment, and only that, on the puff in front", () => {
     const meshes = new CloudMeshes();
-    for (const face of ["asleep", "yawning", "awake", "blinking"] as const) {
+    for (const face of ["asleep", "peeping", "yawning", "awake", "blinking"] as const) {
       const one = cloud("peaks", { face, boat: face === "asleep" || face === "yawning" ? 0 : 1, tall: 1.1, wide: 0.95, yaw: -1.2 });
       meshes.draw({ ...none, clouds: [one] }, eye(-40, 16, 20, [0, 6, 0]));
       const all = meshesOf(meshes);
-      expect(["asleep", "yawning", "awake", "blinking"].filter((name) => all[name].visible)).toEqual([face]);
+      expect(["asleep", "peeping", "yawning", "awake", "blinking"].filter((name) => all[name].visible)).toEqual([face]);
       const [mine] = placesIn(all[face]);
       const front = puffAt(puffsIn(meshes), mine.at.x, mine.at.y, mine.at.z);
       expect(mine.matrix.elements.every((value, i) => Math.abs(value - front.matrix.elements[i]) < 1e-5)).toBe(true);

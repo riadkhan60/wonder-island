@@ -43,7 +43,7 @@ export interface CloudsShown {
  * the camera has corners. And so far the faces of the middling and of the
  * simplest shape lie inside the ball they stand for, as a share of it.
  */
-const OUT_BY = 0.0038;
+const OUT_BY = 0.00393;
 const FLAT = { middle: 0.0284, far: 0.0659 } as const;
 /** From nearer than this the great cloud is drawn in the finest shape of all: it is so big that its hem would show corners from much further off. */
 const GREAT_BY = 110;
@@ -214,6 +214,8 @@ export class CloudMeshes {
     puffs.forEach(({ x, y, z, sx, sy, sz }, i) => {
       const [px, py, pz] = [x * wide, from + (y - from) * tall, z * wide];
       const [wx, wy, wz] = [at.x + px * cos + pz * sin, at.y + py, at.z - px * sin + pz * cos];
+      // One that comes down close by the camera is half outside the picture. (The one with the face is drawn with it, always.)
+      if (i > 0 && one === null && !isInPicture(wx, wy, wz, sin, cos, sx * wide, sy * tall, sz * wide)) return;
       const into = one ?? (hidden && i >= UNDER_DECK ? this.far : this.shapeFor(wx, wy, wz, Math.max(sx, sy, sz)));
       into.add(wx, wy, wz, sin, cos, sx * wide, sy * tall, sz * wide, color);
       if (i === 0) this.faces[at.face].add(wx, wy, wz, sin, cos, sx * wide, sy * tall, sz * wide, null);
@@ -224,7 +226,10 @@ export class CloudMeshes {
     const grown = smoothstep(ROLLS[0], ROLLS[1], cloud.boat);
     if (grown <= 0) return;
     const [sin, cos] = [Math.sin(cloud.yaw), Math.cos(cloud.yaw)];
-    for (const { x, y, z, sx, sy, sz } of rollsOf(cloud.world)) this.rolls.add(cloud.x + x * cos + z * sin, cloud.y + y - ROLL_RISE * (1 - grown), cloud.z - x * sin + z * cos, sin, cos, sx * grown, sy * grown, sz * grown, color);
+    for (const { x, y, z, sx, sy, sz } of rollsOf(cloud.world)) {
+      const [wx, wy, wz] = [cloud.x + x * cos + z * sin, cloud.y + y - ROLL_RISE * (1 - grown), cloud.z - x * sin + z * cos];
+      if (isInPicture(wx, wy, wz, sin, cos, sx * grown, sy * grown, sz * grown)) this.rolls.add(wx, wy, wz, sin, cos, sx * grown, sy * grown, sz * grown, color);
+    }
   }
 
   /** The nightcap goes with the head it is on. */
@@ -244,6 +249,16 @@ export class CloudMeshes {
 
 /** Whether the ball that was looked at last is so near to whoever looks. */
 const nearerThan = (far: number): boolean => eye.distanceToSquared(ball.center) < far * far;
+
+/** Whether anything of one puff or one roll of a cloud can be seen: they are flat, so that much less of them reaches up and down than to the sides. */
+function isInPicture(x: number, y: number, z: number, sin: number, cos: number, sx: number, sy: number, sz: number): boolean {
+  for (const { normal, constant } of frustum.planes) {
+    const across = (normal.x * cos - normal.z * sin) * sx;
+    const along = (normal.x * sin + normal.z * cos) * sz;
+    if (normal.x * x + normal.y * y + normal.z * z + constant < -Math.hypot(across, normal.y * sy, along)) return false;
+  }
+  return true;
+}
 
 /** Whether anything within so many metres of a cloud's middle can be seen. It leaves the ball it has looked at for whoever asks how far off that is. */
 function sees({ x, y, z }: Point3, reach: number): boolean {

@@ -9,7 +9,7 @@ import { callAll, isFieldFree, lookFromAbove, openedTo, sowAgain, tapOn, tickFie
 import { FieldCrowd } from "@/game/chapter/fieldCrowd";
 import { FIELD_WORLD } from "@/game/chapter/fieldPlaces";
 import { Meadow } from "@/game/chapter/flowers";
-import { askForPhoto, closeAlbum, isFree, tickParty, type PartyEvent, type PartyInput } from "@/game/chapter/party";
+import { askForPhoto, closeAlbum, howManyHere, isFree, tickParty, type PartyEvent, type PartyInput } from "@/game/chapter/party";
 import { PARTY_WORLD } from "@/game/chapter/partyPlaces";
 import { tickSea, type SeaEvent } from "@/game/chapter/rescue";
 import { partyScript } from "@/game/chapter/words";
@@ -987,7 +987,7 @@ export const useGameStore = create<GameState>()((set, get) => {
         if (action === "bubble-down") bringBubbleDown(state.bubble);
         return;
       }
-      if (action === "talk" && state.nearbyNpc) openDialog((state.chapter ? partyScript : npcDialog)(state.nearbyNpc, currentProgress(), visit.begun));
+      if (action === "talk" && state.nearbyNpc) openDialog(state.chapter ? partyScript(state.nearbyNpc, currentProgress(), state.chapter.stage === "party" ? howManyHere(state.chapter.party) : undefined) : npcDialog(state.nearbyNpc, currentProgress(), visit.begun));
       else if (action === "job" && state.nearbyJob) state.doJob(state.nearbyJob);
       else if (action === "music") state.playMusicBox(runtime.time);
       else if (action === "cable" && state.nearCable) boardCable(state.nearCable);

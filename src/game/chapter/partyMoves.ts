@@ -22,8 +22,8 @@ export const CLOUD_ROOM = { wide: 8, under: 2.6, tall: 8 } as const;
 
 /** Where they wait: on an open ring round the party, from the south-west by the north to the south-east, every other one higher up. The tower and the mast stand in its opening. */
 const RING = { radius: 45, opens: 2.27, low: 14.4, high: 24 } as const;
-/** How high its deck is over the ground while they hop off, how long it waits after the last one, how long it goes back up, and how high they hop. */
-const OVER = { deck: 5.6, waits: 0.4, back: 2.8, hop: 2.5 } as const;
+/** How high its deck is over the ground while they hop off, over the lanterns and their poles, how long it waits after the last one, how long it goes back up, and how high they hop. */
+const OVER = { deck: 7.9, waits: 0.4, back: 2.8, hop: 2.5 } as const;
 /** How a cloud sways up in the sky. */
 const SWAY = { up: 0.4, aside: 0.35 } as const;
 

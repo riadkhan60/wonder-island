@@ -1,9 +1,10 @@
 /**
  * The party at Skylark Airfield: where everybody stands. The great cloud lies
- * across the middle of the runway, and the families stand round about it and
- * the apron, each together as on its cloud, in the order in which Milo has met
- * them: from the first one, on his left as he comes in from the south, round
- * the west end of the runway, behind the great cloud and round the east end.
+ * across the middle of the runway, and the families stand close round the
+ * apron before it, so that Milo is in the middle of them all: each together as
+ * on its cloud, in the order in which he has met them, from the first one, on
+ * his left as he comes in from the south, up the west side to the great cloud,
+ * and from there down the east side.
  * The airfield's own friends are about the apron, and Quinn has put up her
  * camera beside the way to the golden star.
  */
@@ -15,6 +16,7 @@ import type { Point2, Point3, World } from "@/game/world/types";
 import { GUEST_WORLDS, HOSTS, type GuestWorld, type Passenger } from "./cast";
 import { onTheSteps } from "./photo";
 import { seatsOn } from "./seats";
+import { sizeOf } from "./sizes";
 
 const { PI } = Math;
 
@@ -55,29 +57,26 @@ export interface FamilyPlace extends Point2 {
   yaw: number;
 }
 
-const EAST = PI / 2;
-const WEST = -PI / 2;
-
-/** Three along the west side of the apron, two between the runway and the west hangar, three on the runway, one in the grass behind it; and back the same way in the east. */
+/** In two loose half rings round the painted compass, nine families on either side of the way: the first of them close by it, the others right behind, and some behind Milo where he comes in. */
 export const FAMILY_PLACES: Readonly<Record<GuestWorld, FamilyPlace>> = {
-  forest: { x: -19.6, z: 21.6, yaw: EAST },
-  snow: { x: -19.6, z: 13, yaw: EAST },
-  beach: { x: -19.6, z: 4, yaw: EAST },
-  meadow: { x: -32, z: 3.4, yaw: EAST },
-  valley: { x: -42.5, z: 3.4, yaw: EAST },
-  savanna: { x: -44, z: -8.2, yaw: EAST },
-  jungle: { x: -33.6, z: -8.2, yaw: EAST },
-  moon: { x: -24, z: -8.2, yaw: EAST },
-  reef: { x: -26, z: -21, yaw: 0.9 },
-  peaks: { x: 29.4, z: -21, yaw: -0.9 },
-  canyon: { x: 24.2, z: -8.2, yaw: WEST },
-  town: { x: 34.2, z: -8.2, yaw: WEST },
-  railway: { x: 44.4, z: -8.2, yaw: WEST },
-  harbour: { x: 42.8, z: 3.2, yaw: WEST },
-  garden: { x: 32.4, z: 3.2, yaw: WEST },
-  city: { x: 19.6, z: 2.4, yaw: WEST },
-  castle: { x: 19.6, z: 12, yaw: WEST },
-  funfair: { x: 19.6, z: 21.6, yaw: WEST },
+  forest: { x: -8.7, z: 23.2, yaw: 2.31 },
+  snow: { x: -14, z: 12, yaw: 1.57 },
+  beach: { x: -14.8, z: 20, yaw: 1.54 },
+  meadow: { x: -11, z: 17.1, yaw: 1.79 },
+  valley: { x: -19.8, z: 17.7, yaw: 2.9 },
+  savanna: { x: -22.6, z: 11.7, yaw: 1.98 },
+  jungle: { x: -16.5, z: 5.9, yaw: 1.36 },
+  moon: { x: -19.7, z: 1.1, yaw: 1.24 },
+  reef: { x: -20.9, z: -6.8, yaw: 0.22 },
+  peaks: { x: 21.5, z: -5, yaw: -1.54 },
+  canyon: { x: 23.7, z: 2.5, yaw: -1.53 },
+  town: { x: 16.8, z: 3.3, yaw: -1.49 },
+  railway: { x: 14.7, z: 12.1, yaw: -1.3 },
+  harbour: { x: 24.3, z: 17.3, yaw: -1.67 },
+  garden: { x: 21.7, z: 10.5, yaw: -1.02 },
+  city: { x: 16.4, z: 19.1, yaw: -2.27 },
+  castle: { x: 20.5, z: 25.9, yaw: -2.95 },
+  funfair: { x: 9.8, z: 24.9, yaw: -1.86 },
 };
 
 /** Somebody at the party, and where they are when nothing calls them away. */
@@ -94,13 +93,27 @@ export interface Guest {
 /** The dragonflies are over the heads of their family, one higher than the other. */
 const OVER = { x: 2.3, z: 1.9, y: 2.9, step: 0.35 } as const;
 
+/** So much room is left between two of a family, who stand together closer than they sat. */
+const CLOSE = 0.06;
+/** How far somebody reaches to every side, on the ground. */
+const reach = (who: Passenger): number => Math.max(sizeOf(who).wide, sizeOf(who).long * 0.75);
+
+/** How close a family can stand together: as a share of how far apart they sat on their cloud. */
+function closeness(world: GuestWorld): number {
+  const seats = seatsOn(world).filter((seat) => !seat.flies);
+  let share = 0;
+  seats.forEach((a, i) => seats.slice(i + 1).forEach((b) => (share = Math.max(share, (reach(a.who) + reach(b.who) + CLOSE) / Math.hypot(a.x - b.x, a.z - b.z)))));
+  return Math.min(1, share);
+}
+
 function family(world: GuestWorld): Guest[] {
   const { x, z, yaw } = FAMILY_PLACES[world];
   const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
   let flying = 0;
-  // As they sat on their cloud, but all of them on the ground.
+  const close = closeness(world);
+  // As they sat on their cloud, but closer together, and all of them on the ground.
   return seatsOn(world).map(({ who, flies, ...seat }): Guest => {
-    const [side, ahead] = flies ? [Math.sign(seat.x) * OVER.x, Math.sign(seat.z) * OVER.z] : [seat.x, seat.z];
+    const [side, ahead] = flies ? [Math.sign(seat.x) * OVER.x, Math.sign(seat.z) * OVER.z] : [seat.x * close, seat.z * close];
     const at = { x: x + side * cos + ahead * sin, z: z - side * sin + ahead * cos };
     return { who, ...at, y: terrainHeight(at.x, at.z) + (flies ? OVER.y + OVER.step * flying++ : 0), yaw: yaw + seat.yaw, flies };
   });

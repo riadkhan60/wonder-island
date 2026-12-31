@@ -22,8 +22,8 @@ function sheetsFor(wide: number, high: number): readonly StyleRule[] {
   return found.rules;
 }
 
-/** How long the longest are, in letters as wide as they are high: a line that is said, one that is said while the field is seen from above, a name, "from …" under it, and the word on a button. */
-const LONGEST = { said: 22.7, above: 18.3, name: 6.9, from: 10.2, word: 3.3 } as const;
+/** How long the longest are, in letters as wide as they are high: a line that is said, one that is said while the field is seen from above, one that is said of a heart or a star, a name, "from …" under it, and the word on a button. */
+const LONGEST = { said: 22.7, above: 18.3, shape: 16.5, name: 6.9, from: 10.2, word: 3.3 } as const;
 /** By how much the longest of several rows is longer than its share, as words do not break in the middle. */
 const ROWS = [1, 1.03, 1.06, 1.12, 1.2];
 /** How wide the count is with everybody there: narrower on a small phone. */
@@ -34,19 +34,21 @@ interface Scene {
   touch: boolean;
   /** The field is seen from high above. */
   above?: boolean;
+  /** Everybody has just made a heart or a star. */
+  shape?: boolean;
   rim?: Rim;
 }
 
 /** Where everything is in the field, from the stylesheets alone: worked out once for each window. */
 const known = new Map<string, ReturnType<typeof workedOut>>();
-function fieldOn(wide: number, high: number, { touch, above = false, rim = PLAIN }: Scene) {
-  const window = JSON.stringify([wide, high, touch, above, rim]);
+function fieldOn(wide: number, high: number, { touch, above = false, shape = false, rim = PLAIN }: Scene) {
+  const window = JSON.stringify([wide, high, touch, above, shape, rim]);
   let all = known.get(window);
-  if (!all) known.set(window, (all = workedOut(wide, high, { touch, above, rim })));
+  if (!all) known.set(window, (all = workedOut(wide, high, { touch, above, shape, rim })));
   return all;
 }
 
-function workedOut(wide: number, high: number, { touch, above, rim }: Required<Scene>) {
+function workedOut(wide: number, high: number, { touch, above, shape, rim }: Required<Scene>) {
   const sheets = sheetsFor(wide, high);
   const { isRoot, isPart } = screenOf(".field", { "[data-touch]": touch, "[data-above]": above });
   const rules = rulesAt(sheets, wide, high);
@@ -105,7 +107,7 @@ function workedOut(wide: number, high: number, { touch, above, rim }: Required<S
   const most = saidSays["max-inline-size"];
   const [saidLeft, saidRight] = reach(saidSays, "inline", most && most !== "none" ? px(most) : undefined);
   const broad = saidRight - saidLeft - sides - aside;
-  const line = (above ? LONGEST.above : LONGEST.said) * size;
+  const line = (above ? LONGEST.above : shape ? LONGEST.shape : LONGEST.said) * size;
   const rows = ROWS.findIndex((more, n) => (line / (n + 1)) * more <= broad) + 1 || 9;
   const tall = rows * px(`calc(${words["line-height"]} * ${size}px)`) + px(words["padding-block-start"]) + px(words["padding-block-end"]) + 2 * parseFloat(words["border-width"] ?? words.border) + px(words["margin-block-start"]) + px(words["margin-block-end"]);
   // As wide as its longest row, in the middle of its room or at its beginning.
@@ -217,11 +219,11 @@ describe("the screen in Friendship Field", () => {
 const together: FieldState = { ...newField(0, 0, false), stage: "together", now: 40, since: 6, still: 2 };
 
 describe("what everybody makes together", () => {
-  it("is seen as a whole: no part of a shape is behind a button, in any window", () => {
+  it("is seen as a whole: no part of a shape is behind a button or behind what is said of it, or cut off by the rim, in any window", () => {
     const wrong: string[] = [];
     for (const { wide, high, touch, rim, name } of everywhere()) {
-      const { calls, map, stick, jump, pause, counter, forShapes } = fieldOn(wide, high, { touch, rim });
-      const inTheWay: Record<string, Box> = touch ? { calls, map, stick, jump, pause, counter } : { calls, map, pause, counter };
+      const { calls, map, stick, jump, pause, counter, forShapes, said } = fieldOn(wide, high, { touch, rim, shape: true });
+      const inTheWay: Record<string, Box> = touch ? { said, calls, map, stick, jump, pause, counter } : { said, calls, map, pause, counter };
       const room = roomOn({ left: 0, top: 0, width: wide, height: high }, { ...forShapes, width: forShapes.right - forShapes.left, height: forShapes.bottom - forShapes.top })!;
       let field = { ...together };
       for (let n = 0; n < 4; n++) {
@@ -231,10 +233,11 @@ describe("what everybody makes together", () => {
         const shot = fieldShot({ ...field, now: field.now + 5 }, wide / high, false, room)!;
         const hidden = new Set<string>();
         let [top, bottom, left, right] = [high, 0, wide, 0];
-        for (const { x, z } of shapePlaces(shape)) for (const y of [0.3, 2]) {
+        for (const { x, z } of shapePlaces(shape)) for (const y of [0.3, 2, 2.5]) {
           const at = onScreen({ x, y: FIELD_START.y + y, z }, shot, wide / high);
           const [across, down] = [((1 + at.x) / 2) * wide, ((1 - at.y) / 2) * high];
           for (const [what, box] of Object.entries(inTheWay)) if (across > box.left && across < box.right && down > box.top && down < box.bottom) hidden.add(what);
+          if (down < rim.top) hidden.add("the rim");
           [top, bottom, left, right] = [Math.min(top, down), Math.max(bottom, down), Math.min(left, across), Math.max(right, across)];
         }
         if (hidden.size) wrong.push(`${name}: the ${shape} behind ${[...hidden].join(", ")}`);

@@ -5,7 +5,7 @@ import { WORLD_IDS, type WorldId } from "@/game/world/types";
 import { everybodyRound } from "@/test/onTheField";
 import { FieldCrowd, middleOf, type Follower, type Told } from "./fieldCrowd";
 import { fieldHeight } from "./fieldGround";
-import { FIELD, FIELD_WORLD, OBSTACLES } from "./fieldPlaces";
+import { FIELD, FIELD_START, FIELD_WORLD, MILOS_LIGHT, OBSTACLES } from "./fieldPlaces";
 import { FLIERS, WALKERS, shapePlaces, type ShapeName } from "./formations";
 
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -298,6 +298,8 @@ describe("the crowd when Milo stands", () => {
     const play = new Play();
     play.go({ lasts: 4, yaw: NORTH, speed: RUN }).go({ lasts: 4.5 });
     for (const one of play.walkers) expect(flat(one, play.milo) - RADIUS.get(one.who)!, one.who).toBeGreaterThan(0.9);
+    // Nobody stands on the ring of light he is found by.
+    for (const one of play.walkers) expect(flat(one, play.milo) - RADIUS.get(one.who)!, one.who).toBeGreaterThan(MILOS_LIGHT - 0.03);
   });
 
   it("leaves him one by the sea as well, where all of them have to find room on the grass", () => {
@@ -384,6 +386,20 @@ describe("coming to the field", () => {
       for (const one of family) expect(flat(one, family[0]), world).toBeLessThan(9);
     }
     expect(Math.max(...crowd.figures.map((one) => flat(one, milo)))).toBeLessThan(14);
+  });
+
+  it("begins straight ahead of him, where the camera looks as he comes: the first families from there, the others from further and further round", () => {
+    const crowd = new FieldCrowd();
+    crowd.go({ ...quiet, came: everybodyCame }, { x: 0, y: 0, z: 0, yaw: FIELD_START.yaw }, 1 / 60);
+    const off = WORLD_IDS.map((world) => {
+      const { x, z } = crowd.figures.find((one) => one.world === world)!;
+      return angleDelta(FIELD_START.yaw, Math.atan2(x, z));
+    });
+    for (const way of off.slice(0, 3)) expect(Math.abs(way)).toBeLessThan(0.42);
+    for (const way of off.slice(0, 8)) expect(Math.abs(way)).toBeLessThan(1.5);
+    // From the right and from the left in turn.
+    off.slice(2).forEach((way, i) => expect(Math.sign(way)).toBe(-Math.sign(off[i + 1])));
+    off.slice(1).forEach((way, i) => expect(Math.abs(way)).toBeGreaterThan(Math.abs(off[i]) - 0.001));
   });
 
   it("begins far off wherever he is: whoever would come up right beside him comes from the other side", () => {
@@ -641,7 +657,9 @@ describe("what everybody does together", () => {
     });
     expect(most).toBeGreaterThan(usual + 0.25);
     expect(least).toBeLessThan(usual - 0.6);
-    expect(nearest()).toBeLessThan(clearing - 0.5);
+    expect(nearest()).toBeLessThan(clearing - 0.4);
+    // He is still to be seen in the middle of them.
+    expect(nearest()).toBeGreaterThan(PLAYER.radius + 0.4);
     expect(arms, "everybody has their arms out").toBeGreaterThan(0.5);
     play.tell({ call: null });
     play.go({ lasts: 3 });

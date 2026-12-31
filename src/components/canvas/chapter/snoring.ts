@@ -90,13 +90,16 @@ export function awakeLook<L extends CloudLook>(now: number, seed: number, out: L
 /** When the great cloud has yawned and when it leaves the ground, when it is up and how high it is then, and when it has floated away and how far: always before Milo, so that it smiles down at him over the airfield. */
 const GREAT = { yawns: RESCUE.great.yawns, leaves: RESCUE.great.leaves, up: 4.3, high: 17, gone: RESCUE.great.opens, away: 58 } as const;
 
+/** At the second Hooray it opens one eye, as is said then, a little after the shout. */
+const PEEPS = { at: 2, after: 0.35 } as const;
+
 /** How the great cloud looks. */
 export function greatLook({ now, phase, since, cheers }: SeaState, out: CloudLook): CloudLook {
   const t = phase === "opening" ? now - since : phase === "done" ? Infinity : -1;
   let tall = 1 + DEEP.great * risen("airfield", now);
   for (const at of cheers) tall += wobble(now - at) * 0.6;
   if (t >= 0) tall += STRETCH * smoothstep(0, GREAT.yawns * 0.5, t) * smoothstep(GREAT.yawns * 1.8, GREAT.yawns, t);
-  out.face = t < 0 ? "asleep" : t < GREAT.yawns ? "yawning" : isBlinking(now, 99) ? "blinking" : "awake";
+  out.face = t < 0 ? (cheers.length >= PEEPS.at && now - cheers[PEEPS.at - 1] >= PEEPS.after ? "peeping" : "asleep") : t < GREAT.yawns ? "yawning" : isBlinking(now, 99) ? "blinking" : "awake";
   out.awake = t < 0 ? 0 : smoothstep(GREAT.yawns, GREAT.yawns + COLOURS, t);
   out.up = t < 0 ? 0 : GREAT.high * smoothstep(GREAT.leaves, GREAT.up, t);
   out.away = t < 0 ? 0 : GREAT.away * smoothstep(GREAT.leaves, GREAT.gone, t);

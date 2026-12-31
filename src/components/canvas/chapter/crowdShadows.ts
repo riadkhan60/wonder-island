@@ -57,11 +57,12 @@ const FLYING: ReadonlySet<string> = new Set(FLIERS.map(({ who }) => who.id));
 export const floorInTheField = ({ who, x, y, z }: Person): number => (FLYING.has(who) ? fieldHeight(x, z) : y);
 
 /** The slope is measured over so many metres to each side; and the beach is hollow at its foot, so a shadow that lies along it is laid so much higher. */
-const SLOPE = { reach: 0.8, lift: 0.1 } as const;
+export const SLOPE = { reach: 0.8, lift: 0.1 } as const;
 const slope = { x: 0, z: 0 };
 /** How the ground slopes under a dragonfly, who flies along over the beach as well. Everybody else stays on the grass, which is as good as level. */
-export function slopeInTheField({ who, x, z }: Person): Slope | null {
-  if (!FLYING.has(who)) return null;
+export const slopeInTheField = ({ who, x, z }: Person): Slope | null => (FLYING.has(who) ? slopeAt(x, z) : null);
+/** How the field slopes there: good until it is asked for again. */
+export function slopeAt(x: number, z: number): Slope {
   const { reach } = SLOPE;
   slope.x = (fieldHeight(x + reach, z) - fieldHeight(x - reach, z)) / (2 * reach);
   slope.z = (fieldHeight(x, z + reach) - fieldHeight(x, z - reach)) / (2 * reach);

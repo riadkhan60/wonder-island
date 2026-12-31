@@ -72,13 +72,13 @@ describe("the screen over the sea", () => {
     expect(seaView(besideIsland("forest", ["forest"])).task).toBeNull();
   });
 
-  it("has the hands fly her, and at the great cloud shout Hooray; while something is shown they rest", () => {
+  it("has the hands fly her, and at the great cloud shout Hooray; while something is shown they rest, but not as he looks back at the parade", () => {
     const order: string[] = [];
     for (const { view: { pad, rests, arrow }, sea } of ACE.film) {
       const now = `${sea.phase} ${sea.show?.kind ?? "-"}: ${pad}${rests ? " rests" : ""}${arrow ? " arrow" : ""}`;
       if (!order.includes(now)) order.push(now);
     }
-    expect(order).toEqual(["flying -: fly arrow", "flying waking: fly rests", "flying joining: fly rests", "round -: hooray", "opening -: null"]);
+    expect(order).toEqual(["flying -: fly arrow", "flying waking: fly rests", "flying joining: fly rests", "flying parade: fly", "round -: hooray", "opening -: null"]);
   });
 
   it("steps aside for the great cloud as it opens its eyes, and only then", () => {

@@ -308,7 +308,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .btn.sea__hooray {
+    .btn.sea__hooray[data-ready] {
       animation: help-glow 0.9s ease-in-out infinite alternate;
     }
   }
@@ -348,6 +348,19 @@
     }
   }
 
+  /* While a cloud is shown nobody presses anything, and in a low window all who sit on it are right under the plate: the words go down between the buttons, where there is room for them. */
+  @media (min-width: 40rem) and (max-height: 26rem), (min-width: 43.75rem) and (max-height: 31rem) {
+    .sea[data-pad="fly"][data-rests] {
+      --sea-words: calc(100% - 2 * var(--sea-wheel));
+    }
+
+    .sea[data-pad="fly"][data-rests] .sea__said {
+      grid-row: 3 / 5;
+      align-self: end;
+      margin-block: 0 0.4rem;
+    }
+  }
+
   @media (min-aspect-ratio: 1/1) and (max-height: 22rem) {
     .sea {
       --steer-size: 4.75rem;
@@ -356,6 +369,26 @@
     .sea__said span[data-long] {
       padding: 0.25rem 0.9rem;
       font-size: 1.05rem;
+    }
+  }
+
+  @media (min-aspect-ratio: 1/1) and (max-width: 45rem) {
+    .sea[data-pad="fly"][data-rests] .sea__said span {
+      padding-inline: 0.6rem;
+      font-size: 1rem;
+    }
+
+    /* The parade is right under the words: on one row they are over the map and Loop, and over nobody. */
+    .sea[data-pad="fly"][data-looks] {
+      --sea-words: 100%;
+    }
+
+    .sea[data-pad="fly"][data-looks] .sea__said {
+      margin-block-start: 0.3rem;
+    }
+
+    .sea[data-pad="fly"][data-looks] .sea__said span {
+      font-size: 1rem;
     }
   }
 

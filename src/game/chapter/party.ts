@@ -28,27 +28,33 @@ export const PARTY = {
   /** The first family's cloud sets out, and then one every so many seconds. */
   first: 0.5,
   every: 0.3,
+  /** And sooner after one another while everybody waits for them at the photograph. */
+  hurry: 0.15,
   /** From when it sets out: until the first one hops off, how far apart they do, and how long a hop down takes. */
-  over: 2.2,
+  over: 2.8,
   apart: 0.1,
   hop: 1.1,
   /** So near somebody says their name; so much nearer another one has to be to take over; and so long a name is left to be heard. */
   near: 3.2,
   sooner: 0.4,
   named: 1.2,
-  /** Quinn calls for the first time so long after he may go off, and then every so often. */
+  /** Quinn calls for the first time so long after he may go off, but not before so many have come; and then every so often. */
+  enough: 150,
   calls: 8,
   again: 40,
   /** For so long after each call he is shown the way to her. */
   shows: 10,
   /** So long after a friend has talked with him she calls at the soonest. */
   after: 1.5,
-  /** So long after the last touch the photograph is taken all the same. */
+  /** So long after the last touch the photograph is taken all the same, but not so soon after he was told that everybody is here. */
   itself: 45,
+  toSee: 20,
   /** Everybody has leapt to their place; whoever comes later has so long for it; and so long is waited at the most for families who are not there yet. */
   gathers: 6,
   late: 3.5,
   waits: 20,
+  /** So long after everybody was called together it is said that the last ones are coming, if they still are. */
+  lasts: 5,
   /** The first picture is looked at. */
   looked: 4.6,
   /** He is told again where the star is; and fetched, if nobody touches anything or he does not come. */
@@ -118,6 +124,8 @@ export type PartyEvent =
   | { type: "hello"; who: string }
   | { type: "calls" }
   | { type: "gather" }
+  /** Everybody waits for those who are still to come. */
+  | { type: "last" }
   | { type: "click"; n: 1 | 2 }
   | { type: "missing" }
   | { type: "reminds" }
@@ -146,15 +154,15 @@ const LAST_MOMENT: readonly PartyStage[] = ["fetched", "smile", "second", "end"]
 
 /** In this order the families come: one on either side by turns, and those first whom he sees coming down as he comes to the party himself. */
 export const COMING: readonly GuestWorld[] = [
-  ["beach", "city"],
-  ["moon", "canyon"],
-  ["reef", "peaks"],
-  ["snow", "castle"],
-  ["jungle", "town"],
-  ["meadow", "garden"],
+  ["meadow", "town"],
   ["forest", "funfair"],
-  ["savanna", "railway"],
-  ["valley", "harbour"],
+  ["jungle", "peaks"],
+  ["snow", "railway"],
+  ["reef", "canyon"],
+  ["moon", "city"],
+  ["beach", "garden"],
+  ["savanna", "harbour"],
+  ["valley", "castle"],
 ].flat() as GuestWorld[];
 
 /** The how-many-eth of their family somebody is to hop off. */
@@ -324,14 +332,20 @@ const isOnTheStar = (milo: Point3): boolean => flat(milo, STAR) <= PARTY.star &&
 /** Whether nobody is in the air any more who has set out. */
 const areInPlace = ({ came, now }: PartyState): boolean => GUEST_WORLDS.every((world) => now - (came[world] ?? -Infinity) >= PARTY.late);
 
+/** Whether the cloud of every family has set out to come down. */
+const haveAllCome = ({ came }: Pick<PartyState, "came">): boolean => GUEST_WORLDS.every((world) => came[world] !== null);
+
 /** Whether every family has come, and everybody of it has hopped off. */
-export const isAllHere = (party: PartyState): boolean => GUEST_WORLDS.every((world) => party.came[world] !== null) && areInPlace(party);
+export const isAllHere = (party: PartyState): boolean => haveAllCome(party) && areInPlace(party);
+
+/** Whether everybody stands on the great cloud and waits for families who are still to come. */
+export const isWaiting = (party: PartyState): boolean => party.stage === "gathering" && !haveAllCome(party);
 
 /** Whether all have leapt to their place, or been waited for long enough. */
 function isGathered(party: PartyState): boolean {
   const waited = party.now - party.since;
   if (waited < PARTY.gathers || !areInPlace(party)) return false;
-  return waited >= PARTY.waits || GUEST_WORLDS.every((world) => party.came[world] !== null);
+  return waited >= PARTY.waits || haveAllCome(party);
 }
 
 /** Moves the party on to this moment. */
@@ -352,9 +366,13 @@ export function tickParty(before: PartyState, now: number, { milo, hands, hopped
     if (world) {
       party.came = { ...party.came, [world]: now };
       // In step with the clock, not with the pictures.
-      party.next = Math.max(party.next + PARTY.every, now);
+      party.next = Math.max(party.next + (party.stage === "gathering" ? PARTY.hurry : PARTY.every), now);
       events.push({ type: "comes", world });
-      if (GUEST_WORLDS.every((one) => party.came[one] !== null)) events.push({ type: "all-here" });
+      // He is told to go and see them all, so it is said only if he may.
+      if (!isTaking(party) && haveAllCome(party)) {
+        events.push({ type: "all-here" });
+        party.idle = Math.min(party.idle, PARTY.itself - PARTY.toSee);
+      }
     }
   }
 
@@ -387,7 +405,7 @@ export function tickParty(before: PartyState, now: number, { milo, hands, hopped
         Object.assign(party, { near, named: now });
         events.push({ type: "hello", who: near });
       }
-      if (party.taken === 0 && now >= party.says) {
+      if (party.taken === 0 && now >= party.says && howManyHere(party) >= PARTY.enough) {
         party.says = now + PARTY.again;
         events.push({ type: "calls" });
       }
@@ -395,6 +413,7 @@ export function tickParty(before: PartyState, now: number, { milo, hands, hopped
     }
     case "gathering":
       if (isGathered(party)) enter("first", { type: "click", n: 1 });
+      else if (spent >= PARTY.lasts && before.now - party.since < PARTY.lasts && !haveAllCome(party)) events.push({ type: "last" });
       break;
     case "first":
       if (spent >= PARTY.looked) {

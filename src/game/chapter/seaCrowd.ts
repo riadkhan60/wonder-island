@@ -295,6 +295,8 @@ export class SeaCrowd {
       case "cloud":
         for (const at of cheers) if (now - at < 2) glad(JOY.hooray, at);
         if (show?.kind === "joining" && show.world === figure.world && stage === "joining" && little === null) glad(JOY.together, since + 0.2);
+        // Milo looks back, and all of them wave to him.
+        if (show?.kind === "parade") glad(JOY.together, show.since + 0.7);
         if (plane.loop > 0) {
           figure.hop = Math.max(figure.hop, JOY.loop * Math.abs(Math.sin((plane.loop * 3 + late * 0.45) * Math.PI)) * Math.sin(plane.loop * Math.PI));
           figure.lift = Math.max(figure.lift, armsUp(plane.loop));

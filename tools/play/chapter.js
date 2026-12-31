@@ -20,7 +20,7 @@ module.exports = (page, h) => {
         const { left, top, width, height } = el.getBoundingClientRect();
         const [x, y] = [left + width / 2, top + height / 2];
         return width > 0 && el.contains(document.elementFromPoint(x, y)) ? { x, y } : null;
-      }, null, { timeout: 1000 }).catch(() => null);
+      }, null, { timeout: 3000 }).catch(() => null);
       if (!at) continue;
       if (touch) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
       return true;

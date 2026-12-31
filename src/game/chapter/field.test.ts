@@ -113,11 +113,21 @@ class Visit {
 }
 
 describe("as he comes to Friendship Field", () => {
-  it("he sees how wide and empty it is for a few seconds, and then the camera is with him", () => {
-    const visit = new Visit().go(12);
+  it("he sees how wide and empty it is, and the first families come up to him, and then the camera is with him", () => {
+    const visit = new Visit().go(14);
     expect(visit.stages.map(({ stage }) => stage)).toEqual(["arrival", "together"]);
+    const [, together] = visit.stages;
+    expect(visit.of("comes").filter(({ at }) => at < together.at - TOGETHER.reach).length).toBeGreaterThanOrEqual(3);
+    // And no longer than that.
+    expect(together.at).toBeLessThan(10.5);
+  });
+
+  it("and he need not wait long for families that are slow in coming", () => {
+    const visit = new Visit();
+    visit.ready = () => visit.spent > 60;
+    visit.go(14);
+    expect(visit.stages[1]?.stage).toBe("together");
     expect(visit.stages[1].at).toBeGreaterThan(5);
-    expect(visit.stages[1].at).toBeLessThan(8);
   });
 
   it("and whoever wants to be off is off at once, with the camera after him in a moment", () => {
@@ -757,6 +767,31 @@ describe("that everybody follows him", () => {
     const again = new Visit(30, { followed: true }).settled().go(20, (t) => ({ way: t < 10 ? Math.PI : 0 }));
     expect(again.of("follows")).toHaveLength(0);
   });
+
+  /** Round and round, all the time. */
+  const runs = (t: number): Does => ({ way: t });
+
+  it("and not before everybody has been there for the first time and that has been said, however far he has run by then: a card comes with it", () => {
+    for (const slow of [0, 1.4, 3]) {
+      const visit = new Visit();
+      visit.ready = (world) => visit.spent > slow * WORLD_IDS.indexOf(world);
+      visit.go(slow * 19 + 24, runs);
+      expect(visit.of("follows"), `${slow}`).toHaveLength(1);
+      expect(visit.of("follows")[0].at - visit.of("all-here")[0].at, `${slow}`).toBeGreaterThan(3);
+    }
+  });
+
+  it("nor while they stand in a shape for him", () => {
+    const visit = new Visit().settled().go(9, runs).go(1);
+    expect(visit.of("follows")).toHaveLength(0);
+    visit.go(1, { call: "shape" });
+    // A few steps on the spot, round and round.
+    visit.go(6, (t) => ({ way: 12 * t }));
+    expect(visit.field.call?.kind).toBe("shape");
+    expect(visit.of("follows")).toHaveLength(0);
+    visit.go(5, runs);
+    expect(visit.of("follows")).toHaveLength(1);
+  });
 });
 
 describe("a family that is long in coming", () => {
@@ -879,23 +914,37 @@ describe("the camera", () => {
     expect(fieldShot(visit.field, 1.6)).toBeNull();
   });
 
-  it("shows him small in the middle of a wide field as he comes, and comes down to him", () => {
+  it("looks from low behind him, as he comes, to where they come from: over the grass to the sky", () => {
     for (const [wide, high] of SCREENS) {
       const aspect = wide / high;
       const visit = new Visit(60);
       const first = at(visit.go(0.02).field, aspect);
       const name = `${wide}x${high}`;
-      const him = seen({ ...visit.milo, y: visit.milo.y + 0.8 }, first, aspect);
-      expect(Math.max(Math.abs(him.x), Math.abs(him.y)), name).toBeLessThan(0.5);
-      // So far to every side there is grass to be seen, where they come from.
-      const across = [-1, 1].map((side) => seen({ x: side * 20, y: 2, z: 0 }, first, aspect).x);
-      expect(Math.max(...across.map(Math.abs)), name).toBeLessThan(1);
-      expect(seen({ x: 0, y: 2, z: -28 }, first, aspect).y, name).toBeLessThan(1);
+      const here = (spot: { x: number; y: number; z: number }) => seen(spot, first, aspect);
+      // He himself is well to be seen in the lower half, and clear of the words at the top.
+      const [ears, feet] = [here({ ...visit.milo, y: visit.milo.y + 1.4 }), here(visit.milo)];
+      expect(feet.y, name).toBeGreaterThan(-0.8);
+      expect(ears.y, name).toBeLessThan(0.1);
+      expect((ears.y - feet.y) / 2, name).toBeGreaterThan(0.07);
+      // Far away there is the edge of the plain, and sky above it.
+      const edge = here({ x: 0, y: 1, z: -74 });
+      expect(edge.y, name).toBeGreaterThan(0);
+      expect(edge.y, name).toBeLessThan(0.62);
+    }
+  });
+
+  it("stays there until the first families are with him, and then goes up to where it follows him from", () => {
+    for (const [wide, high] of SCREENS) {
+      const aspect = wide / high;
+      const visit = new Visit(60).go(0.02);
+      const name = `${wide}x${high}`;
+      const first = at(visit.field, aspect);
       let before = first;
       while (visit.field.stage === "arrival") {
         const shot = at(visit.field, aspect);
-        expect(turned(before, shot) * 60, name).toBeLessThan(1.2);
-        expect(shot.y).toBeLessThanOrEqual(before.y + 1e-6);
+        if (visit.of("comes").filter((event) => visit.spent - event.at >= TOGETHER.reach).length < 3) expect(shot, name).toEqual(first);
+        expect(turned(before, shot) * 60, name).toBeLessThan(0.8);
+        expect(shot.y, name).toBeGreaterThanOrEqual(before.y - 1e-6);
         before = shot;
         visit.go(1 / 60);
       }
@@ -944,7 +993,7 @@ describe("the camera", () => {
           const takes = { left: 9, right: -9, top: 9, bottom: -9 };
           for (const place of shapePlaces(name)) {
             // As the crowd turns it: its top the way the camera looks, its right to the right.
-            for (const y of [0.1, 2]) {
+            for (const y of [0.1, 2.5]) {
               const spot = { x: visit.milo.x - place.x * cos - place.z * sin, y: visit.milo.y + y, z: visit.milo.z + place.x * sin - place.z * cos };
               const point = seen(spot, shot, aspect);
               const [across, down] = [(1 + point.x) / 2, (1 - point.y) / 2];
