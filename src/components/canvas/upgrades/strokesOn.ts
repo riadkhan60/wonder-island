@@ -277,7 +277,7 @@ class Laying {
     const across = crossed(along, face.way);
     const [left, right] = this.reach(across, many);
     const [low, high] = this.reach(along, many);
-    const coat = rule.coat(right - left, end);
+    const coat = rule.coat(right - left, high - low, end);
     const { wide, long } = pictureOf(coat.picture);
     const { parts = [0, 0] } = coat;
     const u = fitted(left, right, wide, parts[0], rule.runs === "long" || !parts[0] ? shift[0] : 0);

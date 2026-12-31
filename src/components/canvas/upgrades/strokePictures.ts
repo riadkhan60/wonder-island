@@ -205,7 +205,7 @@ const LAYERS: Readonly<Record<PictureName, Picture>> = {
   grain: { wide: 0.5, long: 2, contrast: 0.42, paint: (on, rng) => grain(on, rng, undefined, 1) },
   bark: { wide: 1, long: 1.6, contrast: 0.5, paint: bark },
   stone: { wide: 2, long: 1.2, contrast: 0.42, parted: true, paint: courses },
-  brick: { wide: 1, long: 1, contrast: 0.45, parted: true, paint: bricks },
+  brick: { wide: 1.36, long: 1.16, contrast: 0.45, parted: true, paint: bricks },
   tiles: { wide: 1, long: 1, contrast: 0.45, parted: true, paint: tiles },
   straw: {
     wide: 1,

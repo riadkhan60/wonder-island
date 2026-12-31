@@ -267,7 +267,7 @@ export class Rolling {
     const hoop = rule.runs === "long" ? right - left > HOOP * (high - low) : rule.runs === "grown" && axis !== null && Math.abs(dot(axis, grain)) < ALONG;
     const limb = rule.runs !== "up" && inwards > INWARDS && right - left > BENT * (high - low);
     const bends = axis !== null && (arches(axis, rule) || (ring ? hoop : limb));
-    const coat = rule.coat(bends ? high - low : right - left, false);
+    const coat = bends ? rule.coat(high - low, right - left, false) : rule.coat(right - left, high - low, false);
     const { wide, long } = pictureOf(coat.picture);
     const [across, along] = coat.parts ?? [0, 0];
     const size = bends ? long : wide;

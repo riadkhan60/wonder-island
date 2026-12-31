@@ -20,12 +20,14 @@ export interface Rule {
    * short a stump is cut; or straight up, as rows of stones lie level.
    */
   readonly runs: "long" | "grown" | "up";
-  /** For a face so wide across the strokes; `end` is one that cuts through the grain. */
-  readonly coat: (wide: number, end: boolean) => Coat;
+  /** For a face so wide across the strokes and so long along them, in metres; `end` is one that cuts through the grain. */
+  readonly coat: (wide: number, long: number, end: boolean) => Coat;
 }
 
 /** From this width on, in metres, a face of wood is made of boards; anything narrower is a single one. */
 export const BOARDED = 0.7;
+/** What is no wider and no higher than this is a single stone, such as a tooth on top of a wall: it has no joints. */
+const [ONE_WIDE, ONE_HIGH] = [1, 0.6];
 
 const QUIET: Coat = { picture: "brush", firm: 0.3, own: 0.5 };
 const GRAIN: Coat = { picture: "grain", firm: 0.7, own: 1 };
@@ -34,6 +36,7 @@ const BRUSH: Coat = { picture: "brush", firm: 0.6, own: 0.5 };
 const PAINTED: Coat = { picture: "painted", firm: 0.75, parts: [4, 0], own: 0.3 };
 const BARK: Coat = { picture: "bark", firm: 1, own: 0.6 };
 const STONE: Coat = { picture: "stone", firm: 0.9, parts: [0, 4], own: 0.3 };
+const ONE_STONE: Coat = { picture: "plaster", firm: 0.6, own: 0.6 };
 const BRICK: Coat = { picture: "brick", firm: 0.9, parts: [8, 8], own: 0.3 };
 const TILES: Coat = { picture: "tiles", firm: 0.9, parts: [8, 4], own: 0.2 };
 const STRAW: Coat = { picture: "straw", firm: 0.9, own: 0.3 };
@@ -42,10 +45,10 @@ const CLOTH: Coat = { picture: "cloth", firm: 0.5 };
 
 /** What is built. All else is painted from its place alone, or not at all. */
 export const RULES: Readonly<Partial<Record<Surface, Rule>>> = {
-  wood: { runs: "long", coat: (wide, end) => (end ? QUIET : wide < BOARDED ? GRAIN : BOARDS) },
-  painted: { runs: "long", coat: (wide, end) => (end ? QUIET : wide < BOARDED ? BRUSH : PAINTED) },
-  bark: { runs: "grown", coat: (_, end) => (end ? QUIET : BARK) },
-  stone: { runs: "up", coat: () => STONE },
+  wood: { runs: "long", coat: (wide, _, end) => (end ? QUIET : wide < BOARDED ? GRAIN : BOARDS) },
+  painted: { runs: "long", coat: (wide, _, end) => (end ? QUIET : wide < BOARDED ? BRUSH : PAINTED) },
+  bark: { runs: "grown", coat: (_wide, _long, end) => (end ? QUIET : BARK) },
+  stone: { runs: "up", coat: (wide, long) => (wide < ONE_WIDE && long < ONE_HIGH ? ONE_STONE : STONE) },
   brick: { runs: "up", coat: () => BRICK },
   tiles: { runs: "up", coat: () => TILES },
   straw: { runs: "up", coat: () => STRAW },

@@ -4,6 +4,7 @@ import { drawnOut, running, strokes, type Seen } from "@/test/strokes";
 import { finish } from "../lib/background";
 import { at, ball, box, capsule, cone, cylinder, faceted, madeAt, merge, paint, skin, softBox, torus, tube, turned, type Vec3 } from "../lib/geometry";
 import { surfaces, SURFACES } from "../lib/surfaces";
+import { pictureOf } from "./strokePictures";
 import { BOARDED } from "./strokeRules";
 import { laidOn } from "./strokesOn";
 
@@ -83,6 +84,15 @@ describe("the strokes laid on what is built up in rows", () => {
     }
   });
 
+  it("show no joint on what is no larger than a single stone, however it is turned", () => {
+    const sizes: [Vec3, boolean][] = [[[0.7, 0.42, 0.56], true], [[0.5, 0.3, 0.02], true], [[1.6, 0.42, 0.56], false], [[0.5, 1.8, 0.5], false]];
+    for (const [size, one] of sizes) {
+      const block = paint(at(box(...size), { p: [0, 3, 0], r: [0, 0.4, 0] }), COLOURS.stone);
+      const sides = strokes(block).filter(({ n }) => Math.abs(n.y) < 0.5);
+      expect(sides.some(({ picture }) => picture === "stone"), size.join(" x ")).toBe(!one);
+    }
+  });
+
   it("lie on a slope as they do on a wall: tiles are as long as they are, however flat the roof", () => {
     for (const steep of [0.35, 0.7, 1.1]) {
       const roof = paint(at(box(5, 3, 0.15), { r: [-Math.PI / 2 + steep, 0, 0], p: [0, 4, 0] }), COLOURS.tiles);
@@ -98,14 +108,15 @@ describe("the strokes laid on what is built up in rows", () => {
   it("go round a tower without a seam: a whole number of bricks, and rows that meet", () => {
     const tower = paint(cylinder(1.5, 1.5, 4, 16, true), COLOURS.brick);
     const seen = strokes(tower);
-    const bricks = span(seen.map(({ across }) => across)) / 0.125;
-    expect(bricks).toBeCloseTo(Math.round(bricks), 1);
-    // Half a brick is 12 centimetres and a half, and stays about that.
-    expect((2 * Math.PI * 1.5) / bricks).toBeGreaterThan(0.11);
-    expect((2 * Math.PI * 1.5) / bricks).toBeLessThan(0.14);
-    const foot = Math.min(...seen.map(({ along }) => along));
+    const { wide, long } = pictureOf("brick");
+    const halves = span(seen.map(({ across }) => across)) / (wide / 8);
+    expect(halves).toBeCloseTo(Math.round(halves), 1);
+    // Half a brick is 17 centimetres, and stays about that.
+    expect((2 * Math.PI * 1.5) / halves).toBeGreaterThan(0.155);
+    expect((2 * Math.PI * 1.5) / halves).toBeLessThan(0.185);
+    const foot = Math.min(...seen.map(({ along }) => along)) / long;
     expect(foot).toBeCloseTo(Math.round(foot), 2);
-    for (const { p, along } of seen) expect(along - foot).toBeCloseTo(p.y > 0 ? 4 : 0, 2);
+    for (const { p, along } of seen) expect((along / long - foot) * 8).toBeCloseTo(p.y > 0 ? 28 : 0, 1);
   });
 
   it("go round a roof however low its pitch is, as if it could be pressed flat", () => {
@@ -272,7 +283,7 @@ describe("laying the strokes on a model", () => {
 
   it("stays within what a corner can carry, however long a wall is", () => {
     const quay = paint(box(180, 3, 2), COLOURS.brick);
-    for (const { across } of strokes(quay)) expect(Math.abs(across)).toBeLessThan(64);
+    for (const { across } of strokes(quay)) expect(Math.abs(across / pictureOf("brick").wide)).toBeLessThan(64);
     expect(SURFACES[madeAt(quay, 0)]).toBe("brick");
   });
 });

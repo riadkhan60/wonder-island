@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { finish } from "../lib/background";
+import { WALL_BRICK } from "../worlds/town/landmarks";
 import { DOTS } from "./brush";
 import { paintedPicture, pictureOf, PICTURES, type PictureName } from "./strokePictures";
 import { RULES } from "./strokeRules";
@@ -97,7 +98,7 @@ describe("the pictures of the strokes", () => {
     // And not of anything else.
     expect(parted(columns(painted.brush), 4)).toBe(false);
     expect(parted(rows(painted.stone), 8)).toBe(false);
-    const coats = [RULES.wood!.coat(1, false), RULES.painted!.coat(1, false), RULES.stone!.coat(1, false), RULES.tiles!.coat(1, false), RULES.brick!.coat(1, false)];
+    const coats = [RULES.wood!, RULES.painted!, RULES.stone!, RULES.tiles!, RULES.brick!].map(({ coat }) => coat(1, 1, false));
     expect(coats.map(({ picture, parts }) => [picture, ...parts!])).toEqual([["boards", 4, 0], ["painted", 4, 0], ["stone", 0, 4], ["tiles", 8, 4], ["brick", 8, 8]]);
   });
 
@@ -105,8 +106,9 @@ describe("the pictures of the strokes", () => {
     const board = pictureOf("boards").wide / 4;
     expect(board).toBeGreaterThanOrEqual(0.2);
     expect(board).toBeLessThanOrEqual(0.28);
+    // Bricks are as large as the few that show in the walls of the town, so that these lie in the rows of the others.
     const [brick, course] = [pictureOf("brick").wide / 4, pictureOf("brick").long / 8];
-    expect([brick, course]).toEqual([0.25, 0.125]);
+    expect([brick, course]).toEqual([WALL_BRICK.long, WALL_BRICK.high]);
     const [tile, row] = [pictureOf("tiles").wide / 4, pictureOf("tiles").long / 4];
     expect([tile, row]).toEqual([0.25, 0.25]);
   });
