@@ -9,6 +9,7 @@ import { gameEvents } from "@/game/state/events";
 import { runtime } from "@/game/state/runtime";
 import { BAY_SIGNS } from "@/game/world/canyon/layout";
 import { spawnBurst } from "../../effects/particleBus";
+import { dress } from "../../lib/look";
 import { propMaterial, solidMaterial } from "../../lib/materials";
 import { BAY_BOARD } from "./furniture";
 import { GOLD, gameOn, haloPulse, newHaloMaterial } from "./inPlay";
@@ -16,7 +17,7 @@ import { bayFloorSpot } from "./pieces";
 import { boardKit, pieceLook } from "./playKit";
 
 /** The paint on the floors of the bays: lit as the road it lies on is, and pulled towards the camera just as the road is, so that it lies over the road and never flickers. */
-const floorPaint = solidMaterial.clone();
+const floorPaint = dress(solidMaterial.clone(), "paint");
 floorPaint.name = "bay floors";
 floorPaint.polygonOffset = true;
 floorPaint.polygonOffsetFactor = -1;

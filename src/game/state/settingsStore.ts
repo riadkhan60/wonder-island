@@ -29,6 +29,7 @@ export const useSettingsStore = create<SettingsState>()(
         quality: state.quality,
         openWorlds: state.openWorlds,
         walked: state.walked,
+        graphics: state.graphics,
       }),
       merge: (persisted, current) => ({ ...current, ...sanitizeSettings(persisted) }),
       migrate: (persisted) => persisted as Settings,

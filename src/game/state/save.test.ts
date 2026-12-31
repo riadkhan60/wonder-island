@@ -919,8 +919,16 @@ describe("sanitizeSettings", () => {
       soundOn: true,
       openWorlds: true,
       walked: false,
+      graphics: { newLook: true, off: ["alphaFoliage"] },
     };
     expect(sanitizeSettings(settings)).toEqual(settings);
+  });
+
+  it("shows the new look unless somebody has switched it off, also for settings saved before there was one", () => {
+    expect(DEFAULT_SETTINGS.graphics).toEqual({ newLook: true, off: [] });
+    const old = { music: 0.5, sound: 0.8, musicOn: true, soundOn: true, voice: true, quality: "auto", openWorlds: false, walked: true };
+    expect(sanitizeSettings(old).graphics).toEqual({ newLook: true, off: [] });
+    expect(sanitizeSettings({ ...old, graphics: { newLook: false, off: ["snow", "subsurface"] } }).graphics).toEqual({ newLook: false, off: ["subsurface"] });
   });
 
   it("clamps volumes and rejects unknown quality names", () => {

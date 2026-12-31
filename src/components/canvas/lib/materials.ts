@@ -13,21 +13,11 @@
  */
 import * as THREE from "three";
 import { clamp } from "@/game/core/math";
+import { dress, type Shader } from "./look";
 import { GLASS, STAR } from "./palette";
+import { sharedUniforms, TOUCHED } from "./sharedUniforms";
 
-/**
- * How near the lens things melt, in metres before it: gone where the first of
- * these is, and whole from the second on. They lie close together, so that a
- * tree beside the camera has a soft rim where it is cut and is not one big
- * cloud of dots, and nearer than anything that a game is played with. In a
- * picture that is made for a game, where the camera looks at a stall or a
- * table and not at Milo, all that is there belongs to it, and only what the
- * lens would all but touch is left out.
- */
-export const LENS = { free: [2.6, 3.4], made: [0.6, 1] } as const;
-
-/** So deep down that nothing grows there. */
-export const NOWHERE = -1e4;
+export { LENS, NOWHERE, sharedUniforms, TOUCHED } from "./sharedUniforms";
 
 /**
  * How plants part for Milo. Whatever can sway and is within `reach` of him, in
@@ -49,45 +39,17 @@ export const feltBy = (apart: string, high: string): string =>
 /** How far a corner that sways by `sway` gives way at the most, in metres. */
 export const givesWay = (sway: string): string => `min( ${sway} * ${real(PARTS.gives)}, ${real(PARTS.most)} )`;
 
-/** How many things can be swelling at the same time (see `logic/bumping.ts`). */
-export const TOUCHED = 2;
 /** Beyond a thing's own reach its swelling dies away within so many metres, so that what stands beside it is not torn. */
 const SKIRT = 0.35;
 
 /** How much of a thing's swelling a corner takes part in that is `apart` from its middle along the ground, from 0 to 1. */
 export const partOf = (apart: string, reach: string): string => `( 1.0 - smoothstep( ${reach}, ${reach} + ${real(SKIRT)}, ${apart} ) )`;
 
-/** Uniforms shared by every animated material; updated once per frame. */
-export const sharedUniforms = {
-  uTime: { value: 0 },
-  /** Strength of the breeze: 1 normally, 0 on the lowest graphics setting. */
-  uSway: { value: 1 },
-  /**
-   * What the camera is watching: x, y are its place on screen in drawing-buffer
-   * pixels and z is its distance in front of the camera.
-   */
-  uFocus: { value: new THREE.Vector3(0, 0, 1e6) },
-  /** Radius, in pixels, of the window kept clear around the focus. 0 switches it off. */
-  uFocusRadius: { value: 0 },
-  /** Height of the ground under the focus. Anything lower never hides it, so it stays solid. */
-  uFocusFloor: { value: 0 },
-  /** How near the lens things are gone, and from where on they are whole (see `LENS`). */
-  uLens: { value: new THREE.Vector2(...LENS.free) },
-  /** Where Milo is, for the plants round him: x, the height of his feet and z, and how much they tremble as he moves, from 0 to 1. Far below everything while he is nowhere. */
-  uMilo: { value: new THREE.Vector4(0, NOWHERE, 0, 0) },
-  /** What Milo has just bumped into: the middle of its foot, and how far it reaches from there. */
-  uTouched: { value: Array.from({ length: TOUCHED }, () => new THREE.Vector4(0, NOWHERE, 0, 0)) },
-  /** By how much of its size each of them is bigger just now; nothing for most of the time. */
-  uSwells: { value: new Float32Array(TOUCHED) },
-};
-
 /**
  * The share of the window, from its middle outwards, in which scenery is all
  * but gone. From there to the window's edge it comes back by and by.
  */
 export const SEE_THROUGH_CORE = 0.5;
-
-type Shader = Parameters<THREE.Material["onBeforeCompile"]>[0];
 
 /** How much is drawn of what stands so far before the lens, for a shader in which `depth` says how far, and `uLens` where things are gone and where they are whole. */
 export const nearLens = (depth: string): string => `smoothstep( uLens.x, uLens.y, ${depth} )`;
@@ -178,7 +140,7 @@ export function addSeeThrough(shader: Shader): void {
     );
 }
 
-export const solidMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+export const solidMaterial = dress(new THREE.MeshLambertMaterial({ vertexColors: true }), "body");
 solidMaterial.name = "solid";
 
 /**
@@ -187,7 +149,7 @@ solidMaterial.name = "solid";
  * from far off, where the two are too close together to tell apart, it is
  * always the road that shows.
  */
-export const roadMaterial = solidMaterial.clone();
+export const roadMaterial = dress(solidMaterial.clone(), "paint");
 roadMaterial.name = "road";
 roadMaterial.polygonOffset = true;
 roadMaterial.polygonOffsetFactor = -1;
@@ -201,27 +163,21 @@ roadMaterial.polygonOffsetUnits = -1;
  * hides them all. A mesh of it takes `COATS_ORDER` as its `renderOrder`, to
  * be drawn after the ground.
  */
-export const coatsMaterial = roadMaterial.clone();
+export const coatsMaterial = dress(roadMaterial.clone(), "paint");
 coatsMaterial.name = "coats";
 coatsMaterial.depthWrite = false;
 export const COATS_ORDER = 1;
 
-const propProgram = () => "prop-see-through-swells-3";
-
 /** A material for something single that could block the view and has a look of its own, such as a cloud. It takes the same shader program as every other prop. */
 export function newProp(name: string, look: THREE.MeshLambertMaterialParameters = {}): THREE.MeshLambertMaterial {
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, ...look });
+  const material = dress(new THREE.MeshLambertMaterial({ vertexColors: true, ...look }), "prop", "prop-see-through-swells-3", addSeeThrough);
   material.name = name;
-  material.onBeforeCompile = addSeeThrough;
-  material.customProgramCacheKey = propProgram;
   return material;
 }
 
 export const propMaterial = newProp("prop");
 
-export const sceneryMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
-sceneryMaterial.name = "scenery";
-sceneryMaterial.onBeforeCompile = (shader) => {
+export const sceneryMaterial = dress(new THREE.MeshLambertMaterial({ vertexColors: true }), "scenery", "scenery-tint-sway-parts-see-through-swells-4", (shader) => {
   addSeeThrough(shader);
   shader.uniforms.uTime = sharedUniforms.uTime;
   shader.uniforms.uSway = sharedUniforms.uSway;
@@ -271,8 +227,8 @@ sceneryMaterial.onBeforeCompile = (shader) => {
         }
       #endif`,
     );
-};
-sceneryMaterial.customProgramCacheKey = () => "scenery-tint-sway-parts-see-through-swells-4";
+});
+sceneryMaterial.name = "scenery";
 
 /** Unlit and always bright: signs above friends' heads and mini-game highlights. */
 export const signMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });

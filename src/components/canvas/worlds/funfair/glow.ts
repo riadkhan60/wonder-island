@@ -7,9 +7,8 @@
  * window round Milo this shares).
  */
 import * as THREE from "three";
+import { dress, type Shader } from "../../lib/look";
 import { getGlowTexture, nearLens, seeThroughWindow, sharedUniforms, signMaterial } from "../../lib/materials";
-
-type Shader = Parameters<THREE.Material["onBeforeCompile"]>[0];
 
 /**
  * Works out how much of each point may be seen (`visible`, from 0 to 1), and
@@ -87,10 +86,8 @@ export const glowMaterial = newGlow("glow");
 
 /** What the riders are drawn with: lit by the sun as everything is, and melting away in front of Milo as what glows does, dot by dot. */
 export function newMelting(name: string): THREE.MeshLambertMaterial {
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const material = dress(new THREE.MeshLambertMaterial({ vertexColors: true }), "body", "fair-lit-see-through", (shader) => meltAway(shader, GRAIN));
   material.name = name;
-  material.onBeforeCompile = (shader) => meltAway(shader, GRAIN);
-  material.customProgramCacheKey = () => "fair-lit-see-through";
   return material;
 }
 

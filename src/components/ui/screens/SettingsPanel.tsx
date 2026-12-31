@@ -13,6 +13,7 @@ import { Button } from "../kit/Button";
 import { Segmented, Slider, Switch } from "../kit/Fields";
 import { Icon } from "../kit/Icon";
 import { Modal, ModalCard } from "../kit/Modal";
+import { NewLook } from "./NewLook";
 
 const QUALITY_OPTIONS: readonly { value: QualitySetting; label: string }[] = [
   { value: "auto", label: "Auto" },
@@ -137,6 +138,8 @@ export function SettingsPanel() {
                 : "Choose Low if the game feels slow on this device."}
             </p>
           </div>
+
+          <NewLook />
 
           {fullscreen.supported && (
             <div className="setting">

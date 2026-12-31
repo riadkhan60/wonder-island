@@ -17,6 +17,7 @@ import { COAST_WAVES, GROUND } from "@/game/chapter/fieldGround";
 import { FIELD, FIELD_WORLD, OBSTACLES } from "@/game/chapter/fieldPlaces";
 import { pictureOf } from "@/game/chapter/flowerPictures";
 import type { Point2 } from "@/game/world/types";
+import { dress } from "../lib/look";
 import { sharedUniforms } from "../lib/materials";
 import { BEACH, SAND } from "./fieldPalette";
 import { RAINBOW, fieldUniforms } from "./flowerSheets";
@@ -103,10 +104,7 @@ const TUFTS = [
 /** Each tuft has the colour of a spot up to so many metres off: by a wave that a whole patch follows, and by chance. */
 const DRIFT = { near: 0.9, wide: 0.5 } as const;
 
-export const groundMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
-groundMaterial.name = "field-ground";
-groundMaterial.customProgramCacheKey = () => "field-ground-5";
-groundMaterial.onBeforeCompile = (shader) => {
+export const groundMaterial = dress(new THREE.MeshLambertMaterial({ vertexColors: true }), "ground", "field-ground-5", (shader) => {
   shareFlowers(shader);
   shader.vertexShader = shader.vertexShader
     .replace(
@@ -213,7 +211,8 @@ ${LAYERS.map(({ many, big, turn, salt }) => `          near = blossoms( near, at
         diffuseColor.rgb = afar;
       }`,
     );
-};
+});
+groundMaterial.name = "field-ground";
 
 // ---------------------------------------------------------------------------
 // The flowers that stand
@@ -332,10 +331,7 @@ export const carpetUniforms = {
 const { size, segments } = FIELD_WORLD.config;
 const cell = size / segments;
 
-export const carpetMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-carpetMaterial.name = "field-carpet";
-carpetMaterial.customProgramCacheKey = () => "field-carpet-3";
-carpetMaterial.onBeforeCompile = (shader) => {
+export const carpetMaterial = dress(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), "ground", "field-carpet-3", (shader) => {
   shareFlowers(shader);
   Object.assign(shader.uniforms, carpetUniforms);
   shader.vertexShader = shader.vertexShader
@@ -395,4 +391,5 @@ ${OBSTACLES.map(({ x, z, radius }) => `      grown *= smoothstep( ${real(radius 
       vec3 normal = normalize( vNormal );
       vec3 nonPerturbedNormal = normal;`,
   );
-};
+});
+carpetMaterial.name = "field-carpet";

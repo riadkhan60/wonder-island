@@ -9,6 +9,7 @@ import { ANCHOR, ARCH_PILLARS, BRAIN_CORALS, CHEST, DEN, GANGPLANK, GIANT_ANEMON
 import { CORAL_SIZE, getScenery } from "@/game/world/reef/scenery";
 import { KELP_FOREST, PATHS, RIDGE } from "@/game/world/reef/sites";
 import { ridgeLift } from "@/game/world/reef/terrain";
+import { dress } from "../../lib/look";
 import { sharedUniforms } from "../../lib/materials";
 import { addLayers, borderOf } from "../../world/groundMaterial";
 import { inLayers, tread } from "../layers";
@@ -109,11 +110,9 @@ function shadeSpots(): ShadeSpot[] {
  * the net of light that sunshine throws on the bottom of clear water: bright,
  * wobbly lines that drift and never keep still.
  */
-const sandMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
-sandMaterial.name = "reef-sand";
 const soil = { value: new THREE.Vector3(0.12, 0, 0.24) };
 const border = { value: borderOf(GROUND.pathBorder) };
-sandMaterial.onBeforeCompile = (shader) => {
+const sandMaterial = dress(new THREE.MeshLambertMaterial({ vertexColors: true }), "ground", "reef-sand", (shader) => {
   shader.uniforms.uTime = sharedUniforms.uTime;
   shader.uniforms.uSway = sharedUniforms.uSway;
   shader.vertexShader = shader.vertexShader
@@ -155,7 +154,8 @@ sandMaterial.onBeforeCompile = (shader) => {
     );
   // The paint in its two layers goes in where the shared colour stood, before the light falls on it.
   addLayers(shader, soil, border);
-};
+});
+sandMaterial.name = "reef-sand";
 
 export const REEF_LOOK: WorldLook = {
   sky: SKY,

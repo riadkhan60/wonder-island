@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import { lerp } from "@/game/core/math";
+import { dress, type Shader } from "../lib/look";
 import type { Soil } from "../worlds/types";
 import { PATH_HALF } from "../worlds/layers";
 import { GRAIN_SIZE, grainPixels } from "./groundGrain";
@@ -57,8 +58,6 @@ export function readGrain(times: number): void {
   texture.anisotropy = times;
   texture.needsUpdate = true;
 }
-
-type Shader = Parameters<THREE.Material["onBeforeCompile"]>[0];
 
 const real = (value: number) => value.toFixed(5);
 
@@ -122,8 +121,6 @@ export function addLayers(shader: Shader, soil: THREE.IUniform<THREE.Vector3>, b
     );
 }
 
-const groundProgram = () => "ground-3";
-
 /** The colour of a border and how wide it is: nothing where an island has none. */
 export function borderOf(color?: string): THREE.Vector4 {
   const { r, g, b } = new THREE.Color(color ?? "#000000");
@@ -132,11 +129,9 @@ export function borderOf(color?: string): THREE.Vector4 {
 
 /** A material for the ground of an island with a soil like this, and a border like this along its footpaths. All of them share one program. */
 export function newGround({ ripples = 0, pebbles = 0, worn = 0.24 }: Soil = {}, pathBorder?: string): THREE.MeshLambertMaterial {
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
   const soil = { value: new THREE.Vector3(ripples, pebbles, worn) };
   const border = { value: borderOf(pathBorder) };
+  const material = dress(new THREE.MeshLambertMaterial({ vertexColors: true }), "ground", "ground-3", (shader) => addLayers(shader, soil, border));
   material.name = "ground";
-  material.onBeforeCompile = (shader) => addLayers(shader, soil, border);
-  material.customProgramCacheKey = groundProgram;
   return material;
 }

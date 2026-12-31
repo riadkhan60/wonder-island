@@ -40,6 +40,7 @@ import { Balloon } from "./world/Balloon";
 import { Chimes } from "./world/Chimes";
 import { JobColliders, Jobs } from "./world/Jobs";
 import { Lights } from "./world/Lights";
+import { LookKeeper } from "./world/LookKeeper";
 import { MusicBox, MusicBoxCollider } from "./world/MusicBox";
 import { PlayMats } from "./world/PlayMats";
 import { Signpost } from "./world/Signpost";
@@ -258,6 +259,7 @@ export function Scene() {
 
   return (
     <>
+      <LookKeeper />
       <GameClock />
       <AutoQuality />
       <DebugView />

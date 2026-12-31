@@ -21,6 +21,7 @@ import {
   type WorldProgress,
 } from "@/game/logic/progression";
 import { TUNE_ROUNDS } from "@/game/logic/tunes";
+import { NEW_LOOK, sanitizeGraphics, type GraphicsSetting } from "@/game/config/graphics";
 import type { QualitySetting } from "@/game/config/quality";
 import { WORLD_IDS, type PuzzleId, type WorldId } from "@/game/world/types";
 import { getWorld, isWorldId } from "@/game/world/worlds";
@@ -136,6 +137,8 @@ export interface Settings {
   openWorlds: boolean;
   /** Somebody has walked with Milo on this device before: nobody needs to be shown how. */
   walked: boolean;
+  /** The new look, and which parts of it are switched off. */
+  graphics: GraphicsSetting;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -147,6 +150,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quality: "auto",
   openWorlds: false,
   walked: false,
+  graphics: NEW_LOOK,
 };
 
 const QUALITY_SETTINGS: readonly QualitySetting[] = ["auto", "low", "medium", "high"];
@@ -174,5 +178,6 @@ export function sanitizeSettings(raw: unknown): Settings {
     openWorlds: flag(raw.openWorlds, DEFAULT_SETTINGS.openWorlds),
     // Settings from before this was noted belong to somebody who has played already.
     walked: flag(raw.walked, true),
+    graphics: sanitizeGraphics(raw.graphics),
   };
 }

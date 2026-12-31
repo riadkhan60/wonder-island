@@ -202,7 +202,14 @@ describe("a prop with a look of its own", () => {
     expect(clouds.emissive.getHexString()).toBe("7f93c4");
     expect(clouds.emissiveIntensity).toBe(0.35);
     expect(clouds.vertexColors).toBe(true);
-    expect(clouds.onBeforeCompile).toBe(propMaterial.onBeforeCompile);
+    const shaderOf = (material: THREE.Material) => {
+      const { vertexShader, fragmentShader } = THREE.ShaderLib.lambert;
+      const shader = { uniforms: {}, vertexShader, fragmentShader } as unknown as Parameters<THREE.Material["onBeforeCompile"]>[0];
+      material.onBeforeCompile(shader, null as never);
+      return shader;
+    };
+    expect(shaderOf(clouds)).toEqual(shaderOf(propMaterial));
+    expect(shaderOf(clouds).fragmentShader).toContain("uFocusRadius");
     expect(clouds.customProgramCacheKey()).toBe(propMaterial.customProgramCacheKey());
     expect(propMaterial.name).toBe("prop");
     expect(propMaterial.emissive.getHexString()).toBe("000000");

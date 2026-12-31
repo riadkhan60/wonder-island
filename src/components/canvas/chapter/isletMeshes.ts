@@ -8,6 +8,7 @@ import { isletOf } from "@/game/chapter/sea";
 import { lerp, smoothstep } from "@/game/core/math";
 import type { Point3, WorldId } from "@/game/world/types";
 import { detailFor, type Sight } from "../lib/detail";
+import { dress } from "../lib/look";
 import { solidMaterial } from "../lib/materials";
 import { ISLET_DETAIL } from "./islets";
 import { CLOUDS } from "./palette";
@@ -51,7 +52,7 @@ export class IsletMeshes {
   add(world: WorldId, levels: readonly THREE.BufferGeometry[], now: number): void {
     const { x, z } = isletOf(world);
     // Every island has its own light: a material of its own, with the same shader for all.
-    const mesh = new THREE.Mesh(levels[0], solidMaterial.clone());
+    const mesh = new THREE.Mesh(levels[0], dress(solidMaterial.clone(), "prop"));
     mesh.material.name = "solid";
     mesh.name = `the island ${world}`;
     mesh.position.set(x, 0, z);

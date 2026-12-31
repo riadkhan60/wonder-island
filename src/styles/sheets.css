@@ -576,6 +576,38 @@
     margin: 0;
   }
 
+  /* The parts of the new look: a name and a switch for each, and under them what it does. */
+  .look-parts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+    gap: 0.2rem 2rem;
+    margin-block: 0;
+    padding: 0 0 0.9rem;
+    list-style: none;
+  }
+
+  .look-part {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: start;
+    align-items: center;
+    gap: 0 0.9rem;
+  }
+
+  .look-part__name {
+    display: grid;
+    align-items: center;
+    min-block-size: 3rem;
+    font-size: 1.15rem;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .setting .fold {
+    margin-block: 0.4rem 0;
+  }
+
   /* With room to spare, a volume slider or a row of choices sits beside its name. */
   @media (min-width: 40rem) {
     .setting--volume {
@@ -625,6 +657,11 @@
 
     .settings .setting:nth-child(2) {
       border-block-start: 0;
+    }
+
+    /* The new look has a line of its own: its parts need all the room there is. */
+    .settings .setting--look {
+      grid-column: 1 / -1;
     }
   }
 
