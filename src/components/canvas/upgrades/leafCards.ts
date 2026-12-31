@@ -26,6 +26,8 @@ const LARGEST = 1.5;
 export const TURNED = { gone: -0.3, whole: 0.45 } as const;
 /** How far cards are pushed away from the sun in its picture, in metres, so that they throw no shadow on the leaves beside them. */
 const PUSHED = 0.6;
+/** Cards melt away before the camera as if they stood so many metres nearer to it: at the edge of a crown they would else stay when it is all but gone. */
+const SOONER = 0.9;
 
 const DECLARED = /* glsl */ `
 attribute vec2 run;
@@ -142,6 +144,7 @@ export const leafMaterial = dress(new THREE.MeshLambertMaterial({ vertexColors: 
     .replace("#include <beginnormal_vertex>", "vec3 objectNormal = normalize( leafSoft + ( leafCorner - leafAt ) * 0.5 );")
     .replace("#include <begin_vertex>", "vec3 transformed = leafCorner;");
   shader.fragmentShader = shader.fragmentShader
+    .replace("float depth = vViewPosition.z;", `float depth = vViewPosition.z - ${real(SOONER)};`)
     .replace("#include <common>", () => `#include <common>\nvarying vec2 vLeaf;\nuniform sampler2D uLeafCards;${LEAF_LIGHT_PARTS}`)
     .replace(
       "#include <alphamap_fragment>",

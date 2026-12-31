@@ -59,6 +59,14 @@ describe("a card of leaves", () => {
     for (const { fragmentShader } of [drawn, shaderOf(sceneryMaterial)]) expect(fragmentShader).toContain("uFocusRadius");
   });
 
+  it("melts away before the camera a little sooner than the crown it stands on, whose edge it would else keep", () => {
+    const depth = (shader: Shader) => worksOut(given(shader.fragmentShader, "depth"), "vViewPosition")({ z: 6 });
+    takeLook({ ...NO_UPGRADES, alphaFoliage: 2 });
+    expect(depth(shaderOf(sceneryMaterial))).toBe(6);
+    expect(depth(shaderOf(leafMaterial))).toBeLessThan(5.5);
+    expect(depth(shaderOf(leafMaterial))).toBeGreaterThan(4.5);
+  });
+
   it("has its own leaves only, not those painted on the crowns as well", () => {
     takeLook({ ...NO_UPGRADES, alphaFoliage: 2 });
     const { fragmentShader } = shaderOf(leafMaterial);

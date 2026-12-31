@@ -5,6 +5,7 @@ import { at, ball, madeOf, paint } from "../lib/geometry";
 import { sceneryMaterial } from "../lib/materials";
 import { REACH } from "./grove";
 import { leafMaterial, leafShadeMaterial, leafUniforms, shadeUniforms } from "./leafCards";
+import { coatUniforms } from "./leafCoat";
 import { RUN } from "./leafPoints";
 import { grownWood, standOf, type Wood } from "./wood";
 
@@ -155,5 +156,14 @@ describe("the leaves of all trees of an island", () => {
       grown.look(camera(0, z));
       expect((grown.meshes[0].geometry as THREE.InstancedBufferGeometry).instanceCount).toBeLessThanOrEqual(6000);
     }
+  });
+
+  it("lets the crowns know how far their cards reach and how many have come out, and that they are gone in the end", () => {
+    const grown = wood(2, trees([0, 6]));
+    leafUniforms.uGrown.value = 0.5;
+    grown.look(camera());
+    expect(coatUniforms.uLeafReach.value.toArray()).toEqual([REACH[2].full, REACH[2].last, 0.5]);
+    grown.dispose();
+    expect(coatUniforms.uLeafReach.value.z).toBe(0);
   });
 });

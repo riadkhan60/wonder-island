@@ -90,7 +90,7 @@ describe("the picture leaf cards are cut from", () => {
         return leaves / level.height ** 2;
       };
       const whole = share(cards[0]);
-      for (const level of cards.slice(1)) expect(Math.abs(share(level) - whole), `cluster ${cluster} at ${level.height}`).toBeLessThan(level.height > 8 ? 0.02 : 0.08);
+      for (const level of cards.slice(1)) expect(Math.abs(share(level) - whole), `cluster ${cluster} at ${level.height}`).toBeLessThan(level.height > 16 ? 0.004 : level.height > 8 ? 0.008 : 0.08);
     }
     expect(cards[cards.length - 1].height).toBeLessThanOrEqual(4);
   });

@@ -6,6 +6,7 @@
  */
 import * as THREE from "three";
 import type { Patch, Shader } from "../lib/look";
+import { FALL, LAST, REACH } from "./grove";
 import { TONE } from "./leafPicture";
 import { after, isMade, withMarks } from "./marks";
 
@@ -13,17 +14,20 @@ import { after, isMade, withMarks } from "./marks";
 const blank = new THREE.DataTexture(new Uint8Array([TONE, 255, 0, 255]), 1, 1);
 blank.needsUpdate = true;
 
-/** What the crowns read. The picture is put here once it is painted. */
-export const coatUniforms = { uLeafCoat: { value: blank as THREE.Texture } };
+/** What the crowns read. */
+export const coatUniforms = {
+  /** The picture is put here once it is painted. */
+  uLeafCoat: { value: blank as THREE.Texture },
+  /** How far the cards reach that stand on the crowns (see `Reach` in `grove.ts`), and which share of them has come out: none while there are none. */
+  uLeafReach: { value: new THREE.Vector3(REACH[2].full, REACH[2].last, 0) },
+};
 
 const real = (value: number) => value.toFixed(4);
 
 /** The painted leaves go on again after so many metres of a crown. */
-export const COAT_TILE = 1.4;
-/** How deep a crown is between the cards that stand on it, as a share of its tone: it is seen as the depth among them. */
+export const COAT_TILE = 1.1;
+/** How deep a crown is under the cards that stand on it, as a share of its tone: it is seen as the depth among them. */
 export const DEPTH = 0.8;
-/** The cards stand on it up to this many metres from the eye, and it grows lighter over the last of them. */
-export const DEPTH_ENDS = { from: 16, to: 38 } as const;
 
 /** How light a colour is to the eye. */
 const LIGHTNESS = "vec3( 0.2126, 0.7152, 0.0722 )";
@@ -52,7 +56,7 @@ vec3 deepened( vec3 color, float deep ) {
   float most = max( max( color.r, color.g ), max( color.b, 0.004 ) );
   vec3 hue = color / most;
   float room = smoothstep( 0.0, 0.5, min( hue.r, min( hue.g, hue.b ) ) );
-  vec3 own = color * pow( max( hue, 0.02 ), vec3( deep * room ) );
+  vec3 own = color * mix( vec3( 1.0 ), hue, deep * room );
   return own * dot( color, ${LIGHTNESS} ) / max( dot( own, ${LIGHTNESS} ), 0.0001 );
 }`;
 
@@ -71,19 +75,22 @@ export function coatCrowns(shader: Shader): void {
   // The cards have leaves and their light already.
   if (shader.fragmentShader.includes("vec3 deepened(")) return;
   withMarks(shader);
-  after(shader, "vertexShader", "#include <common>", "varying vec3 vCoatAt;\nvarying vec3 vCoatWay;");
+  after(shader, "vertexShader", "#include <common>", "varying vec3 vCoatAt;\nvarying vec3 vCoatWay;\nvarying float vCovered;\nuniform vec3 uLeafReach;");
   after(
     shader,
     "vertexShader",
     "#include <fog_vertex>",
     /* glsl */ `vCoatAt = position;
     vCoatWay = normal;
+    // How much of the crown the cards cover here. Few cards are larger ones: they cover more than their number says.
+    float away = length( mvPosition.xyz );
+    vCovered = sqrt( uLeafReach.z * min( 1.0, pow( uLeafReach.x / max( away, 0.1 ), ${real(FALL)} ) ) ) * ( 1.0 - smoothstep( uLeafReach.y - ${real(LAST)}, uLeafReach.y, away ) );
     #ifdef USE_INSTANCING
       // No two trees show the same leaves at the same place.
       vCoatAt = position * length( instanceMatrix[ 0 ].xyz ) + instanceMatrix[ 3 ].xyz * 0.37;
     #endif`,
   );
-  after(shader, "fragmentShader", "#include <common>", `varying vec3 vCoatAt;\nvarying vec3 vCoatWay;\nuniform sampler2D uLeafCoat;${LEAF_LIGHT_PARTS}`);
+  after(shader, "fragmentShader", "#include <common>", `varying vec3 vCoatAt;\nvarying vec3 vCoatWay;\nvarying float vCovered;\nuniform sampler2D uLeafCoat;${LEAF_LIGHT_PARTS}`);
   after(
     shader,
     "fragmentShader",
@@ -91,12 +98,13 @@ export function coatCrowns(shader: Shader): void {
     /* glsl */ `bool needles = ${isMade("needle")};
     bool leafy = needles || ${isMade("crown")};
     if ( leafy ) {
-      vec3 share = pow( abs( normalize( vCoatWay ) ), vec3( 5.0 ) );
+      vec3 share = vCoatWay * vCoatWay;
+      share *= share;
       share /= share.x + share.y + share.z;
       // Needles hang down long and narrow.
       vec3 spot = vCoatAt * ( needles ? vec3( 1.9, 0.75, 1.9 ) : vec3( 1.0 ) ) / ${real(COAT_TILE)};
       float tone = texture2D( uLeafCoat, spot.zy + 0.37 ).r * share.x + texture2D( uLeafCoat, spot.xz ).r * share.y + texture2D( uLeafCoat, spot.xy + 0.71 ).r * share.z;
-      tone *= ${real(255 / TONE)} * mix( ${real(DEPTH)}, 1.0, smoothstep( ${real(DEPTH_ENDS.from)}, ${real(DEPTH_ENDS.to)}, length( vViewPosition ) ) );
+      tone *= ${real(255 / TONE)} * mix( 1.0, ${real(DEPTH)}, vCovered );
       tone = softened( tone, diffuseColor.rgb );
       diffuseColor.rgb = deepened( diffuseColor.rgb, ${real(DEEPER)} * clamp( 1.0 - tone, 0.0, 1.0 ) ) * tone;
     }`,

@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { sceneryMaterial } from "../lib/materials";
 import { groveOf, listed, REACH, roomy, SHADE, thinner, type Grove, type Reach, type Stand } from "./grove";
 import { cardGeometry, cardsTexture, leafMaterial, leafShadeMaterial, leafUniforms, shadeUniforms, treesTexture } from "./leafCards";
+import { coatUniforms } from "./leafCoat";
 import { leavesOf, RUN, type Leaves } from "./leafPoints";
 
 /** The leaves of a model stay the same for as long as the model is there. */
@@ -118,12 +119,14 @@ export function* grownWood(meshes: readonly THREE.Mesh[], strength: 1 | 2, room:
     meshes: drawn.map(({ mesh }) => mesh),
     look: (camera) => {
       eye.setFromMatrixPosition(camera.matrixWorld);
+      coatUniforms.uLeafReach.value.set(near.full, near.last, near.thin * leafUniforms.uGrown.value);
       sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       leaves.list(eye, sight);
       leaves.mesh.geometry.instanceCount = leaves.cards;
       shade?.list(eye, lit);
     },
     dispose: () => {
+      coatUniforms.uLeafReach.value.z = 0;
       for (const { mesh } of drawn) {
         mesh.removeFromParent();
         mesh.geometry.dispose();

@@ -7,6 +7,7 @@ import { propMaterial, roadMaterial, sceneryMaterial, solidMaterial } from "../l
 import { leafMaterial } from "./leafCards";
 import { coatUniforms, LEAF_LIGHT, LEAF_LIGHT_PARTS } from "./leafCoat";
 import { TONE } from "./leafPicture";
+import { REACH, shareAt } from "./grove";
 import { isMade } from "./marks";
 
 afterEach(() => {
@@ -79,6 +80,33 @@ describe("the crowns of trees", () => {
     const { vertexShader } = shaderOf(sceneryMaterial);
     expect(vertexShader).toContain("vCoatAt = position * length( instanceMatrix[ 0 ].xyz ) + instanceMatrix[ 3 ].xyz * 0.37;");
     expect(vertexShader.indexOf("vCoatAt = position * length")).toBeGreaterThan(vertexShader.indexOf("#ifdef USE_INSTANCING"));
+  });
+});
+
+describe("a crown under the cards that stand on it", () => {
+  takeLook({ ...NO_UPGRADES, alphaFoliage: 2 });
+  const { vertexShader, fragmentShader } = shaderOf(sceneryMaterial);
+  takeLook(NO_UPGRADES);
+  const covered = worksOut(/vCovered = ([^;]+);/.exec(vertexShader)![1], "away", "uLeafReach");
+  const reach = ({ full, last }: { full: number; last: number }, thin: number) => ({ x: full, y: last, z: thin });
+
+  it("is deeper the more of it they cover, and as light as ever where there are none", () => {
+    for (const strength of [1, 2] as const) {
+      const { full, last } = REACH[strength];
+      expect(covered(full * 0.8, reach(REACH[strength], 1))).toBeCloseTo(1);
+      expect(covered(last, reach(REACH[strength], 1))).toBe(0);
+      expect(covered(3, reach(REACH[strength], 0))).toBe(0);
+      for (let away = full; away < last; away++) {
+        // Fewer cards are larger, so that they cover more than their number says.
+        const share = shareAt(away, { ...REACH[strength], thin: 0.7 });
+        expect(covered(away, reach(REACH[strength], 0.7)), `${away}`).toBeGreaterThanOrEqual(share - 1e-6);
+      }
+    }
+    expect(fragmentShader).toContain("* mix( 1.0, 0.8000, vCovered );");
+  });
+
+  it("is light until they have come out", () => {
+    expect(coatUniforms.uLeafReach.value.z).toBe(0);
   });
 });
 
