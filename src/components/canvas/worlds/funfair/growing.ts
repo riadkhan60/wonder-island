@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import { BUSH_SIZE, TREE_SIZE, type TreeKind } from "@/game/world/funfair/scenery";
-import { at, ball, cylinder, faceted, merge, paint, paintGradient, part, rod, swayByHeight, turned, twoSided, type Triangle, type Vec3 } from "../../lib/geometry";
+import { at, ball, cylinder, faceted, leafy, merge, paint, paintGradient, part, rod, swayByHeight, turned, twoSided, type Triangle, type Vec3 } from "../../lib/geometry";
 import { built, lantern, type Built } from "./kit";
 import { CREAM, WOOD, type LampTone } from "./palette";
 
@@ -65,7 +65,7 @@ export function buildBush(): THREE.BufferGeometry {
     const up = height * 0.42 + Math.sqrt(Math.max(0, 1 - (out / 0.72) ** 2)) * height * 0.555;
     parts.push(part(cylinder(0, 0.085, 0.07, 5, true), i % 2 ? "#ffd9e6" : CREAM, { p: [Math.cos(angle) * out, Math.min(up, height - 0.035), Math.sin(angle) * out], r: [Math.sin(angle) * out, 0, -Math.cos(angle) * out] }));
   }
-  return merge(parts);
+  return leafy(merge(parts));
 }
 
 /** A boulder: one across from its middle, half of it under the ground. */

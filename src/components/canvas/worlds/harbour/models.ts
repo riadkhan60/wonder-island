@@ -6,7 +6,7 @@
  */
 import * as THREE from "three";
 import { BUSH_SIZE, CARGO_SIZE, TREE_SIZE, type CargoKind, type TreeKind } from "@/game/world/harbour/scenery";
-import { at, ball, box, cone, cylinder, faceted, merge, paint, paintGradient, part, rod, swayByHeight, torus, turned, twoSided, type Triangle } from "../../lib/geometry";
+import { at, ball, box, cone, cylinder, faceted, leafy, merge, paint, paintGradient, part, rod, swayByHeight, torus, turned, twoSided, type Triangle } from "../../lib/geometry";
 import { WOOD } from "../../lib/palette";
 import { BUSHES, CARGO, METAL, ROPE } from "./palette";
 
@@ -54,7 +54,7 @@ export function buildBush(flowers: boolean): THREE.BufferGeometry {
       parts.push(part(ball(0.085, 0), BUSHES.flowers[i % 3], { p: [Math.cos(angle) * out, Math.min(up, height - 0.09), Math.sin(angle) * out] }));
     }
   }
-  return merge(parts);
+  return leafy(merge(parts));
 }
 
 /** A sea-worn boulder: one across from its middle, half of it under the ground. */

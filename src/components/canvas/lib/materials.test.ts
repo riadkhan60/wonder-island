@@ -3,7 +3,7 @@ import { join } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { worksOut } from "@/test/glsl";
-import { addSeeThrough, blobSize, coatsMaterial, COATS_ORDER, LENS, nearLens, newProp, propMaterial, roadMaterial, seeThroughWindow, sharedUniforms, solidMaterial } from "./materials";
+import { addSeeThrough, blobSize, coatsMaterial, COATS_ORDER, feltBy, givesWay, LENS, nearLens, newProp, NOWHERE, partOf, PARTS, propMaterial, roadMaterial, sceneryMaterial, seeThroughWindow, sharedUniforms, solidMaterial, TOUCHED } from "./materials";
 
 describe("the soft shadow under something off the ground", () => {
   it("is its full size on the ground, and grows steadily smaller the higher up it is, to a little over half its size four metres up and no smaller", () => {
@@ -134,6 +134,64 @@ describe("what steps aside when it comes between the camera and Milo", () => {
     const placed = vertexShader.indexOf("#include <batching_vertex>");
     expect(placed).toBeGreaterThan(-1);
     expect(shader.vertexShader.indexOf("#include <batching_vertex>")).toBeLessThan(height);
+  });
+});
+
+describe("plants that part for Milo", () => {
+  /** How strongly a corner is moved that is so far from him, so high over his feet. */
+  const felt = (apart: number, high: number) => worksOut(feltBy("apart", `(${high.toFixed(3)})`), "apart")(apart);
+  const gives = worksOut(givesWay("sway"), "sway");
+
+  it("give way most right beside him and not at all from a metre and a third on", () => {
+    expect(felt(0, 0.5)).toBe(1);
+    let last = 1;
+    for (let apart = 0.45; apart <= 1.3; apart += 0.05) {
+      expect(felt(apart, 0.5)).toBeLessThan(last);
+      last = felt(apart, 0.5);
+    }
+    for (const apart of [1.3, 2, 40]) expect(felt(apart, 0.5)).toBe(0);
+  });
+
+  it("feel him from his feet to his ears: a crown over his head keeps still, and so does what grows below a deck he stands on", () => {
+    for (const high of [0, 0.5, 1, 1.5]) expect(felt(0.2, high), `${high} m up`).toBe(1);
+    for (const high of [2.4, 5, -0.5, -NOWHERE]) expect(felt(0.2, high), `${high} m up`).toBe(0);
+  });
+
+  it("move a hand's breadth or two where the wind moves them a finger's, and stay put where the wind does not reach", () => {
+    expect(gives(0)).toBe(0);
+    expect(gives(0.05)).toBeGreaterThan(0.2);
+    expect(gives(0.3)).toBe(PARTS.most);
+  });
+
+  it("ask about Milo only near him, and with the one place that all plants share", () => {
+    const { vertexShader, fragmentShader } = THREE.ShaderLib.lambert;
+    const shader = { uniforms: {}, vertexShader, fragmentShader } as Parameters<THREE.Material["onBeforeCompile"]>[0];
+    sceneryMaterial.onBeforeCompile(shader, null as unknown as THREE.WebGLRenderer);
+    expect(shader.uniforms.uMilo).toBe(sharedUniforms.uMilo);
+    expect(shader.vertexShader).toContain(`if ( traits.y > 0.0 && distance( instanceMatrix[ 3 ].xz, uMilo.xz ) < ${PARTS.far.toFixed(3)} )`);
+    // Nobody is anywhere until an island says so.
+    expect(sharedUniforms.uMilo.value.y).toBe(NOWHERE);
+  });
+});
+
+describe("what swells as Milo bumps into it", () => {
+  it("does so as a whole, and what stands beside it is left alone", () => {
+    const part = worksOut(partOf("apart", "(2.0)"), "apart");
+    for (const apart of [0, 1, 2]) expect(part(apart)).toBe(1);
+    expect(part(2.2)).toBeLessThan(0.5);
+    for (const apart of [2.4, 3, 90]) expect(part(apart)).toBe(0);
+  });
+
+  it("is worked out in every prop and every plant, from the one place they all share, and only while something swells", () => {
+    for (const material of [propMaterial, sceneryMaterial]) {
+      const { vertexShader, fragmentShader } = THREE.ShaderLib.lambert;
+      const shader = { uniforms: {}, vertexShader, fragmentShader } as Parameters<THREE.Material["onBeforeCompile"]>[0];
+      material.onBeforeCompile(shader, null as unknown as THREE.WebGLRenderer);
+      expect(shader.uniforms.uTouched).toBe(sharedUniforms.uTouched);
+      expect(shader.uniforms.uSwells).toBe(sharedUniforms.uSwells);
+      expect(shader.vertexShader).toContain("if ( uSwells[ i ] > 0.0 )");
+    }
+    expect([...sharedUniforms.uSwells.value]).toEqual(Array(TOUCHED).fill(0));
   });
 });
 

@@ -476,7 +476,7 @@ export type TreasureKind = "gem";
 /** What Milo walks on, away from water and ice. */
 export type Ground = "grass" | "snow" | "sand" | "leaves" | "dust";
 /** What a footstep lands on. */
-export type Surface = Ground | "ice" | "water";
+export type Surface = Ground | "ice" | "water" | "mud";
 
 export interface Point2 {
   x: number;

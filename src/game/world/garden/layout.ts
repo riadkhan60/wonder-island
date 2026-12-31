@@ -401,3 +401,14 @@ export const GAME_THINGS = {
   dew: { x: DEW_LEAVES.x, z: DEW_LEAVES.z, radius: 0.8 },
   drum: { x: DRUM.x, z: DRUM.z, radius: 1.5 },
 } as const;
+
+/** The tight skin of Griff's leaf drum sends Milo up as well, only half as high as the dewdrop, and booms. */
+export const LEAF_DRUM: BouncerSpec = {
+  id: "garden-leaf-drum",
+  x: DRUM.x,
+  z: DRUM.z,
+  y: terrainHeight(DRUM.x, DRUM.z),
+  capRadius: GAME_THINGS.drum.radius,
+  capHeight: 0.95,
+  bounceSpeed: 9.5,
+};

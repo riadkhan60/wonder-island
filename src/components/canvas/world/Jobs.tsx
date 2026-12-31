@@ -10,11 +10,12 @@ import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import type { JobKind, JobSpotSpec } from "@/game/world/types";
 import { spawnBurst } from "../effects/particleBus";
+import { windOnly } from "../lib/geometry";
 import { getGlowTexture, sceneryMaterial } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
 import { FLAG_HOIST, FLAG_RISE, flagMatrix, waitingSwing } from "./flag";
-import { buildJobModels, JOB_REACH, JOB_SOLIDS, placeColour, placeTurn, RACE_FLAG, stanceOf, waitingTurn } from "./jobModels";
+import { buildJobModels, JOB_REACH, JOB_SOLIDS, placeColour, placeTurn, RACE_FLAG, stanceOf, waitingTurn, type JobModels } from "./jobModels";
 import { KITE_LINE, KITE_RISE, placeKite } from "./kite";
 import { LAUNCH, launchLift, launchTremble, rocketShown, starGlow } from "./launch";
 import { PINWHEEL, PINWHEEL_SPIN, pinwheelAngle, pinwheelMatrix } from "./pinwheel";
@@ -59,6 +60,12 @@ const JOB_LOOKS: Record<JobKind, { mark: string; burst: readonly string[] }> = {
 
 /** A lit lantern's glow. */
 const LANTERN_GLOW = new THREE.Color("#ffb54a");
+
+/** What is planted or watered parts for Milo like everything else that grows. A birdhouse, a kite or a robot's arm does not. */
+function forMilo(kind: JobKind, models: JobModels): JobModels {
+  if (kind !== "water" && kind !== "plant") for (const each of [models.base, models.before, models.after]) windOnly(each);
+  return models;
+}
 
 /** Whether this child, or a grown-up for them, has asked for less motion: then the pinwheels go round slowly. */
 const lessMotion = typeof window !== "undefined" && "matchMedia" in window ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -127,7 +134,7 @@ export function Jobs() {
   /** How each place stands: turned that way and, where it lies flat, leaning as its ground leans. */
   const stances = useMemo(() => spots.map((spot, i) => stanceOf(kind, spot, placeTurn(job, i), world.terrainHeight)), [job, kind, spots, world]);
 
-  const models = useMemo(() => buildJobModels(kind), [kind]);
+  const models = useMemo(() => forMilo(kind, buildJobModels(kind)), [kind]);
   /**
    * The height things grow from and shrink to. Flowers, castles and pumpkins come up out of the
    * ground; a lantern's glass lights up from the middle, where the flame is.

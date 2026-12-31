@@ -26,6 +26,37 @@ import { GLASS, STAR } from "./palette";
  */
 export const LENS = { free: [2.6, 3.4], made: [0.6, 1] } as const;
 
+/** So deep down that nothing grows there. */
+export const NOWHERE = -1e4;
+
+/**
+ * How plants part for Milo. Whatever can sway and is within `reach` of him, in
+ * metres, is pushed away from him and pressed down, most of all right where he
+ * stands (from `full` on), and only as high up as he is himself. How far it
+ * goes is `gives` times as much as it sways in the breeze, and never further
+ * than `most`; down it goes by `down` times as much as aside, so that he can
+ * be seen in a bush. Of a plant that stands further off than `far` nothing at
+ * all is worked out but that.
+ */
+export const PARTS = { reach: 1.3, full: 0.4, high: [1.6, 2.3], gives: 6, most: 0.4, down: 1.3, trembles: 0.05, far: 4 } as const;
+
+const real = (value: number) => value.toFixed(3);
+
+/** How strongly Milo is felt by a corner of a plant that is `apart` from him along the ground and `high` above his feet, from 0 to 1. */
+export const feltBy = (apart: string, high: string): string =>
+  `( 1.0 - smoothstep( ${real(PARTS.full)}, ${real(PARTS.reach)}, ${apart} ) ) * smoothstep( -0.4, 0.0, ${high} ) * ( 1.0 - smoothstep( ${real(PARTS.high[0])}, ${real(PARTS.high[1])}, ${high} ) )`;
+
+/** How far a corner that sways by `sway` gives way at the most, in metres. */
+export const givesWay = (sway: string): string => `min( ${sway} * ${real(PARTS.gives)}, ${real(PARTS.most)} )`;
+
+/** How many things can be swelling at the same time (see `logic/bumping.ts`). */
+export const TOUCHED = 2;
+/** Beyond a thing's own reach its swelling dies away within so many metres, so that what stands beside it is not torn. */
+const SKIRT = 0.35;
+
+/** How much of a thing's swelling a corner takes part in that is `apart` from its middle along the ground, from 0 to 1. */
+export const partOf = (apart: string, reach: string): string => `( 1.0 - smoothstep( ${reach}, ${reach} + ${real(SKIRT)}, ${apart} ) )`;
+
 /** Uniforms shared by every animated material; updated once per frame. */
 export const sharedUniforms = {
   uTime: { value: 0 },
@@ -42,6 +73,12 @@ export const sharedUniforms = {
   uFocusFloor: { value: 0 },
   /** How near the lens things are gone, and from where on they are whole (see `LENS`). */
   uLens: { value: new THREE.Vector2(...LENS.free) },
+  /** Where Milo is, for the plants round him: x, the height of his feet and z, and how much they tremble as he moves, from 0 to 1. Far below everything while he is nowhere. */
+  uMilo: { value: new THREE.Vector4(0, NOWHERE, 0, 0) },
+  /** What Milo has just bumped into: the middle of its foot, and how far it reaches from there. */
+  uTouched: { value: Array.from({ length: TOUCHED }, () => new THREE.Vector4(0, NOWHERE, 0, 0)) },
+  /** By how much of its size each of them is bigger just now; nothing for most of the time. */
+  uSwells: { value: new Float32Array(TOUCHED) },
 };
 
 /**
@@ -67,16 +104,25 @@ const WIDER = 1;
 export const seeThroughWindow = (depth: string, apart = "distance( gl_FragCoord.xy, uFocus.xy )", radius = "uFocusRadius", focus = "uFocus.z"): string =>
   `( 1.0 - smoothstep( ${SEE_THROUGH_CORE.toFixed(3)}, 1.0, ${apart} / ( ${radius} * ( 1.0 + ${WIDER.toFixed(2)} * max( 1.0 - ${depth} / ${focus}, 0.0 ) ) ) ) )`;
 
-/** Dithers away fragments that are in front of the lens or hiding the focus. */
+/**
+ * Dithers away fragments that are in front of the lens or hiding the focus.
+ * And whatever Milo has just bumped into swells a little and is itself again:
+ * that is done here, by its place, because most things are part of one big
+ * piece with all the others of their island and cannot move by themselves.
+ */
 export function addSeeThrough(shader: Shader): void {
   shader.uniforms.uFocus = sharedUniforms.uFocus;
   shader.uniforms.uFocusRadius = sharedUniforms.uFocusRadius;
   shader.uniforms.uFocusFloor = sharedUniforms.uFocusFloor;
   shader.uniforms.uLens = sharedUniforms.uLens;
+  shader.uniforms.uTouched = sharedUniforms.uTouched;
+  shader.uniforms.uSwells = sharedUniforms.uSwells;
   shader.vertexShader = shader.vertexShader
     .replace(
       "#include <common>",
       /* glsl */ `#include <common>
+      uniform vec4 uTouched[ ${TOUCHED} ];
+      uniform float uSwells[ ${TOUCHED} ];
       varying float vSeeHeight;`,
     )
     .replace(
@@ -90,7 +136,15 @@ export function addSeeThrough(shader: Shader): void {
         #ifdef USE_INSTANCING
           seeWorld = instanceMatrix * seeWorld;
         #endif
-        vSeeHeight = ( modelMatrix * seeWorld ).y;
+        seeWorld = modelMatrix * seeWorld;
+        vSeeHeight = seeWorld.y;
+        for ( int i = 0; i < ${TOUCHED}; i ++ ) {
+          if ( uSwells[ i ] > 0.0 ) {
+            vec3 from = seeWorld.xyz - uTouched[ i ].xyz;
+            mvPosition.xyz += mat3( viewMatrix ) * from * uSwells[ i ] * ${partOf("length( from.xz )", "uTouched[ i ].w")};
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        }
       }`,
     );
   shader.fragmentShader = shader.fragmentShader
@@ -152,7 +206,7 @@ coatsMaterial.name = "coats";
 coatsMaterial.depthWrite = false;
 export const COATS_ORDER = 1;
 
-const propProgram = () => "prop-see-through-2";
+const propProgram = () => "prop-see-through-swells-3";
 
 /** A material for something single that could block the view and has a look of its own, such as a cloud. It takes the same shader program as every other prop. */
 export function newProp(name: string, look: THREE.MeshLambertMaterialParameters = {}): THREE.MeshLambertMaterial {
@@ -171,12 +225,14 @@ sceneryMaterial.onBeforeCompile = (shader) => {
   addSeeThrough(shader);
   shader.uniforms.uTime = sharedUniforms.uTime;
   shader.uniforms.uSway = sharedUniforms.uSway;
+  shader.uniforms.uMilo = sharedUniforms.uMilo;
   shader.vertexShader = shader.vertexShader
     .replace(
       "#include <common>",
       /* glsl */ `#include <common>
-      // x: how much the instance colour tints this vertex, y: how far it sways.
+      // x: how much the instance colour tints this vertex, y: how far it sways; less than nothing where only the wind moves it.
       attribute vec2 traits;
+      uniform vec4 uMilo;
       uniform float uTime;
       uniform float uSway;`,
     )
@@ -200,10 +256,23 @@ sceneryMaterial.onBeforeCompile = (shader) => {
         float breeze = uTime * 1.7 + instanceMatrix[ 3 ].x * 0.37 + instanceMatrix[ 3 ].z * 0.29;
         transformed.x += sin( breeze ) * traits.y * uSway;
         transformed.z += cos( breeze * 0.83 ) * traits.y * uSway * 0.7;
+        // Plants part for Milo.
+        if ( traits.y > 0.0 && distance( instanceMatrix[ 3 ].xz, uMilo.xz ) < ${real(PARTS.far)} ) {
+          vec3 at = ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
+          vec2 away = at.xz - uMilo.xz;
+          float apart = length( away );
+          float high = at.y - uMilo.y;
+          float give = ${givesWay("traits.y")} * ${feltBy("apart", "high")};
+          vec3 push = vec3( away.x / max( apart, 0.05 ), -${real(PARTS.down)}, away.y / max( apart, 0.05 ) ) * give;
+          push.xz += vec2( sin( uTime * 17.0 + at.y * 5.0 + at.x * 3.0 ), cos( uTime * 14.0 + at.y * 4.0 + at.z * 3.0 ) ) * give * uMilo.w * ${real(PARTS.trembles / PARTS.most)};
+          // The same way as the plant itself sees it, which is turned and is bigger or smaller.
+          mat3 own = mat3( instanceMatrix );
+          transformed += vec3( dot( own[ 0 ], push ) / dot( own[ 0 ], own[ 0 ] ), dot( own[ 1 ], push ) / dot( own[ 1 ], own[ 1 ] ), dot( own[ 2 ], push ) / dot( own[ 2 ], own[ 2 ] ) );
+        }
       #endif`,
     );
 };
-sceneryMaterial.customProgramCacheKey = () => "scenery-tint-sway-see-through-2";
+sceneryMaterial.customProgramCacheKey = () => "scenery-tint-sway-parts-see-through-swells-4";
 
 /** Unlit and always bright: signs above friends' heads and mini-game highlights. */
 export const signMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });

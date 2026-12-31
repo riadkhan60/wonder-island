@@ -8,7 +8,7 @@
  */
 import * as THREE from "three";
 import { BUSH_SIZE, TREE_SIZE, type TreeKind } from "@/game/world/town/scenery";
-import { at, ball, box, cylinder, disc, faceted, merge, normalsUp, paint, paintGradient, swayByHeight } from "../../lib/geometry";
+import { at, ball, box, cylinder, disc, faceted, leafy, merge, normalsUp, paint, paintGradient, swayByHeight } from "../../lib/geometry";
 import { WOOD } from "../../lib/palette";
 import { BRICKS, BUSHES, CONE, PIPES, TIMBER } from "./palette";
 
@@ -145,7 +145,7 @@ export function buildBush(flowers: boolean): THREE.BufferGeometry {
   const blooms = flowers
     ? Array.from({ length: FLOWERS.count }, (_, k) => flower(0.45 + (k % 2) * 0.35, 0.4 + k * ((Math.PI * 2) / FLOWERS.count), BUSHES.flowers[k % BUSHES.flowers.length]))
     : [];
-  return fit(merge([leaves, ...blooms]), BUSH_SIZE.reach * 0.97, -0.2, BUSH_SIZE.height * 0.97);
+  return leafy(fit(merge([leaves, ...blooms]), BUSH_SIZE.reach * 0.97, -0.2, BUSH_SIZE.height * 0.97));
 }
 
 // ---------------------------------------------------------------------------

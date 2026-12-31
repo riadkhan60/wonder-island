@@ -466,6 +466,10 @@ In every world:
   and they answer, and Milo walks over by himself. A friend who still wants something waves and
   calls when he comes near, after a star golden sparkles run on towards the next one, and the
   balloon says when it can fly somewhere new.
+- **Things answer too.** Houses, stones, crystals, pumpkins, trees and nearly everything else that
+  looks like a toy swell a little when Milo bumps into them, let a few sparkles or leaves go and
+  make one soft sound. Bushes and tall grass rustle and lean aside as he runs through them, and his
+  feet leave dust on the paths, prints in snow and sand, and rings in the water.
 - **Little ones to find.** The friend who misses them says where the first one is hiding and looks
   that way, and one who is hiding peeps softly when Milo is near. When all of them are back they run
   to their grown-up during the thank-you, where the picture shows them.
@@ -613,7 +617,8 @@ In every world:
   watering hole with stepping stones, Table Rock (a great flat-topped rock whose sides are steps of
   red stone, with gaps where the trails go up), rock steps to hop up, termite towers, a ring of
   flat-topped acacias, grass taller than Milo, a big old baobab, fan palms, Ellie's mud pool, Milo's
-  grass hut and bright birds circling overhead.
+  grass hut and bright birds circling overhead. In the mud Milo stands knee-deep, and every step
+  splashes.
 - **Twenty stars**, among them one in the middle of the watering hole that Milo reaches by hopping
   along the stones, one half-way up Table Rock, one in the tall grass, one above the tallest rock
   step, and four high above big drums that bounce Milo up, one of them on top of Table Rock.
@@ -632,12 +637,13 @@ In every world:
 
 ### Jungle Falls
 
-- **The biggest island of all**, about three times the ground of each of the first four worlds and
-  a quarter more than Sunny Savanna, green from shore to shore: a waterfall that leaps off a high
-  plateau into a pool, with a trail up each side of the plateau and a path behind the falling
-  water, a river with two rope bridges, tall jungle trees and a giant kapok tree, banana plants,
-  giant leaves to walk under, mossy boulders, tree stumps to hop up, a ring of palm trees, Lulu's
-  warm pool, Milo's hut on stilts and bright parrots flying overhead.
+- **The biggest island of all**, about three times the ground of each of the first four worlds and a
+  quarter more than Sunny Savanna, green from shore to shore: a waterfall that leaps off a high
+  plateau into a pool, with a trail up each side of the plateau and a path behind the falling water,
+  a river with two rope bridges, tall jungle trees and a giant kapok tree, banana plants, giant
+  leaves to walk under, mossy boulders, tree stumps to hop up, a ring of palm trees, Lulu's warm
+  pool, Milo's hut on stilts and bright parrots flying overhead. In the pool Milo stands knee-deep,
+  and every step splashes.
 - **Twenty stars**, among them one behind the waterfall, one in the little pool at its top, one in
   the middle of the falls pool that Milo reaches by hopping along stepping stones, one on each rope
   bridge, one above the tallest tree stump, and four high above giant flowers that bounce Milo up,
@@ -698,12 +704,13 @@ In every world:
   to its deck, a mast with a lookout's basket and a tattered sail, and the wheel on its stern deck.
   Elsewhere lie a treasure chest heaped with gold beside an old brass diving helmet, and a big
   anchor stuck in the sand. A kelp forest grows in the west, four table corals stand like steps, a
-  giant clam holds a pearl, a stone arch spans the trail, hoops of woven sea grass hang over it, and
-  there are brain corals, a garden of giant anemones, Opal's den of stones, Della's chequered finish
-  flag and Simon's nursery. Shoals of little fish swim about, rays glide round the edge, jellyfish
-  drift high in the west, a whale passes far out in the blue, and shafts of sunlight slant down
-  through the water. Nearly every coral has a little garden of smaller ones round it, on sand of its
-  own color. Milo's house is a little sunshine-yellow submarine with a periscope.
+  giant clam holds a pearl, a stone arch spans the trail, three hoops of woven sea grass hang over
+  it, each of which chimes a note higher as Milo swims through, and there are brain corals, a garden
+  of giant anemones, Opal's den of stones, Della's chequered finish flag and Simon's nursery. Shoals
+  of little fish swim about, rays glide round the edge, jellyfish drift high in the west, a whale
+  passes far out in the blue, and shafts of sunlight slant down through the water. Nearly every
+  coral has a little garden of smaller ones round it, on sand of its own color. Milo's house is a
+  little sunshine-yellow submarine with a periscope.
 - **Milo swims.** He wears a bubble helmet, so he never needs to come up for air. Holding the
   jump button paddles him up through the water, and letting go lets him sink slowly back to the
   sand; there the button is called Swim up, with bubbles beside its arrow. He can swim up high
@@ -1110,7 +1117,8 @@ In every world:
   vegetable patch with cabbages and carrots along its edges lies west of them and a village of
   flowerpots east, with a watering can as big as a house; beside the pond lie a fallen apple and a
   ring of toadstools under a mossy hill, and over the stream hangs a bridge of spider silk, strung
-  with dew. There are pots to climb and a giant dewdrop to bounce on.
+  with dew. There are pots to climb, a giant dewdrop to bounce on, and Griff's leaf drum, which
+  booms and throws Milo up a little when he hops onto it.
 - **Shimmer**, a big gentle dragonfly, carries Milo about: forward, turning, and up and down. Let go
   of everything and she comes level and hovers, so there is nothing to keep up and no way to fall.
   Stems and petals are only brushed, and the sky has a soft top and soft edges. When Milo hops off
@@ -2266,6 +2274,9 @@ The target is a mid-range Android phone.
   Milo, only the first 60 centimeters are left out.
 - The falling snow and the falling leaves are one draw call each: every flake or leaf is a point
   that the graphics chip moves by itself.
+- What answers when Milo bumps into it swells in the shader, and what grows leans aside for him
+  there too: both add no draw call. The dust, the prints and the rings his feet leave behind are
+  one, and only while there is something to see.
 - Sounds are synthesized by a script and stored as small MP3 files: 302 files, about 6.4 MB
   together. The twenty-two tunes, with those of the last chapter, are about 4.3 MB of that, and
   unpacked, as a browser has to hold a sound to play it at once, half a minute of music takes some
@@ -2720,7 +2731,7 @@ The target is a mid-range Android phone.
 - With "reduce motion" switched on in the operating system, menus fade instead of bouncing, confetti
   is left out, and the camera cuts from one kind of view to the next instead of gliding there.
   Otherwise it goes round Milo in an even curve and never turns the picture faster than 149 degrees
-  a second as it does so.
+  a second as it does so. Things that Milo bumps into only make their sound.
 - With a keyboard Enter begins the game from the title screen, E presses the marked button on every
   card, and whoever comes back to the pause card from one of its pages stands at that page's button.
 - Bigger letters, as somebody has set them in their browser for all pages, make everything on the

@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { gameEvents } from "@/game/state/events";
 import { runtime } from "@/game/state/runtime";
-import { VENTS } from "@/game/world/reef/layout";
+import { RINGS, VENTS } from "@/game/world/reef/layout";
 import { LIGHT_SHAFTS, RAYS, SHOALS, WHALE, fishAt, jellyBob, swimAt, ventBubble } from "@/game/world/reef/life";
 import { getScenery, type JellyInstance } from "@/game/world/reef/scenery";
 import { terrainHeight } from "@/game/world/reef/terrain";
@@ -203,7 +203,24 @@ function Bubbles() {
         });
       }
     };
-    const pushes = [gameEvents.on("jump", kick), gameEvents.on("paddle", kick)];
+    /** A handful set free all round a hoop he has swum through. */
+    const round = ({ index }: { index: number }) => {
+      const hoop = RINGS[index];
+      for (let i = 0; i < 6; i++) {
+        const angle = ((i + Math.random()) / 6) * Math.PI * 2;
+        Object.assign(take(), {
+          x: hoop.x + Math.cos(angle) * hoop.radius,
+          y: hoop.y + Math.sin(angle) * hoop.radius,
+          z: hoop.z + (Math.random() - 0.5) * 0.3,
+          rise: 1.2 + Math.random() * 1.2,
+          swing: Math.random() * Math.PI * 2,
+          size: 0.09 + Math.random() * 0.09,
+          born: runtime.time,
+          life: 1.2 + Math.random() * 0.8,
+        });
+      }
+    };
+    const pushes = [gameEvents.on("hoop", round), gameEvents.on("jump", kick), gameEvents.on("paddle", kick)];
     return () => {
       gush();
       pushes.forEach((off) => off());

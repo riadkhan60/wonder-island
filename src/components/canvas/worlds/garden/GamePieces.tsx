@@ -11,6 +11,7 @@ import { SLICING, type CakeShape } from "@/game/logic/petalCake";
 import { PLANTING, seededRows } from "@/game/logic/seedRows";
 import { gameEvents } from "@/game/state/events";
 import { runtime } from "@/game/state/runtime";
+import { LEAF_DRUM } from "@/game/world/garden/layout";
 import { CAKE_TABLE, DEW_LEAVES, DRUM, PAINTING } from "@/game/world/garden/sites";
 import { terrainHeight } from "@/game/world/garden/terrain";
 import type { Point3 } from "@/game/world/types";
@@ -398,6 +399,14 @@ function LeafDrum() {
   const band = useRef<(THREE.Mesh | null)[]>([]);
   /** How lately the drum was tapped, from 1 down to 0. */
   const struck = useRef(0);
+
+  useEffect(
+    () =>
+      gameEvents.on("bounce", ({ on }) => {
+        if (on === LEAF_DRUM.id) struck.current = 1;
+      }),
+    [],
+  );
 
   useEffect(
     () =>

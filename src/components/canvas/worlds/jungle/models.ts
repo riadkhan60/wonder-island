@@ -28,6 +28,7 @@ import {
   disc,
   extrude,
   faceted,
+  leafy,
   merge,
   normalsUp,
   paint,
@@ -621,7 +622,7 @@ export function buildBush(): THREE.BufferGeometry {
     );
   }
   parts.push(paint(twoSided(blossom([0.28, 1.07, 0.24], 0.11)), FLOWERS[0]), paint(twoSided(blossom([-0.5, 0.74, 0.1], 0.1)), FLOWERS[1]));
-  return at(merge(parts), { p: [0, -0.06, 0] });
+  return leafy(at(merge(parts), { p: [0, -0.06, 0] }));
 }
 
 /** A fern: five fronds arching out from one spot. Painted in greys; the instance tint gives the green. */

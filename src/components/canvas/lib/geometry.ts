@@ -462,6 +462,31 @@ export function swayByHeight(geometry: THREE.BufferGeometry, strength = 1): THRE
 }
 
 /**
+ * Lets a bush give way: a little in the breeze, and more where Milo runs
+ * through it. It stands on the ground and moves the more the higher up, but
+ * evenly so, unlike a blade of grass: his feet are in it as well.
+ */
+export function leafy(geometry: THREE.BufferGeometry, strength = LEAFY): THREE.BufferGeometry {
+  const positions = geometry.attributes.position;
+  const traits = geometry.attributes.traits as THREE.BufferAttribute | undefined;
+  if (!traits) throw new Error("Paint a geometry before giving it leaves that move.");
+  let top = 0;
+  for (let i = 0; i < positions.count; i++) top = Math.max(top, positions.getY(i));
+  for (let i = 0; i < positions.count; i++) traits.setY(i, (Math.max(0, positions.getY(i)) / (top || 1)) * strength);
+  return geometry;
+}
+
+/** How far the top of a bush sways, in metres. */
+export const LEAFY = 0.05;
+
+/** For what sways and is no plant, such as a waving arm or a kite on its string: only the wind moves it, and Milo does not. Sway below nothing says so. */
+export function windOnly(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  const traits = geometry.attributes.traits as THREE.BufferAttribute | undefined;
+  if (traits) for (let i = 0; i < traits.count; i++) traits.setY(i, -Math.abs(traits.getY(i)));
+  return geometry;
+}
+
+/**
  * Points every normal straight up, so thin things like grass blades and petals
  * are lit exactly like the ground they grow from instead of going dark.
  */

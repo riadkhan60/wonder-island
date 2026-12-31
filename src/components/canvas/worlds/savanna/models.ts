@@ -19,6 +19,7 @@ import {
   disc,
   dome,
   faceted,
+  leafy,
   merge,
   normalsUp,
   paint,
@@ -284,7 +285,7 @@ export function buildBush(): THREE.BufferGeometry {
   ] as const) {
     parts.push(part(ball(0.08, 0), BUSH_FLOWER, { p: [x, y, z] }));
   }
-  return at(merge(parts), { p: [0, -0.06, 0] });
+  return leafy(at(merge(parts), { p: [0, -0.06, 0] }));
 }
 
 /** A tuft of golden grass that leans in the breeze. Painted in greys; the instance tint gives the gold. */

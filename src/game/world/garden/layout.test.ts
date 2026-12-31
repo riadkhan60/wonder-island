@@ -22,14 +22,25 @@ import {
   STARS,
   STEPS,
   supportHeight,
+  LEAF_DRUM,
 } from "./layout";
 import { GAME_GROUNDS, ISLET, PATCH, POND, SPAWN } from "./sites";
 import { terrainHeight } from "./terrain";
+import { getWorld } from "../worlds";
 
 const apart = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const JUMP = jumpHeightIn({} as Parameters<typeof jumpHeightIn>[0]);
 
 describe("what stands in Dewdrop Garden", () => {
+  it("has Griff's leaf drum among what throws Milo up, a hop high and no higher than a dewdrop does", () => {
+    const { bouncers } = getWorld("garden");
+    const drum = bouncers.find((bouncer) => bouncer.id === LEAF_DRUM.id);
+    expect(drum).toBe(LEAF_DRUM);
+    const up = LEAF_DRUM.bounceSpeed;
+    expect(up).toBeGreaterThan(PLAYER.jumpSpeed);
+    for (const other of bouncers) expect(up).toBeLessThanOrEqual(other.bounceSpeed);
+  });
+
   it("lays a trail of lily pads from the shore to the islet, each an easy hop from the last", () => {
     expect(LILY_PADS).toHaveLength(6);
     for (const [i, pad] of LILY_PADS.entries()) {

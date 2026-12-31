@@ -18,6 +18,7 @@ import type { EngineEvent } from "@/game/logic/railEngine";
 import type { FairRideId, FairRidePart } from "@/game/logic/fairRides";
 import type { TouchedKind } from "@/game/logic/touched";
 import type { ShimmerEvent } from "@/game/logic/dragonflyFlight";
+import type { ToyKind } from "@/game/world/toys";
 import type { ActionGameId, JobKind, LittleKind, NpcId, Point2, PuzzleId, Surface, TreasureKind, WorldId } from "@/game/world/types";
 
 export interface GameEventMap {
@@ -138,10 +139,18 @@ export interface GameEventMap {
   jump: Record<string, never>;
   /** Milo kicked upwards in the middle of the water. */
   paddle: Record<string, never>;
-  land: { speed: number };
+  /** He comes down, in shallow water or a pool if it says so. */
+  land: { speed: number; wet?: "water" | "mud" };
   step: { surface: Surface; running: boolean };
-  bounce: Record<string, never>;
+  /** He is sent up by something springy: which. */
+  bounce: { on: string };
   rescued: Record<string, never>;
+  /** Milo has bumped into something that answers: what it is made of, and which of several alike. */
+  bump: { kind: ToyKind; note: number };
+  /** Milo has run into a bush, or among leaves as big as he is. */
+  rustle: Record<string, never>;
+  /** Milo has swum through one of the reef's hoops, counted from 0; `all` if it was the last of all of them in one go. */
+  hoop: { index: number; all: boolean };
   /** A UI button was pressed. */
   "ui-tap": Record<string, never>;
   /** Another page of the storybook, or its list of everybody, is opened. */

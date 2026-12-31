@@ -24,6 +24,9 @@ import { Player } from "./characters/Player";
 import { Stars } from "./collectibles/Stars";
 import { Treasures } from "./collectibles/Treasures";
 import { BlobShadow } from "./effects/BlobShadow";
+import { Bumps } from "./effects/Bumps";
+import { Footfalls } from "./effects/Footfalls";
+import { Greenery } from "./effects/Greenery";
 import { Particles } from "./effects/Particles";
 import { WheelSplash } from "./effects/WheelSplash";
 import { hasWorked } from "./lib/background";
@@ -232,6 +235,9 @@ function WorldScene({ view }: { view: WorldView }) {
       <MusicBox />
       <Chimes />
       <Particles />
+      <Footfalls />
+      <Greenery />
+      <Bumps />
       <WheelSplash />
       {!shadows && <BlobShadow source={runtime.view} />}
       <CameraRig />

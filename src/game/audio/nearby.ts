@@ -2,13 +2,14 @@
  * What is heard where. All the sounds together take some ten seconds to come
  * over a slow line, so after those that are heard everywhere the player asks
  * for the ones of the island where Milo is, or is on his way to: how its
- * friends say hello, what its helping job sounds like, and what is played and
- * ridden there and hardly anywhere else.
+ * friends say hello, what its helping job sounds like, what is played and
+ * ridden there and hardly anywhere else, and what Milo can bump into.
  */
 import type { Destination } from "@/game/chapter/chapter";
 import type { JobKind, WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
-import type { SfxId, SoundName } from "./audio";
+import { HEARD_EVERYWHERE, type SfxId, type SoundName } from "./audio";
+import { toySounds } from "./toySounds";
 import { GREETINGS } from "./voices";
 
 /** Each helping job sounds like its work, and every one of them ends in a little sparkle. */
@@ -48,7 +49,7 @@ const OWN: Partial<Record<Destination, readonly SoundName[]>> = {
   jungle: ["place-water"],
   beach: ["place-shore"],
   // Under the sea every push off the sand is a paddle.
-  reef: ["paddle"],
+  reef: ["paddle", "glow"],
   peaks: [...GAMES, "flap", "clack", "wobble", "slide", "jingle", "clunk", "chirp", "baa"],
   canyon: [...GAMES, ...WHEELS, "lap", "nyoom", "beep", "dingdong", "park", "skittle"],
   town: [...GAMES, ...WHEELS, "scoop", "sandpour", "winch", "stack", "plank", "creak", "rumble", "gurgle", "twist", "fountain", "tock", "place-water"],
@@ -88,5 +89,5 @@ export function nearbySounds(place: Destination): readonly SoundName[] {
   const own = OWN[place] ?? [];
   if (!isWorld(place)) return own;
   const { npcs, job } = getWorld(place);
-  return [...new Set<SoundName>([...npcs.map(({ species }) => GREETINGS[species]), JOB_SOUNDS[job.kind], ...own])];
+  return [...new Set<SoundName>([...npcs.map(({ species }) => GREETINGS[species]), JOB_SOUNDS[job.kind], ...own, ...toySounds(place).filter((id) => !HEARD_EVERYWHERE.includes(id))])];
 }

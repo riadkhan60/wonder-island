@@ -7,7 +7,7 @@
  */
 import * as THREE from "three";
 import { BUSH_SIZE, CLUTTER_SIZE, TREE_SIZE, type TreeKind } from "@/game/world/railway/scenery";
-import { at, ball, box, cylinder, disc, faceted, merge, normalsUp, paint, paintGradient, part, rod, swayByHeight, torus, turned } from "../../lib/geometry";
+import { at, ball, box, cylinder, disc, faceted, leafy, merge, normalsUp, paint, paintGradient, part, rod, swayByHeight, torus, turned } from "../../lib/geometry";
 import { WOOD } from "../../lib/palette";
 import { lidless } from "../town/models";
 import { BUSHES, CHURN, CRATE, TRACK } from "./palette";
@@ -77,7 +77,7 @@ export function buildBush(flowers: boolean): THREE.BufferGeometry {
       parts.push(paint(at(ball(0.085, 0), { p: [up.x * 0.84, y, up.z * 0.72] }), BUSHES.flowers[i % 3], 0, 0.03));
     }
   }
-  return merge(parts);
+  return leafy(merge(parts));
 }
 
 /** A boulder, widest through its middle, which lies on the ground at the origin: greys, for its own shade of stone. */

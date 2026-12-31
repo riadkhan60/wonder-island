@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { at, ball, box, clipBelow, merge, mirrored, moonShape, paint, paintGradient, skin, topAt, tube, turned } from "./geometry";
+import { at, ball, box, clipBelow, leafy, merge, mirrored, moonShape, paint, paintGradient, skin, topAt, tube, turned, windOnly } from "./geometry";
 
 /** Every corner of a geometry. */
 function corners(geometry: THREE.BufferGeometry): THREE.Vector3[] {
@@ -438,5 +438,19 @@ describe("a model cut off flat: a friend sitting down inside a kart", () => {
     const whole = clipBelow(block(), -0.5);
     expect(area(whole)).toBeCloseTo(6, 5);
     expect(room(whole)).toBeCloseTo(1, 5);
+  });
+});
+
+describe("a bush that gives way", () => {
+  it("stands still on the ground and moves the more the higher up, evenly, by no more than it is told", () => {
+    const bush = leafy(paint(new THREE.SphereGeometry(1, 8, 6), "#ffffff"), 0.05);
+    const { position, traits } = bush.attributes;
+    for (let i = 0; i < position.count; i++) expect(traits.getY(i)).toBeCloseTo(Math.max(0, position.getY(i)) * 0.05, 6);
+  });
+
+  it("is told from what only the wind may move, such as a waving arm: that sways below nothing, by as much", () => {
+    const arm = windOnly(leafy(paint(new THREE.SphereGeometry(1, 8, 6), "#ffffff"), 0.05));
+    const { position, traits } = arm.attributes;
+    for (let i = 0; i < position.count; i++) expect(traits.getY(i)).toBeCloseTo(-Math.max(0, position.getY(i)) * 0.05, 6);
   });
 });

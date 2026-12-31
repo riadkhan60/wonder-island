@@ -7,7 +7,7 @@
  */
 import type * as THREE from "three";
 import { BUSH_SIZE, TREE_SIZE, type TreeKind } from "@/game/world/castle/scenery";
-import { at, ball, cone, cylinder, faceted, merge, paint, paintGradient, part, rod, swayByHeight, twoSided, type Triangle } from "../../lib/geometry";
+import { at, ball, cone, cylinder, faceted, leafy, merge, paint, paintGradient, part, rod, swayByHeight, twoSided, type Triangle } from "../../lib/geometry";
 import { WOOD } from "../../lib/palette";
 import { BUSHES, FRUIT } from "./palette";
 import { withShade } from "./shade";
@@ -86,7 +86,7 @@ export function buildBush(roses: boolean): THREE.BufferGeometry {
       parts.push(part(ball(0.11, 0), BUSHES.roses[i % 3], { p: [Math.cos(angle) * r, Math.min(up, height - 0.02), Math.sin(angle) * r] }));
     }
   }
-  return withShade(merge(parts), merge(crown(0)));
+  return withShade(leafy(merge(parts)), merge(crown(0)));
 }
 
 /** A smooth old boulder: one across from its middle, half of it under the ground. */

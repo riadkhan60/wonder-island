@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { gearRadius } from "@/game/logic/gears";
 import { BUSH_SIZE, getScenery, PARTS_SIZE, TREE_SIZE, type BushInstance, type PartsKind, type PebbleInstance, type ScatterInstance, type TreeInstance, type TreeKind, type TuftInstance } from "@/game/world/city/scenery";
 import { terrainHeight } from "@/game/world/city/terrain";
-import { at, ball, box, cylinder, disc, extrude, faceted, merge, paint, paintFaces, paintGradient, part, swayByHeight, type Triangle, tube, turned, twoSided } from "../../lib/geometry";
+import { at, ball, box, cylinder, disc, extrude, faceted, leafy, merge, paint, paintFaces, paintGradient, part, swayByHeight, type Triangle, tube, turned, twoSided } from "../../lib/geometry";
 import { withSimpleShadow } from "../../lib/shadows";
 import { settle } from "../../lib/settle";
 import { cogOutline, cogReach } from "./cogs";
@@ -63,7 +63,7 @@ export function buildBush(flowers: boolean): Geo {
       pieces.push(part(box(0.15, 0.1, 0.15), GROWTH.flowers[i % 3], { p: [Math.cos(angle) * out, Math.min(up, height - 0.05), Math.sin(angle) * out], r: [Math.sin(angle) * out, angle, -Math.cos(angle) * out] }));
     }
   }
-  return merge(pieces);
+  return leafy(merge(pieces));
 }
 
 /** What casts a bush's shadow, with flowers or without. */

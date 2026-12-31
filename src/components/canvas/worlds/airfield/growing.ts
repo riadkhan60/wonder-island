@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import { BUSH_SIZE, TREE_SIZE, type TreeKind } from "@/game/world/airfield/scenery";
-import { at, ball, cylinder, faceted, merge, paint, paintGradient, part, skin, swayByHeight, turned, twoSided, type Triangle, type Vec3 } from "../../lib/geometry";
+import { at, ball, cylinder, faceted, leafy, merge, paint, paintGradient, part, skin, swayByHeight, turned, twoSided, type Triangle, type Vec3 } from "../../lib/geometry";
 import { rail, type Geo } from "./kit";
 import { BARK, PAINT } from "./palette";
 
@@ -104,7 +104,7 @@ export function buildBush(): Geo {
     const { x, y, z } = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), way));
     parts.push(part(cylinder(0, 0.1, 0.05, 5, true), i % 3 ? BARK.rose : BARK.roseLight, { p, r: [x, y, z] }));
   }
-  return merge(parts);
+  return leafy(merge(parts));
 }
 
 /** A boulder: one across from its middle, half of it under the ground. */

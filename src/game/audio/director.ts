@@ -42,6 +42,7 @@ import { gameEvents } from "@/game/state/events";
 import { atTheWheel, kartNow, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
+import { LEAF_DRUM } from "@/game/world/garden/layout";
 import { type NpcId, isAirfieldGame, isFunfairGame, type GardenGameId, type Surface } from "@/game/world/types";
 import { getWorld, worldOfNpc } from "@/game/world/worlds";
 import { BUFFERS_LINE } from "@/game/logic/railwayWords";
@@ -56,6 +57,7 @@ import { airfieldSounds, airfieldTurn, answersAirfieldCall, CALLED_DOWN, chuteSo
 import { EVERYBODY_HOPS, isDone, partySounds, partyTurn, seaSounds, seaTurn, Sleepers, type ChapterTurn } from "./chapterSounds";
 import { feetSound, fieldSounds, fieldTurn, Naps } from "./fieldSounds";
 import { JOB_SOUNDS, nearbySounds } from "./nearby";
+import { TOY_SOUNDS } from "./toySounds";
 import { voice } from "./voice";
 import { GREETINGS, LAMB, PEEPS, storyVoice, voiceOf } from "./voices";
 
@@ -96,6 +98,7 @@ const FOOTSTEPS: Record<Surface, { sound: SfxId; rate: number }> = {
   leaves: { sound: "rustle", rate: 1 },
   dust: { sound: "sand", rate: 0.78 },
   water: { sound: "splash", rate: 1 },
+  mud: { sound: "splash", rate: 0.7 },
 };
 
 const vary = (spread: number) => 1 + (Math.random() * 2 - 1) * spread;
@@ -1511,7 +1514,8 @@ export function connectAudio(): () => void {
       if (many > 0) sound(EVERYBODY_HOPS);
     }),
     gameEvents.on("paddle", () => audio.play("paddle", { rate: vary(0.08) })),
-    gameEvents.on("land", ({ speed }) => {
+    gameEvents.on("land", ({ speed, wet }) => {
+      if (wet) audio.play("splash", { volume: 1, rate: 0.85 * FOOTSTEPS[wet].rate * vary(0.08), each: true });
       if (speed > 3) audio.play("land", { volume: Math.min(1, speed / 12), rate: vary(0.08) });
     }),
     gameEvents.on("step", ({ surface, running }) => {
@@ -1523,7 +1527,21 @@ export function connectAudio(): () => void {
       const swims = getWorld(useProgressStore.getState().world).swim !== undefined;
       audio.play(swims ? "paddle" : "splash", { volume: 0.7, rate: 0.8 * vary(0.05) });
     }),
-    gameEvents.on("bounce", () => audio.play("bounce", { rate: vary(0.05) })),
+    gameEvents.on("bump", ({ kind, note }) => {
+      const { sound: id, rate, volume } = TOY_SOUNDS[kind];
+      audio.play(id, { volume, rate: rate * (kind === "crystal" ? rising(note % 8) : vary(0.06)) });
+    }),
+    // Softer than a step in dry leaves: it is only something he brushes past.
+    gameEvents.on("rustle", () => audio.play("rustle", { volume: 0.7, rate: 0.9 * vary(0.12) })),
+    gameEvents.on("bounce", ({ on }) => {
+      audio.play("bounce", { rate: vary(0.05) });
+      if (on === LEAF_DRUM.id) audio.play("drum");
+    }),
+    // The five notes that sound well together, from the first up.
+    gameEvents.on("hoop", ({ index, all }) => {
+      audio.play("chime", { rate: rising(index) });
+      if (all) audio.play("glow");
+    }),
     gameEvents.on("rescued", () => audio.play("bubble")),
     gameEvents.on("ui-tap", () => audio.play("tap")),
     gameEvents.on("story-turn", () => audio.play("page")),

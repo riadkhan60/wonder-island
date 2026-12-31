@@ -7,7 +7,7 @@
  */
 import { GARDEN_GAMES, type WorldDef } from "../types";
 import { CAMERA_PITCH, WORLD } from "./config";
-import { BALLOON, BRIDGES, BUGLETS, BUGLET_BEDS, CHIMES, DEWDROPS, GEMS, HOME, MUSIC_BOX, NPCS, SEEDLINGS, SIGNPOST, STARS, STEPS } from "./layout";
+import { BALLOON, BRIDGES, BUGLETS, BUGLET_BEDS, CHIMES, DEWDROPS, GEMS, HOME, LEAF_DRUM, MUSIC_BOX, NPCS, SEEDLINGS, SIGNPOST, STARS, STEPS } from "./layout";
 import { SPAWN } from "./sites";
 import { coastRadius, pathDistance, terrainHeight } from "./terrain";
 
@@ -34,7 +34,7 @@ export const GARDEN: WorldDef = {
   music: MUSIC_BOX,
   bridges: BRIDGES,
   steps: STEPS,
-  bouncers: DEWDROPS,
+  bouncers: [...DEWDROPS, LEAF_DRUM],
   home: HOME,
   signpost: SIGNPOST,
   balloon: BALLOON,

@@ -16,6 +16,7 @@ import {
   cylinder,
   dome,
   faceted,
+  leafy,
   merge,
   normalsUp,
   paint,
@@ -149,15 +150,17 @@ export function buildBush(): THREE.BufferGeometry {
   const leaf = (geometry: THREE.BufferGeometry) => paintGradient(geometry, "#b5b5b5", "#ffffff", 1, 0.02);
   const berry = (x: number, y: number, z: number) =>
     paint(at(new THREE.OctahedronGeometry(0.07, 0).deleteAttribute("uv"), { p: [x, y, z] }), "#ff7d9c", 0, 0.02);
-  return merge([
-    leaf(at(ball(0.58, 1), { p: [0, 0.4, 0], s: [1, 0.85, 1] })),
-    leaf(at(ball(0.44, 1), { p: [0.5, 0.3, 0.12] })),
-    leaf(at(ball(0.4, 1), { p: [-0.46, 0.28, -0.15] })),
-    berry(0.2, 0.83, 0.25),
-    berry(-0.3, 0.7, 0.3),
-    berry(0.62, 0.62, 0.35),
-    berry(-0.1, 0.78, -0.35),
-  ]);
+  return leafy(
+    merge([
+      leaf(at(ball(0.58, 1), { p: [0, 0.4, 0], s: [1, 0.85, 1] })),
+      leaf(at(ball(0.44, 1), { p: [0.5, 0.3, 0.12] })),
+      leaf(at(ball(0.4, 1), { p: [-0.46, 0.28, -0.15] })),
+      berry(0.2, 0.83, 0.25),
+      berry(-0.3, 0.7, 0.3),
+      berry(0.62, 0.62, 0.35),
+      berry(-0.1, 0.78, -0.35),
+    ]),
+  );
 }
 
 export function buildToadstool(): THREE.BufferGeometry {

@@ -28,6 +28,7 @@ import { isInputBlocked, useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { carried, placeAtSpawn, runtime } from "@/game/state/runtime";
 import { springyThings } from "@/game/world/bouncers";
+import { poolAt, sunkInPool } from "@/game/world/pools";
 import { FRAME } from "../lib/frameOrder";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { Milo } from "./Milo";
@@ -291,7 +292,7 @@ export function Player() {
           bounceUp(state, bouncer.bounceSpeed);
           grounded = false;
           p.sinceJump = 0;
-          gameEvents.emit("bounce", {});
+          gameEvents.emit("bounce", { on: bouncer.id });
           break;
         }
       }
@@ -311,19 +312,20 @@ export function Player() {
       p.sincePaddle = 0;
       gameEvents.emit("paddle", {});
     }
+    const inWater = grounded && feet < scene.config.seaLevel - 0.08;
+    const pool = grounded ? poolAt(scene.id, next.x, next.z) : null;
     if (grounded && !wasGrounded && state.airTime > 0.14) {
       p.sinceLand = 0;
       p.landImpact = fallSpeed;
-      gameEvents.emit("land", { speed: fallSpeed });
+      gameEvents.emit("land", { speed: fallSpeed, wet: inWater ? "water" : pool?.kind });
     }
-    const inWater = grounded && feet < scene.config.seaLevel - 0.08;
     if (grounded && travelled > 0) {
       const pace = clamp((speed - PLAYER.walkSpeed) / (PLAYER.runSpeed - PLAYER.walkSpeed), 0, 1);
       const before = Math.floor(p.stride);
       p.distance += travelled;
       p.stride += travelled / lerp(WALK_STEP, RUN_STEP, pace);
       if (Math.floor(p.stride) !== before) {
-        const surface = inWater ? "water" : scene.slippery(next.x, next.z) ? "ice" : scene.ground;
+        const surface = inWater ? "water" : pool ? pool.kind : scene.slippery(next.x, next.z) ? "ice" : (scene.groundAt?.(next.x, next.z) ?? scene.ground);
         gameEvents.emit("step", { surface, running: pace > 0.5 });
       }
     }
@@ -376,7 +378,7 @@ export function Player() {
       runtime.view.z = carry.z;
       return;
     }
-    drawn.position.set(0, -PLAYER.centerHeight, 0);
+    drawn.position.set(0, -PLAYER.centerHeight - sunkInPool(scene.id, holder.position.x, holder.position.y - PLAYER.centerHeight, holder.position.z), 0);
     runtime.view.x = holder.position.x;
     runtime.view.y = holder.position.y - PLAYER.centerHeight;
     runtime.view.z = holder.position.z;

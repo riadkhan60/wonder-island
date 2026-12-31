@@ -1,8 +1,14 @@
 "use client";
 
+import { useFrame } from "@react-three/fiber";
 import { BallCollider, CapsuleCollider, ConvexHullCollider, CuboidCollider, CylinderCollider, RigidBody } from "@react-three/rapier";
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
+import { PLAYER } from "@/game/config/player";
+import { newHoopSwim, throughHoop } from "@/game/logic/hoops";
+import { swell } from "@/game/logic/bumping";
+import { gameEvents } from "@/game/state/events";
+import { runtime } from "@/game/state/runtime";
 import {
   ANCHOR,
   ARCH,
@@ -18,11 +24,13 @@ import {
   NURSERY,
   RINGS,
   SHIP,
+  STARS,
   TABLE_CORALS,
   VENTS,
   type GiantAnemoneSpec,
 } from "@/game/world/reef/layout";
 import type { BouncerSpec, Point3 } from "@/game/world/types";
+import { spawnBurst } from "../../effects/particleBus";
 import { Instanced } from "../../lib/Instanced";
 import { propMaterial, sceneryMaterial } from "../../lib/materials";
 import { ArchedBridge } from "../../world/ArchedBridge";
@@ -173,14 +181,39 @@ function Vent({ spec }: { spec: BouncerSpec }) {
   );
 }
 
+/** The star behind the last hoop: it glitters when he has come through all of them. */
+const RINGS_STAR = STARS.find((star) => star.id === "reef-star-rings")!;
+
 /** The three hoops over the trail, turned to face along it. Nothing stops Milo swimming through. */
 function Hoops() {
   const geometries = useMemo(() => RINGS.map((ring) => buildHoop(ring)), []);
   useEffect(() => () => geometries.forEach((geometry) => geometry.dispose()), [geometries]);
+  const hoops = useRef<(THREE.Mesh | null)[]>([]);
+  const swim = useMemo(() => newHoopSwim(), []);
+  /** When he swam through each. */
+  const through = useRef(RINGS.map(() => -10));
+
+  useFrame(() => {
+    const { view, time } = runtime;
+    const now = throughHoop(swim, RINGS, view.x, view.y + PLAYER.centerHeight, view.z);
+    if (now >= 0) {
+      through.current[now] = time;
+      const all = swim.row === RINGS.length;
+      gameEvents.emit("hoop", { index: now, all });
+      if (all) spawnBurst({ ...RINGS_STAR, count: 14, colors: ["#fff2a6", "#ffffff"], speed: 2.4, lift: 0.8, gravity: 0.6, life: 1.4 });
+    }
+    for (let i = 0; i < RINGS.length; i++) hoops.current[i]?.scale.setScalar(1 + 0.1 * swell(time - through.current[i], 0.5));
+  });
+
   return (
     <>
       {RINGS.map((ring, i) => (
-        <mesh key={ring.id} geometry={geometries[i]} material={propMaterial} position={[ring.x, ring.y, ring.z]} castShadow />
+        <mesh
+          key={ring.id}
+          ref={(mesh) => {
+            hoops.current[i] = mesh;
+          }}
+          geometry={geometries[i]} material={propMaterial} position={[ring.x, ring.y, ring.z]} castShadow />
       ))}
     </>
   );
