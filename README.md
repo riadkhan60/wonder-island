@@ -1665,7 +1665,8 @@ needed to finish them.
   wipes out the stars of a newer one.
 - In the middle of the game the browser's Back, which two busy thumbs at the edge of a phone touch
   all the time, pauses the game instead of leaving it. From the pause card or the title screen it
-  leaves, as anywhere else. Where the game stands inside another page, Back belongs to that page.
+  leaves, as anywhere else. Where the game stands inside another page, Back belongs to that page,
+  and the keyboard stays where it is until something in the game is pressed.
 - If the game cannot start, the child sees a calm card, "The island is still asleep", with a Try
   again button, instead of a blank page. It asks a grown-up to look at the internet where the
   game's code did not arrive, after it has been asked for four times within ten seconds, and at the
@@ -2654,7 +2655,7 @@ The target is a mid-range Android phone.
 
 ## Testing
 
-- `pnpm test` runs 18,688 unit tests in 693 files. Most of them cover the rules in `src/game`:
+- `pnpm test` runs 18,693 unit tests in 694 files. Most of them cover the rules in `src/game`:
   movement (how much higher Milo jumps where a world pulls less, and how he swims under the sea: a
   paddle up for as long as jump is held, never above the water's ceiling, and a slow sink when it is
   let go), the ground of all nineteen worlds and where everything stands on it, the hidden gems, the

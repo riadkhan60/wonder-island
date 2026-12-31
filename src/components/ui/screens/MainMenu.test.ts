@@ -117,6 +117,15 @@ describe("the title screen for a player with a keyboard", () => {
     expect(ready(titleScreen("forest"))).toEqual(["Play"]);
   });
 
+  it("leaves the keyboard alone inside another page, which may be using it: the browser would refuse, and complain", () => {
+    vi.stubGlobal("parent", {});
+    try {
+      expect(ready(titleScreen("forest"))).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("marks no button for a finger, which would only see a ring around it", () => {
     fingers.touch = true;
     expect(ready(titleScreen("forest"))).toEqual([]);

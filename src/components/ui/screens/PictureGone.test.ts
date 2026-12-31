@@ -1,7 +1,7 @@
 /** What a child is told where the picture has gone and does not come back by itself. */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PICTURE_GONE, PictureGone } from "./PictureGone";
 
 const html = () => renderToStaticMarkup(createElement(PictureGone));
@@ -20,5 +20,15 @@ describe("the card for a picture that has gone", () => {
     expect(html()).toMatch(/role="alert"/);
     expect(html().match(/<button/g)).toHaveLength(1);
     expect(html()).toMatch(/<button[^>]*btn--leaf/);
+  });
+
+  it("has the keyboard ready at that button, but not inside another page, which may be using it", () => {
+    expect(html()).toMatch(/<button[^>]*autofocus/);
+    vi.stubGlobal("parent", {});
+    try {
+      expect(html()).not.toMatch(/autofocus/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

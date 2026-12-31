@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { voice } from "@/game/audio/voice";
+import { insideAnotherPage } from "@/game/input/hostPage";
 import { StarSticker } from "../art/Stickers";
 import { Button } from "../kit/Button";
 import { Icon } from "../kit/Icon";
@@ -25,7 +26,7 @@ export function PictureGone() {
       <StarSticker className="veil__star" />
       <p className="veil__title">{PICTURE_GONE.title}</p>
       <p className="veil__text veil__text--problem">{PICTURE_GONE.text}</p>
-      <Button tone="leaf" size="lg" autoFocus onClick={() => window.location.reload()}>
+      <Button tone="leaf" size="lg" autoFocus={!insideAnotherPage()} onClick={() => window.location.reload()}>
         <Icon name="restart" />
         Bring it back
       </Button>

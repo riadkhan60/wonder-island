@@ -8,6 +8,8 @@
  * history. The game keeps exactly one, and only while it is played.
  */
 
+import { insideAnotherPage } from "./hostPage";
+
 /** What is needed of the window. */
 export type Backed = Pick<Window, "history" | "addEventListener" | "removeEventListener"> & { parent: unknown };
 
@@ -25,7 +27,7 @@ const OURS = { wonderIsland: "playing" };
 /** Starts keeping watch. Returns how to stop. */
 export function guardBack(game: Pausable, browser: Backed = window): () => void {
   // Inside another page Back belongs to that page.
-  if (browser.parent !== browser) return () => {};
+  if (insideAnotherPage(browser)) return () => {};
 
   const onOurs = () => (browser.history.state as Partial<typeof OURS> | null)?.wonderIsland === OURS.wonderIsland;
 
