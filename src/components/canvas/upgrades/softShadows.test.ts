@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { afterEach, describe, expect, it } from "vitest";
 import { QUALITY_PRESETS } from "@/game/config/quality";
+import { CASTLE } from "@/game/world/castle/sites";
+import { SUN } from "@/game/world/light";
 import { given, worksOut } from "@/test/glsl";
 import type { Kind, Shader } from "../lib/look";
 import { SHADOW_DEPTH, shadowDot, SUN_SHADOW } from "../world/sunShadow";
@@ -92,9 +94,14 @@ describe("where a shade begins", () => {
 });
 
 describe("the edge of a shade on Medium", () => {
-  it("is asked for at as many places as before and not one more, as a phone has little time", () => {
-    for (const kind of KINDS) expect(asked(question(kind, 1))).toBe(5);
-    expect(question("ground", 1)).not.toContain("uTops");
+  it("is asked for at as many places as before, as a phone has little time, and once more only in the very edge", () => {
+    for (const kind of KINDS) {
+      const text = question(kind, 1);
+      const again = /if \( lit > 0\.0 && lit < 1\.0 \) lit = .*\n/.exec(text)![0];
+      expect(asked(text.replace(again, "")), kind).toBe(5);
+      expect(asked(again), kind).toBe(5);
+      expect(text).not.toContain("uTops");
+    }
   });
 
   it("is as wide on the ground as it was", () => {
@@ -121,7 +128,9 @@ describe("the edge of a shade on High", () => {
 
   it("is asked for in a first few places, and in the others only where these are not all of one mind", () => {
     const first = text.slice(0, text.indexOf("return 1.0 - strong"));
-    expect(asked(first)).toBe(12);
+    const again = /if \( lit > 0\.0 && lit < 1\.0 \) lit = .*\n/.exec(first)![0];
+    expect(asked(first.replace(again, ""))).toBe(12);
+    expect(asked(again)).toBe(4);
     expect(text).toMatch(/if \( far == 0\.0 \) return 1\.0 - strong;/);
     expect(text).toMatch(/if \( far < 8\.0 \) \{/);
     expect(text).toMatch(/if \( lit > 0\.0 && lit < 1\.0 \) lit = /);
@@ -153,8 +162,8 @@ describe("the edge of a shade on High", () => {
     const wideOnes = depths.filter((depth) => over(depth) > 0.01 && over(depth) < SHADE.low - 0.01);
     expect(wideOnes).toHaveLength(32);
     for (const depth of wideOnes) expect(over(depth)).toBeCloseTo(SHADE.low / 2, 2);
-    // The fine edge takes in all there is, from the ground on; and what is left of it without the low things begins over them.
-    expect(depths.filter((depth) => depth === "at.z")).toHaveLength(16);
+    // Whether there is a fine edge is asked from the ground on; and what is left of it without the low things begins over them.
+    expect(depths.filter((depth) => depth === "at.z")).toHaveLength(4);
     expect(depths.filter((depth) => Math.abs(over(depth) - SHADE.low) < 0.01)).toHaveLength(4);
     // Only where something is higher than all that is low are high things asked for at all.
     const from = /above > ([\d.]+) \)/.exec(text)![1];
@@ -175,6 +184,135 @@ describe("the edge of a shade on High", () => {
     expect(above(spot, thing * 0.3, 0.3, 0) * SHADOW_DEPTH).toBeCloseTo(10, 5);
     // The eye has gone back by two meters.
     expect(above(spot + 2 / SHADOW_DEPTH, thing, 1, 2 / SHADOW_DEPTH) * SHADOW_DEPTH).toBeCloseTo(10, 5);
+  });
+});
+
+describe("from how deep on something counts that stands in the sun's way", () => {
+  const depths = (kind: Kind, strength: 1 | 2) => Array.from(question(kind, strength).matchAll(/texture\( shadowMap, vec3\( .*?, (at\.z[^,)]*) \) \)/g), ([, depth]) => depth);
+  const under = (depth: string) => worksOut(depth.replace("at.z", "deep"), "deep", "shadowBias")(0, SUN_SHADOW.bias) * SHADOW_DEPTH;
+
+  it("is under the land in the edge of a shade, as deep as things go into it", () => {
+    for (const strength of [1, 2] as const) for (const kind of ["ground", "paint"] as const) {
+      const deeper = depths(kind, strength).map(under).filter((metres) => metres > 0);
+      expect(deeper.length, `${kind} ${strength}`).toBeGreaterThan(0);
+      // The castle's walls go 0.4 m down, and on its slanting way the sun has farther to go.
+      for (const metres of deeper) {
+        expect(metres).toBeGreaterThan(0.4 / 0.78);
+        expect(metres).toBeLessThan(1);
+      }
+    }
+  });
+
+  it("is as deep on everything else as the thinnest sheet allows, which must not shade itself however it leans", () => {
+    const towards = new THREE.Vector3(0, 0, 1);
+    for (const strength of [1, 2] as const) for (const kind of ["body", "prop", "scenery"] as const) {
+      const dot = shadowDot(strength === 1 ? QUALITY_PRESETS.medium.shadowMapSize : QUALITY_PRESETS.high.shadowMapSize);
+      const all = Array.from(question(kind, strength).matchAll(/vec2\( ([-\d.]+), ([-\d.]+) \) \* \( one \* ([\w.]+) \) \+ \(.*?\), (at\.z[^,)]*) \) \)/g));
+      const fine = all.filter(([, , , radius]) => radius !== "radius");
+      expect(Math.max(...fine.map(([, , , , depth]) => under(depth)))).toBeGreaterThan(0.02 - SUN_SHADOW.bias * SHADOW_DEPTH);
+      for (let lean = 0; lean < 80; lean += 5) for (let round = 0; round < 360; round += 30) {
+        const normal = towards.clone().applyAxisAngle(new THREE.Vector3(1, 0, 0), (lean * Math.PI) / 180).applyAxisAngle(towards, (round * Math.PI) / 180);
+        for (const [, x, y, radius, depth] of fine) {
+          // The graphics chip mixes the answers of neighboring dots, which reaches half a dot farther.
+          const place = new THREE.Vector3(Number(x), Number(y), 0);
+          place.setLength(place.length() * Number(radius) * dot + dot / 2).addScaledVector(normal, SHADE.away * dot);
+          const behind = place.dot(normal) / normal.z - SUN_SHADOW.bias * SHADOW_DEPTH;
+          expect(behind, `${kind} ${strength} leaning ${lean}`).toBeGreaterThanOrEqual(under(depth) - 1e-4);
+        }
+      }
+    }
+  });
+});
+
+describe("in the shade of a wall with teeth", () => {
+  type Spot = readonly [number, number, number];
+  /** From here to there each way. */
+  type Box = readonly [from: Spot, to: Spot];
+
+  const towards = new THREE.Vector3(SUN.x, SUN.y, SUN.z).normalize();
+  const right = new THREE.Vector3(0, 1, 0).cross(towards).normalize();
+  const up = towards.clone().cross(right);
+  const DOTS = { 1: QUALITY_PRESETS.medium.shadowMapSize, 2: QUALITY_PRESETS.high.shadowMapSize } as const;
+
+  /** How far towards the sun something keeps it off, seen from a spot, or less than nothing. The picture of the shadows knows the far sides of things only, and of these the highest. */
+  function keepsOff(boxes: readonly Box[], from: THREE.Vector3): number {
+    let highest = -Infinity;
+    for (const [low, high] of boxes) {
+      let [enters, leaves] = [-Infinity, Infinity];
+      for (const axis of [0, 1, 2]) {
+        const [one, other] = [low, high].map((corner) => (corner[axis] - from.getComponent(axis)) / towards.getComponent(axis));
+        enters = Math.max(enters, Math.min(one, other));
+        leaves = Math.min(leaves, Math.max(one, other));
+      }
+      if (enters < leaves) highest = Math.max(highest, enters);
+    }
+    return highest;
+  }
+
+  type Sunny = (x: number, y: number, depth: number) => number;
+  /** What the shader says of a spot, worked out from its own words: how much of the sun there is. `above` is how far towards the sun the highest thing near by stands. */
+  function reader(strength: 1 | 2, kind: Kind = "ground") {
+    const text = question(kind, strength);
+    const body = text
+      .slice(text.indexOf("float lit ="), text.lastIndexOf("}"))
+      .replace(/texture\( shadowMap, vec3\( at\.xy \+ vec2\( ([-\d.]+), ([-\d.]+) \) \* \( one \* ([\w.]+) \) \+ \(.*?\), (at\.z[^,)]*) \) \)/g, "sunny( $1 * $3, $2 * $3, $4 )")
+      .replace(/vec2 top = .*?;/, "")
+      .replace(/float above = .*?;/, "")
+      .replace(/top\.g/g, "1.0")
+      .replace(/at\.z/g, "0.0")
+      .replace(/shadowBias/g, `( ${SUN_SHADOW.bias} )`)
+      .replace(/\bfloat /g, "let ");
+    expect(body).not.toMatch(/texture|vec\d/);
+    const says = new Function("above", "sunny", "strong", "min", "max", "mix", body) as (above: number, sunny: Sunny, strong: number, ...sums: unknown[]) => number;
+    const dot = shadowDot(DOTS[strength]);
+    const from = new THREE.Vector3();
+    // The land asks from where it is. All else asks from a little over its surface, and from a little nearer to the sun.
+    const [lifted, nearer] = kind === "ground" ? [0, 0] : [SHADE.away * dot, -SUN_SHADOW.bias * SHADOW_DEPTH];
+    return (boxes: readonly Box[], spot: Spot, above: number) =>
+      says(above / SHADOW_DEPTH, (x, y, depth) => (keepsOff(boxes, from.set(...spot).addScaledVector(towards, nearer).setY(spot[1] + lifted + towards.y * nearer).addScaledVector(right, x * dot).addScaledVector(up, y * dot)) > -depth * SHADOW_DEPTH ? 0 : 1), 1, Math.min, Math.max, (a: number, b: number, share: number) => a + (b - a) * share);
+  }
+
+  // The castle's: it runs along z with its foot at x = 0, goes down into the ground, and the sun stands behind it.
+  const { thick, high } = CASTLE;
+  const TOOTH = { wide: 0.7, gap: 0.55, high: 0.42 };
+  const step = TOOTH.wide + TOOTH.gap;
+  const wall: readonly Box[] = [
+    [[0, -0.4, -20], [thick, high - TOOTH.high, 20]],
+    ...Array.from({ length: 24 }, (_, i): Box => [[0.02, high - TOOTH.high, i * step - 15], [thick - 0.02, high, i * step - 15 + TOOTH.wide]]),
+  ];
+  const above = high / towards.y;
+  /** How far the shade of something so high reaches over the ground, away from the wall. */
+  const reaches = (height: number) => (height * towards.x) / towards.y;
+  const places = (from: number, to: number) => Array.from({ length: Math.round((to - from) / 0.04) + 1 }, (_, i) => from + i * 0.04);
+
+  it.each([1, 2] as const)("no light comes through, neither at the foot of the wall nor where the shade of the teeth begins: %s", (strength) => {
+    const light = reader(strength);
+    for (const away of places(0.02, reaches(high - TOOTH.high) - 0.4)) for (const along of places(0, step)) expect(light(wall, [-away, 0, along], above), `${away.toFixed(2)} m from the wall, ${along.toFixed(2)} m along it`).toBeLessThan(0.01);
+  });
+
+  it.each([[1, 0.02], [2, 0.01]] as const)("on a floor of stone, that has its own far side in the picture, no more of it comes through than would be seen: %s", (strength, seam) => {
+    const light = reader(strength, "prop");
+    const floor: Box = [[-20, -1, -20], [20, 0, 20]];
+    for (const along of places(0, step)) {
+      // All the light along a line away from the wall, put together: as wide a seam in the full sun would be as bright.
+      let all = 0;
+      for (let away = 0.005; away < reaches(high - TOOTH.high) - 0.4; away += 0.01) all += light([floor, ...wall], [-away, 0, along], above) * 0.01;
+      expect(all, `${along.toFixed(2)} m along the wall`).toBeLessThan(seam);
+    }
+  });
+
+  it.each([1, 2] as const)("the ground lies in the full sun on the side where that stands, right up to the wall, and past the end of the shade: %s", (strength) => {
+    const light = reader(strength);
+    for (const along of places(0, step)) for (const x of [thick + 0.01, thick + 0.1, -reaches(high) - 0.3]) expect(light(wall, [x, 0, along], above), `${x}`).toBe(1);
+  });
+
+  it.each([1, 2] as const)("the shade ends about where it should: %s", (strength) => {
+    const light = reader(strength);
+    // Between two teeth it is the wall itself that shades.
+    const long = reaches(high - TOOTH.high);
+    const plain = wall.slice(0, 1);
+    expect(light(plain, [-long + 0.35, 0, 0], above)).toBe(0);
+    expect(light(plain, [-long - 0.2, 0, 0], above)).toBe(1);
   });
 });
 
