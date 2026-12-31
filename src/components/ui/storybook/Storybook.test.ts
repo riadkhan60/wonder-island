@@ -18,11 +18,11 @@ import { typeset } from "./typeset";
 const child = vi.hoisted(() => ({ book: { read: [], page: null } as Book, voice: true, speaks: true }));
 vi.mock("@/game/state/progressStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/progressStore")>();
-  return { ...real, useProgressStore: (pick: (state: unknown) => unknown) => pick({ ...real.useProgressStore.getInitialState(), book: child.book }) };
+  return { ...real, useProgressStore: Object.assign((pick: (state: unknown) => unknown) => pick({ ...real.useProgressStore.getInitialState(), book: child.book }), real.useProgressStore) };
 });
 vi.mock("@/game/state/settingsStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/settingsStore")>();
-  return { ...real, useSettingsStore: (pick: (state: unknown) => unknown) => pick({ ...real.useSettingsStore.getInitialState(), voice: child.voice }) };
+  return { ...real, useSettingsStore: Object.assign((pick: (state: unknown) => unknown) => pick({ ...real.useSettingsStore.getInitialState(), voice: child.voice }), real.useSettingsStore) };
 });
 vi.mock("../hooks/useCanSpeak", () => ({ useCanSpeak: () => child.speaks }));
 

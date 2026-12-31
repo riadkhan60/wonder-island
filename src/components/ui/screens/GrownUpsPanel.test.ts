@@ -13,7 +13,7 @@ import { asideInWords, ConfirmReset, GrownUpsPanel } from "./GrownUpsPanel";
 const child = vi.hoisted(() => ({ book: { read: [], page: null } as Book, aside: null as Adventure | null }));
 vi.mock("@/game/state/progressStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/progressStore")>();
-  return { ...real, useProgressStore: (pick: (state: unknown) => unknown) => pick({ ...real.useProgressStore.getInitialState(), ...child }) };
+  return { ...real, useProgressStore: Object.assign((pick: (state: unknown) => unknown) => pick({ ...real.useProgressStore.getInitialState(), ...child }), real.useProgressStore) };
 });
 
 /** The buttons as they are, with what each does remembered by the answer it stands for; and whether it has been quiet long enough. */

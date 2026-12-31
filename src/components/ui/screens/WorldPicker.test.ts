@@ -17,15 +17,15 @@ const child = vi.hoisted(() => ({ progress: null as unknown, world: "forest" as 
 
 vi.mock("@/game/state/progressStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/progressStore")>();
-  return { ...real, useProgressStore: (pick: (state: unknown) => unknown) => pick(child) };
+  return { ...real, useProgressStore: Object.assign((pick: (state: unknown) => unknown) => pick(child), real.useProgressStore) };
 });
 vi.mock("@/game/state/settingsStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/settingsStore")>();
-  return { ...real, useSettingsStore: (pick: (state: unknown) => unknown) => pick(child) };
+  return { ...real, useSettingsStore: Object.assign((pick: (state: unknown) => unknown) => pick(child), real.useSettingsStore) };
 });
 vi.mock("@/game/state/gameStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/gameStore")>();
-  return { ...real, useGameStore: (pick: (state: unknown) => unknown) => pick({ ...real.useGameStore.getInitialState(), chapter: child.chapter }) };
+  return { ...real, useGameStore: Object.assign((pick: (state: unknown) => unknown) => pick({ ...real.useGameStore.getInitialState(), chapter: child.chapter }), real.useGameStore) };
 });
 
 /** The card as text, cut into its places: one piece for every world, by the world's id, and after them one for the last chapter and one for Friendship Field. */

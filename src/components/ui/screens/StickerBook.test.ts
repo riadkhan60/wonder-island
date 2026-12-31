@@ -29,15 +29,15 @@ const shown = vi.hoisted(() => ({
 vi.mock("@/game/state/progressStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/progressStore")>();
   const { getWorld: worldOf } = await import("@/game/world/worlds");
-  return { ...real, useWorld: () => worldOf(shown.world), useProgressStore: (pick: (state: unknown) => unknown) => pick(shown) };
+  return { ...real, useWorld: () => worldOf(shown.world), useProgressStore: Object.assign((pick: (state: unknown) => unknown) => pick(shown), real.useProgressStore) };
 });
 vi.mock("@/game/state/settingsStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/settingsStore")>();
-  return { ...real, useSettingsStore: (pick: (state: unknown) => unknown) => pick(shown) };
+  return { ...real, useSettingsStore: Object.assign((pick: (state: unknown) => unknown) => pick(shown), real.useSettingsStore) };
 });
 vi.mock("@/game/state/gameStore", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/game/state/gameStore")>();
-  return { ...real, useGameStore: (pick: (state: unknown) => unknown) => pick(shown) };
+  return { ...real, useGameStore: Object.assign((pick: (state: unknown) => unknown) => pick(shown), real.useGameStore) };
 });
 vi.mock("../hooks/useCanSpeak", () => ({ useCanSpeak: () => shown.speaks }));
 
