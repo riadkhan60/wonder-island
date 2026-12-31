@@ -1025,12 +1025,9 @@ export class AudioManager {
     });
   }
 
-  /** Asks for this one there and then, if it has not been asked for yet: it would be heard now. */
+  /** Asks for this one there and then, if it has not been asked for yet: it would be heard now. Its turn in the row then passes without it. */
   private askNow(name: SoundName): void {
-    const place = this.queue.indexOf(name);
-    if (place < 0) return;
-    this.queue.splice(place, 1);
-    this.read(name, true);
+    if (this.queue.includes(name)) this.read(name, true);
   }
 
   /** Lets these come next, of those that have not been asked for yet. */
