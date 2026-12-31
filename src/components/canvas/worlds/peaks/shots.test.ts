@@ -1,8 +1,10 @@
+import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { CLIMB, pickHold, startClimb, tickClimb, type ClimbState } from "@/game/logic/abcClimb";
 import { FLIGHT } from "@/game/logic/eagleFlight";
-import { CAMERA } from "@/game/config/player";
-import { RACE_COURSE } from "@/game/logic/activities";
+import { CAMERA, viewAngle } from "@/game/config/player";
+import { ACTIVITY_HOSTS, HERD_FIELD, RACE_COURSE, startActivity } from "@/game/logic/activities";
+import { orbit } from "@/game/logic/cameraGlide";
 import { SLED, startRace, tickRace, type Side } from "@/game/logic/sledRace";
 import type { ShotRuntime } from "@/game/state/runtime";
 import { CLIMBING_WALL } from "@/game/world/peaks/courses";
@@ -11,10 +13,12 @@ import { RUN_FORKS, RUN_TRACK, runHalfWidth } from "@/game/world/peaks/run";
 import { terrainHeight } from "@/game/world/peaks/terrain";
 import { poseAt } from "@/game/world/track";
 import type { Point3 } from "@/game/world/types";
+import { getWorld } from "@/game/world/worlds";
+import { getFriendModel } from "../../characters/friendParts";
 import { buildForkMarker } from "./models";
 import { SKY_PLACE } from "./skyPlaceShapes";
 import { climberPlace, holdPlace, localPoint, sledPlace, type Place } from "./rides";
-import { CLIMB_SHOT, climbShot, dampShot, FLIGHT_SHOT, flightShot, newShot, RACE_SHOT, raceShot, SHOT_DAMP } from "./shots";
+import { CLIMB_SHOT, climbShot, dampShot, FLIGHT_SHOT, flightShot, herdHeading, herdShot, newShot, RACE_SHOT, raceShot, SHOT_DAMP } from "./shots";
 
 const cameraOf = (shot: ShotRuntime): Point3 => ({ x: shot.x, y: shot.y, z: shot.z });
 const lookOf = (shot: ShotRuntime): Point3 => ({ x: shot.lookX, y: shot.lookY, z: shot.lookZ });
@@ -313,6 +317,182 @@ function localToWorld(rock: Place, x: number, y: number, out: number): Point3 {
   };
 }
 
+/**
+ * What lies over the picture while the round-up goes on, measured in the running game through all three rounds, in
+ * pixels: the part of the screen that is free, right of Lola's card, left of the jump button and under the plate on a
+ * screen wider than high, and on one held upright between her words and the stick. On the smallest of those the word to
+ * go lies lower still for a moment.
+ */
+const HERDING = [
+  { width: 844, height: 390, left: 316, right: 730, top: 73, foot: 390 },
+  { width: 667, height: 375, left: 252, right: 553, top: 73, foot: 375 },
+  { width: 568, height: 320, left: 252, right: 454, top: 108, foot: 320 },
+  { width: 932, height: 430, left: 348, right: 818, top: 73, foot: 430 },
+  { width: 1024, height: 768, left: 381, right: 910, top: 73, foot: 768 },
+  { width: 1280, height: 720, left: 396, right: 1166, top: 73, foot: 720 },
+  { width: 390, height: 664, left: 0, right: 390, top: 275, foot: 510 },
+  { width: 390, height: 844, left: 0, right: 390, top: 275, foot: 690 },
+  { width: 320, height: 568, left: 0, right: 320, top: 272, foot: 414 },
+  { width: 768, height: 1024, left: 0, right: 768, top: 241, foot: 870 },
+];
+
+describe("the camera as Lola's round-up begins", () => {
+  const lola = getWorld("peaks").npcs.find((friend) => friend.id === ACTIVITY_HOSTS.herding)!;
+  const tall = getFriendModel(lola.species).height;
+  const rounds = [1, 2, 3].map((round) => {
+    const game = startActivity("herding", round, 1, 0);
+    if (game.id !== "herding") throw new Error("not the round-up");
+    return game.state;
+  });
+  /** Where Milo may be as a round begins: all round Lola, whom he has just talked with, and by the pens and the gate, where he saw the last lamb in. */
+  const spots: Point3[] = [
+    ...Array.from({ length: 12 }, (_, i) => ({ x: lola.x + Math.sin((i / 12) * 2 * Math.PI) * 2.2, z: lola.z + Math.cos((i / 12) * 2 * Math.PI) * 2.2 })),
+    ...HERD_FIELD.pens.map((pen) => ({ x: pen.x, z: pen.z + pen.halfDepth + 0.8 })),
+    { x: HERD_FIELD.gate.x, z: HERD_FIELD.gate.z },
+  ].map((spot) => ({ ...spot, y: terrainHeight(spot.x, spot.z) }));
+  const cases = rounds.flatMap((herd) => spots.map((milo) => ({ herd, milo })));
+  type Case = (typeof cases)[number];
+  type Screen = (typeof HERDING)[number];
+  const name = ({ herd, milo }: Case, { width, height }: Screen) => `round ${herd.round}, Milo at ${milo.x.toFixed(1)}, ${milo.z.toFixed(1)}, on ${width}x${height}`;
+  const ground = (x: number, z: number, up = 0): THREE.Vector3 => new THREE.Vector3(x, terrainHeight(x, z) + up, z);
+  const middleOf = ({ lambs }: Case["herd"]) => ({
+    x: lambs.reduce((sum, lamb) => sum + lamb.x / lambs.length, 0),
+    z: lambs.reduce((sum, lamb) => sum + lamb.z / lambs.length, 0),
+  });
+
+  const lens = (shot: ShotRuntime, { width, height }: Screen) => {
+    const camera = new THREE.PerspectiveCamera(viewAngle(width / height), width / height, 0.3, 900);
+    camera.position.set(shot.x, shot.y, shot.z);
+    camera.lookAt(shot.lookX, shot.lookY, shot.lookZ);
+    camera.updateMatrixWorld();
+    return (point: THREE.Vector3) => {
+      const seen = point.clone().project(camera);
+      return { x: ((seen.x + 1) / 2) * width, y: ((1 - seen.y) / 2) * height };
+    };
+  };
+  const usual = { yaw: 0, pitch: CAMERA.pitch, distance: CAMERA.distance };
+  const headingFor = ({ herd, milo }: Case, { width, height }: Screen, camera = usual) => herdHeading(herd, milo, lola, tall, width, height, camera);
+  const shotFor = (one: Case, screen: Screen) => herdShot(one.herd, headingFor(one, screen), screen.width, screen.height, newShot());
+  /** The usual camera behind Milo once the look is over: it goes on looking the way the look did. */
+  const after = (one: Case, screen: Screen): ShotRuntime => {
+    const far = screen.width < screen.height ? CAMERA.portraitDistance : CAMERA.distance;
+    return { ...newShot(), ...orbit({ ...one.milo, y: one.milo.y + CAMERA.targetHeight }, headingFor(one, screen), CAMERA.pitch, far, newShot()) };
+  };
+
+  /** What a child has to see: each lamb from its feet to its back, and the way into every open pen. */
+  const shown = (herd: Case["herd"]) => [
+    ...herd.lambs.flatMap((lamb) => [0, 0.85].flatMap((up) => [-0.4, 0.4].flatMap((side) => [ground(lamb.x + side, lamb.z, up), ground(lamb.x, lamb.z + side, up)]))),
+    ...HERD_FIELD.pens.filter((pen) => herd.open.includes(pen.bell)).map((pen) => ground(pen.x, pen.z + pen.halfDepth)),
+  ];
+
+  it("shows every lamb and the way into its pen, clear of everything that lies over the picture, wherever Milo is and on every shape of screen", () => {
+    for (const screen of HERDING) {
+      for (const one of cases) {
+        const at = lens(shotFor(one, screen), screen);
+        for (const point of shown(one.herd)) {
+          const { x, y } = at(point);
+          expect(x, name(one, screen)).toBeGreaterThan(screen.left + 4);
+          expect(x, name(one, screen)).toBeLessThan(screen.right - 4);
+          expect(y, name(one, screen)).toBeGreaterThan(screen.top + 4);
+          expect(y, name(one, screen)).toBeLessThan(screen.foot - 4);
+        }
+      }
+    }
+  });
+
+  it("shows them big enough to see what they are: in the first round at least 20 px high, and 12 on the two smallest screens", () => {
+    for (const screen of HERDING) {
+      for (const one of cases.filter(({ herd }) => herd.round === 1)) {
+        const at = lens(shotFor(one, screen), screen);
+        for (const lamb of one.herd.lambs) {
+          expect(at(ground(lamb.x, lamb.z)).y - at(ground(lamb.x, lamb.z, 0.9)).y, name(one, screen)).toBeGreaterThan(Math.min(screen.width, screen.height) <= 320 ? 12 : 19.5);
+        }
+      }
+    }
+  });
+
+  it("looks the way from Milo to them, and is left looking that way, so that they are before him as he sets off", () => {
+    for (const screen of HERDING) {
+      for (const one of cases) {
+        const middle = middleOf(one.herd);
+        const off = { x: middle.x - one.milo.x, z: middle.z - one.milo.z };
+        if (Math.hypot(off.x, off.z) < 4) continue;
+        const shot = shotFor(one, screen);
+        const looks = Math.atan2(shot.lookX - shot.x, shot.lookZ - shot.z);
+        expect(shot.leaves).toBeCloseTo(looks, 6);
+        const turned = Math.abs((((looks - Math.atan2(off.x, off.z)) * 180) / Math.PI + 540) % 360 - 180);
+        expect(turned, name(one, screen)).toBeLessThan(25);
+      }
+    }
+  });
+
+  it("has them all in the picture still, once it is back behind him", () => {
+    for (const screen of HERDING) {
+      for (const one of cases) {
+        const at = lens(after(one, screen), screen);
+        const beside = one.herd.lambs.filter((lamb) => Math.abs(at(ground(lamb.x, lamb.z, 0.5)).x - screen.width / 2) > screen.width / 2);
+        // Where he has just seen the last lamb in, one of the next six may graze beside him, out of a narrow picture.
+        expect(beside.length, name(one, screen)).toBeLessThanOrEqual(screen.width < screen.height && one.herd.round === 3 ? 1 : 0);
+        for (const lamb of one.herd.lambs) {
+          const { y } = at(ground(lamb.x, lamb.z, 0.5));
+          // Clear of the plate; on a screen held upright the farthest of them may be behind Lola's card till he comes nearer.
+          expect(y, name(one, screen)).toBeGreaterThan(screen.width > screen.height ? 73 : screen.height * 0.3);
+          expect(y, name(one, screen)).toBeLessThan(screen.height);
+        }
+      }
+    }
+  });
+
+  it("never has Lola standing before a lamb or before the way into its pen, nor once it is back behind Milo", () => {
+    const hides = (shot: ShotRuntime, point: THREE.Vector3) => {
+      // Where the line of sight passes nearest to her, and how high it is there.
+      const [toX, toZ] = [point.x - shot.x, point.z - shot.z];
+      const along = ((lola.x - shot.x) * toX + (lola.z - shot.z) * toZ) / (toX * toX + toZ * toZ);
+      if (along <= 0 || along >= 1) return false;
+      const aside = Math.hypot(shot.x + toX * along - lola.x, shot.z + toZ * along - lola.z);
+      return aside < 0.5 && shot.y + (point.y - shot.y) * along - terrainHeight(lola.x, lola.z) < tall;
+    };
+    for (const screen of HERDING) {
+      for (const one of cases) {
+        const [now, then] = [shotFor(one, screen), after(one, screen)];
+        expect(shown(one.herd).filter((point) => hides(now, point)), name(one, screen)).toEqual([]);
+        // From straight behind her a narrow screen has no other way to look that has them all in the picture: then she hides half a lamb at most.
+        expect(shown(one.herd).filter((point) => hides(then, point)).length, name(one, screen)).toBeLessThanOrEqual(screen.width < screen.height ? 4 : 0);
+      }
+    }
+  });
+
+  it("goes on looking the way it looked when he stands right among them", () => {
+    const [herd] = rounds;
+    const middle = middleOf(herd);
+    const milo = { ...middle, y: terrainHeight(middle.x, middle.z) };
+    for (const yaw of [0, 1.2, -2.5]) expect(headingFor({ herd, milo }, HERDING[0], { ...usual, yaw })).toBeCloseTo(yaw, 6);
+  });
+
+  it("shows only the lambs still to be brought home", () => {
+    const [, , herd] = rounds;
+    const home = { ...herd, lambs: herd.lambs.map((lamb, i) => (i < 4 ? { ...lamb, mode: "penned" as const, x: HERD_FIELD.pens[0].x, z: HERD_FIELD.pens[0].z } : lamb)) };
+    const left = { ...herd, lambs: herd.lambs.slice(4) };
+    const [milo] = spots;
+    expect(headingFor({ herd: home, milo }, HERDING[0])).toBeCloseTo(headingFor({ herd: left, milo }, HERDING[0]), 9);
+    expect(herdShot(home, 1, 844, 390, newShot())).toEqual(herdShot(left, 1, 844, 390, newShot()));
+  });
+
+  it("stands no further off than it has to: a seventh nearer, something would be out of the clear", () => {
+    for (const screen of HERDING) {
+      for (const one of cases) {
+        const shot = shotFor(one, screen);
+        // Never so near that a lamb would begin to melt away before the lens.
+        if (shown(one.herd).some((point) => point.distanceTo(new THREE.Vector3(shot.x, shot.y, shot.z)) < 5.2)) continue;
+        const nearer = { ...shot, x: shot.x + (shot.lookX - shot.x) / 7, y: shot.y + (shot.lookY - shot.y) / 7, z: shot.z + (shot.lookZ - shot.z) / 7 };
+        const at = lens(nearer, screen);
+        const out = shown(one.herd).map(at).some(({ x, y }) => x < screen.left + 16 || x > screen.right - 16 || y < screen.top + 16 || y > screen.foot - 16);
+        expect(out, name(one, screen)).toBe(true);
+      }
+    }
+  });
+});
+
 describe("a camera gliding after its shot", () => {
   const target: ShotRuntime = { x: 10, y: 5, z: -3, lookX: 12, lookY: 4, lookZ: 1 };
 
@@ -329,6 +509,13 @@ describe("a camera gliding after its shot", () => {
     expect(shot.lookX).toBeLessThan(12);
     expect(shot.lookX - 11).toBeGreaterThan(shot.x - 9);
     expect(SHOT_DAMP.look).toBeGreaterThan(SHOT_DAMP.position);
+  });
+
+  it("is left the way the shot it glides after is left, and keeps no other shot's way", () => {
+    for (const snap of [true, false]) {
+      expect(dampShot({ ...target }, { ...target, leaves: 1.2 }, 0.016, snap).leaves).toBe(1.2);
+      expect(dampShot({ ...target, leaves: 1.2 }, target, 0.016, snap).leaves).toBeUndefined();
+    }
   });
 
   it("cuts straight to a shot far away, rather than flying across the mountain to it", () => {

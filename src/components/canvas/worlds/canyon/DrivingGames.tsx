@@ -16,7 +16,7 @@ import { inUsualLetters } from "../../lib/usualLetters";
 import { newCarry } from "../peaks/carry";
 import type { Place } from "../peaks/rides";
 import { dampShot, newShot } from "../peaks/shots";
-import { CHASE_SHOT, PARK_SHOT, bayRowShot, carryInKart, chaseShot, fastShare, followHeading, jumpShot, kartPlace, leanIntoBend, rollWheel, showsBayRow, skittleShot } from "./drive";
+import { CHASE_SHOT, PARK_SHOT, SKITTLE_SHOT, bayRowShot, carryInKart, chaseShot, fastShare, followHeading, jumpShot, kartPlace, leanIntoBend, lookAside, pastTheCard, rollWheel, showsBayRow, skittleShot } from "./drive";
 import { drivingView, type DrawnKart } from "./drivingView";
 import { KART_WHEELS, type Driver } from "./karts";
 
@@ -127,6 +127,7 @@ export function DrivingGames() {
       h.heading = h.framed ? followHeading(h.heading, mine.yaw, dt) : mine.yaw;
       // While Kart Skittles asks about the skittles, the camera rises behind them to show every one to count, Milo's kart beyond them.
       const asks = played?.id === "skittles" ? played.state.sum : null;
+      const { width, height } = inUsualLetters(three.size);
       const counted = played?.id === "skittles" && asks ? played.state.pins : null;
       // While Park It!'s kart stands still, the camera rises over the apron to show the number on the floor of every bay.
       const overBays = played?.id === "parking" && showsBayRow(played.state);
@@ -136,14 +137,14 @@ export function DrivingGames() {
       if (played?.id === "jumps") jumpShot(mine, CANYON_JUMP, h.target, played.state.target, glance);
       else if (counted) {
         // Worked out once for each question and shape of screen: the skittles are framed where they were stood up.
-        const { width, height } = inUsualLetters(three.size);
         if (h.asked.sum !== asks || h.asked.width !== width || h.asked.height !== height) {
           h.asked = { sum: asks, width, height, shot: skittleShot(counted, CANYON_SKITTLES, width, height, newShot()) };
         }
         Object.assign(h.target, h.asked.shot);
       }
       else if (overBays) bayRowShot(CANYON_PARK, three.size.width / three.size.height, h.target);
-      else chaseShot(mine, h.heading, played?.id === "gates" ? CANYON_GATES.world : CANYON_ROADS, h.target, played?.id === "parking" ? PARK_SHOT : CHASE_SHOT, played?.id === "parking" ? 0 : fastShare(mine.speed, KART.top, calm));
+      else chaseShot(mine, h.heading, played?.id === "gates" ? CANYON_GATES.world : CANYON_ROADS, h.target, played?.id === "parking" ? PARK_SHOT : played?.id === "skittles" ? SKITTLE_SHOT : CHASE_SHOT, played?.id === "parking" ? 0 : fastShare(mine.speed, KART.top, calm));
+      if (played?.id === "skittles" && !counted) lookAside(h.target, pastTheCard(width, height));
       runtime.carry = h.carry;
       runtime.shot = dampShot(h.shot, h.target, dt, !h.framed);
       runtime.shotKeepsMilo = counted === null && !overBays && glance === 0;

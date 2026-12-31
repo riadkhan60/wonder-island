@@ -3,6 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { expDamp } from "@/game/core/math";
+import { once } from "@/game/core/once";
 import { consumeJump, input, readMove } from "@/game/input/input";
 import { asksTheWay, type FlightState } from "@/game/logic/eagleFlight";
 import type { RaceState } from "@/game/logic/sledRace";
@@ -11,11 +12,14 @@ import { ACTIVITY_HOSTS } from "@/game/logic/activities";
 import { IDLE } from "@/game/logic/kart";
 import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
+import { getWorld } from "@/game/world/worlds";
+import { getFriendModel } from "../../characters/friendParts";
+import { inUsualLetters } from "../../lib/usualLetters";
 import { actionView, type DrawnSled } from "./actionView";
 import { cableCar, riderPose } from "./cable";
 import { carryInCabin, carryOnRock, carryOnSkye, carryOnSled, newCarry } from "./carry";
 import { followSlide, newSlideTrack, skyePlace, sledPlace, slidingSled, type SkyePlace, type SlideTrack } from "./rides";
-import { climbShot, dampShot, flightShot, newShot, raceShot } from "./shots";
+import { climbShot, dampShot, flightShot, herdHeading, herdShot, newShot, raceShot } from "./shots";
 
 /**
  * How quickly things settle after what the game says, each a rate per
@@ -23,6 +27,12 @@ import { climbShot, dampShot, flightShot, newShot, raceShot } from "./shots";
  * after her place, and after how fast she is being steered up or down.
  */
 const SETTLE = { steer: 6, skyeTurn: 8, skyeRise: 5 } as const;
+
+/** Lola, who stands by the lambs' gate, and how tall she is. */
+const lola = once(() => {
+  const friend = getWorld("peaks").npcs.find((npc) => npc.id === ACTIVITY_HOSTS.herding)!;
+  return { ...friend, tall: getFriendModel(friend.species).height };
+});
 
 /** Who is not in their usual place while Skye flies Milo about, and at any other time. */
 const FLIER = [ACTIVITY_HOSTS.flying] as const;
@@ -44,6 +54,8 @@ export function ActionGames() {
     shot: newShot(),
     /** Whether a game framed the camera last frame; the first frame of a shot starts right on it. */
     framed: false,
+    /** Which way the picture looks as a round among the lambs begins. */
+    heading: 0,
     /** The steering as Milo leans with it. */
     steer: 0,
     /** The hold the stick pointed at last frame, so holding it there picks it only once. */
@@ -61,6 +73,7 @@ export function ActionGames() {
     () => () => {
       runtime.carry = null;
       runtime.shot = null;
+      runtime.shotKeepsMilo = true;
       runtime.away = NOBODY;
       actionView.skye = null;
       actionView.sleds = null;
@@ -69,7 +82,7 @@ export function ActionGames() {
     [],
   );
 
-  useFrame((_, rawDelta) => {
+  useFrame((three, rawDelta) => {
     const dt = Math.min(rawDelta, 0.1);
     const h = held.current;
     const now = runtime.time;
@@ -100,6 +113,7 @@ export function ActionGames() {
     const { activity, ride } = game;
     let carried = false;
     let framed = false;
+    h.target.leaves = undefined;
     if (activity) {
       const { carry, target } = h;
       switch (activity.game.id) {
@@ -123,9 +137,16 @@ export function ActionGames() {
           climbShot(carry, target);
           carried = framed = true;
           break;
-        case "herding":
-          // Among the lambs Milo walks about on his own feet, with the usual camera.
+        case "herding": {
+          // Among the lambs Milo walks about on his own feet, with the usual camera. Only as a round begins does the picture show them from close up, and it goes on looking that way.
+          const herd = activity.game.state;
+          if (!herd.shown) break;
+          const { width, height } = inUsualLetters(three.size);
+          if (!h.framed) h.heading = herdHeading(herd, runtime.view, lola(), lola().tall, width, height, runtime.camera);
+          herdShot(herd, h.heading, width, height, target);
+          framed = true;
           break;
+        }
       }
     } else if (ride) {
       carryInCabin(riderPose(ride, cableCar.bottomSide, now), h.carry);
@@ -150,6 +171,8 @@ export function ActionGames() {
     } else {
       runtime.shot = null;
     }
+    // Close to the lambs Milo is not in the picture, and nothing has to melt away before him.
+    runtime.shotKeepsMilo = !framed || activity?.id !== "herding";
     h.framed = framed;
   }, BEFORE_THE_CONTROLLER);
 

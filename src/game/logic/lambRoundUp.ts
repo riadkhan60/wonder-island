@@ -61,6 +61,9 @@ export interface Segment {
 export const HERD = {
   /** How long Lola takes to say what to do, before the lambs are Milo's to bring home. */
   readyTime: 1.5,
+  /** How long the picture shows where they are as a round begins, unless Milo sets off before: further than `sets` from where he stood. */
+  shows: 3,
+  sets: 0.3,
   /** The cheer when every lamb is home, before the round is over. */
   cheerTime: 2.5,
   /** How big a lamb is, from its middle: no fence comes nearer than this. */
@@ -140,6 +143,9 @@ export interface HerdState {
   /** The pens open this round, by bell. */
   open: Bell[];
   lambs: Lamb[];
+  /** Whether the picture still shows where the lambs are, as it does when a round begins, and where Milo stood then. */
+  shown: boolean;
+  stood: { x: number; z: number } | null;
   since: number;
   time: number;
 }
@@ -248,7 +254,7 @@ export function startHerd(round: number, seed: number, now: number, field: HerdF
       luck: Math.floor(rng() * 4294967296),
     });
   });
-  return { phase: "ready", round, cue: herdCue(round), open: plan.open, lambs, since: now, time: now };
+  return { phase: "ready", round, cue: herdCue(round), open: plan.open, lambs, shown: true, stood: null, since: now, time: now };
 }
 
 const MAX_STEP = 1 / 60;
@@ -276,6 +282,11 @@ function step(state: HerdState, t: number, dt: number, milo: { x: number; z: num
   if (s.phase === "ready" && t >= s.since + HERD.readyTime) {
     events.push({ type: "go" });
     s = { ...s, phase: "herd", since: t };
+  }
+  if (s.shown) {
+    const stood = s.stood ?? { x: milo.x, z: milo.z };
+    const began = s.phase === "ready" ? s.since : s.since - HERD.readyTime;
+    s = { ...s, stood, shown: t < began + HERD.shows && Math.hypot(milo.x - stood.x, milo.z - stood.z) <= HERD.sets };
   }
   const lambs = moveLambs(s, t, dt, milo, field, events);
   s = { ...s, lambs };

@@ -33,7 +33,7 @@ function run(from: Run, seconds: number, input: ActivityInput = HANDS, talking =
 
 /** The games that leave a quiet child to this. */
 const LEFT_TO_IT: readonly ActionGameId[] = [
-  "climbing", "gates", "jumps", "parcels", "parking", "skittles",
+  "climbing", "herding", "gates", "jumps", "parcels", "parking", "skittles",
   "digging", "stacking", "bridging", "weighing", "rolling", "piping",
   "coupling", "stopping", "shunting", "chiming", "routing",
   "charting", "paying", "sharing", "mooring", "tallying",
@@ -81,6 +81,18 @@ describe("what was asked, said again to a child who has gone quiet", () => {
     expect(back.say).toBe("Now for the ones still standing!");
   });
 
+  it("tells a child who leaves the lambs grazing how they are brought home, and not one who has a lamb on its way", () => {
+    // Milo stands outside the fence.
+    const still = run(begin("herding"), 3);
+    expect(still.asked.say).toBe("Round them up! Walk behind the lambs!");
+    expect(run(still, WAIT.again + 2).said.map((each) => each.text)).toEqual([still.asked.say]);
+    const { game } = still;
+    if (game.id !== "herding") throw new Error("not the round-up");
+    const trots: ActivityGame = { ...game, state: { ...game.state, lambs: game.state.lambs.map((lamb, i) => (i === 0 ? { ...lamb, mode: "trot" } : lamb)) } };
+    expect(tickAsked({ ...still.asked, quiet: WAIT.again }, still.now, trots).say).toBeNull();
+    expect(tickAsked({ ...still.asked, quiet: WAIT.again }, still.now, game).say).toBe(still.asked.say);
+  });
+
   it("hears nothing new in the hum of an engine, nor in help that lights up by itself", () => {
     const parcels = run(begin("parcels"), 6);
     const quiet = { ...parcels.asked, quiet: 9, again: 1 };
@@ -99,7 +111,7 @@ describe("what was asked, said again to a child who has gone quiet", () => {
   });
 
   it("keeps out of the games that call or see to a quiet child themselves", () => {
-    for (const id of ["racing", "laps", "herding", "steaming", "sailing", "reading", "telling", "coasting", "wheeling", "gearing", "landing"] as const) {
+    for (const id of ["racing", "laps", "steaming", "sailing", "reading", "telling", "coasting", "wheeling", "gearing", "landing"] as const) {
       expect(run(begin(id), WAIT.again + 10).said, id).toEqual([]);
     }
   });

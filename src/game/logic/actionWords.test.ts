@@ -14,18 +14,7 @@ import {
   type ActivityInput,
   type ActivityStep,
 } from "./activities";
-import {
-  activityWords,
-  againWords,
-  climbAskLine,
-  digAskLine,
-  flightCallLine,
-  plankAskLine,
-  raceCallLine,
-  wantGoesUp,
-  weighAskLine,
-  type ActionWords,
-} from "./actionWords";
+import { activityWords, againWords, climbAskLine, digAskLine, flightCallLine, herdAskLine, plankAskLine, raceCallLine, wantGoesUp, weighAskLine, type ActionWords } from "./actionWords";
 import { BRIDGING } from "./bridgeBuilder";
 import { nextNeeded, type Block, type StackState } from "./craneStack";
 import type { ClimbState } from "./abcClimb";
@@ -255,6 +244,15 @@ describe("the words of a mountain game", () => {
     expect(say({ game: "climbing", event: { type: "reach", row: 2, column: 1, letter: "C" } }, climb)).toEqual({ line: "C! Up you go!", tone: "good" });
     // Ringing the bell at the top is a big hooray, like the end of a race.
     expect(say({ game: "climbing", event: { type: "top" } }, climb)?.tone).toBe("cheer");
+  });
+
+  it("sends Milo off to the lambs, and tells how they are brought home, or whose pen is whose once both are open", () => {
+    const go = { game: "herding", event: { type: "go" } } as const;
+    expect(herdAskLine(["blue"])).toBe("Walk behind the lambs!");
+    expect(herdAskLine(["blue", "yellow"])).toBe("Blue bells, blue pen! Yellow bells, yellow pen!");
+    for (const open of [["blue"], ["blue", "yellow"]] as HerdState["open"][]) {
+      expect(activityWords(go, herding(open))).toEqual({ line: "Round them up!", say: `Round them up! ${herdAskLine(open)}`, tone: "go" });
+    }
   });
 
   it("counts the lambs in, one pen at a time when both are open", () => {

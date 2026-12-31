@@ -769,13 +769,15 @@ In every world:
     next; after two tries on a row the right hold glows. At the top Milo rings the bell and slides
     back down.
   - **The lamb round-up**, with Lola the llama. Milo walks about the meadow as he walks anywhere,
-    and the lambs trot away from him, so a child steers a lamb by walking round behind it. Each
-    lamb wears a blue or a yellow bell and goes into the pen of its own colour, and every lamb that
-    goes in is counted out loud. Three lambs come home to one pen in the first round, five in the
-    second and six, three of each colour, in the third, sorted into both pens. In the first round
-    a row of glowing dots runs from each lamb to its pen, in the second the pen glows, and in the
-    third the colours of the bells and the pens' rails show the way. A lamb that goes into the
-    other pen is turned gently out again.
+    and the lambs trot away from him, so a child steers a lamb by walking round behind it. As a
+    round begins the camera goes close to the lambs and their pen for a moment, or until Milo sets
+    off, and then looks their way from behind him. Lola's card tells how they are brought home:
+    "Walk behind the lambs!", or whose pen is whose. Each lamb wears a blue or a yellow bell and
+    goes into the pen of its own colour, and every lamb that goes in is counted out loud. Three
+    lambs come home to one pen in the first round, five in the second and six, three of each colour,
+    in the third, sorted into both pens. In the first round a row of glowing dots runs from each
+    lamb to its pen, in the second the pen glows, and in the third the colours of the bells and the
+    pens' rails show the way. A lamb that goes into the other pen is turned gently out again.
 - **Eight hidden gems**, part of the mountain from the start. One lies deep inside the crystal
   grotto, another by the start gate of the sled run.
 - **Eight cowbells**, each hanging from a little post at the back of a round stone, in an arc
@@ -870,7 +872,8 @@ In every world:
     and after the first Arlo asks a question, answered with a button on the screen: how many are
     left standing in the first round, how many fell in the second, and in the third, with two sets
     of ten, how many of the twenty are left. Three questions answered finish a round. While he asks,
-    every skittle is in the picture, and no card or button lies over any of them.
+    every skittle is in the picture, and no card or button lies over any of them. And from the start
+    line on, all the skittles still standing show above Milo's ears.
 - **Eight hidden gems**, part of the canyon from the start. One lies on top of the far wall of the
   canyon, another behind the start lines of the jump strip.
 - **Eight painted barrels** sunk in the sand in an arc west of the caravan, with the music box

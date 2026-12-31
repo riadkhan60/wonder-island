@@ -22,6 +22,7 @@ import {
   KART_SHADOW,
   PARK_SHOT,
   ROW_SHOT,
+  SKITTLE_SHOT,
   WHEEL_LOCK,
   bayRowShot,
   carryInKart,
@@ -33,6 +34,8 @@ import {
   kartShade,
   kartShadow,
   leanIntoBend,
+  lookAside,
+  pastTheCard,
   rollWheel,
   showsBayRow,
   skittleShot,
@@ -292,7 +295,7 @@ describe("the chase camera at the start of every driving game", () => {
       ...CANYON_JUMP.lines.map((x, i) => ({ game: `the Long Jump, line ${i + 1}`, spot: { x, z: CANYON_JUMP.z, yaw: Math.PI / 2 }, frame: CHASE_SHOT })),
       { game: "Parcel Post", spot: CANYON_POST.start, frame: CHASE_SHOT },
       { game: "Park It!", spot: CANYON_PARK.start, frame: PARK_SHOT },
-      { game: "Kart Skittles", spot: CANYON_SKITTLES.start, frame: CHASE_SHOT },
+      { game: "Kart Skittles", spot: CANYON_SKITTLES.start, frame: SKITTLE_SHOT },
     ];
     for (const { game, spot, frame } of starts) {
       const kart = parkedKart(spot, CANYON_ROADS);
@@ -609,6 +612,86 @@ describe("the camera at Kart Skittles while a question about the skittles is ask
     for (const state of questions.flat()) {
       const standing = state.pins.map((pin) => ({ ...pin, fell: 0 as const, yaw: 0 }));
       expect(skittleShot(state.pins, lane, 844, 390, newShot())).toEqual(skittleShot(standing, lane, 844, 390, newShot()));
+    }
+  });
+});
+
+describe("the camera while Milo drives at Arlo's skittles", () => {
+  const lane = CANYON_SKITTLES;
+  const skittleBox = bounds(corners(buildSkittle()));
+  const kart = parkedKart(lane.start, CANYON_ROADS);
+  const shotOn = ({ width, height }: { width: number; height: number }) => lookAside(chaseShot(kart, kart.yaw, CANYON_ROADS, newShot(), SKITTLE_SHOT), pastTheCard(width, height));
+  const ground = lane.world.support(lane.start.x, lane.start.z);
+  const goes = [1, 2, 3].flatMap((round) => Array.from({ length: 12 }, (_, seed) => startSkittles(round, seed + 1, 0, lane)));
+  /** Where a point is on the screen, in pixels from its top left corner. */
+  const onScreen = ({ width, height }: { width: number; height: number }) => {
+    const camera = lens(shotOn({ width, height }), width, height);
+    return (point: THREE.Vector3) => {
+      const seen = point.clone().project(camera);
+      return { x: ((seen.x + 1) / 2) * width, y: ((1 - seen.y) / 2) * height };
+    };
+  };
+  /** A point of the kart, or of Milo in it: `x` across it, `y` up from the ground and `z` along it. */
+  const place = { x: kart.x, y: kart.y, z: kart.z, yaw: kart.yaw, pitch: 0, roll: 0 };
+  const onKart = (x: number, y: number, z: number) => {
+    const at = placePoint(place, [x, y, z]);
+    return new THREE.Vector3(at.x, at.y, at.z);
+  };
+
+  it("shows every skittle whole above the tips of Milo's ears from the start line, on every shape of screen", () => {
+    for (const screen of ASKING) {
+      const at = onScreen(screen);
+      // Sitting in the kart, his ears reach 2 m up.
+      const ears = Math.min(...[-0.42, 0.42].flatMap((x) => [-0.45, 0.45].map((z) => at(onKart(x, 2, KART_SEAT.z + z)).y)));
+      for (const { pins } of goes) {
+        for (const pin of pins) expect(at(new THREE.Vector3(pin.x, ground, pin.z)).y, `on ${screen.width}x${screen.height}`).toBeLessThan(ears - 16);
+      }
+    }
+  });
+
+  it("has none of them under Arlo's card or the plate", () => {
+    for (const screen of ASKING) {
+      const at = onScreen(screen);
+      for (const { pins } of goes) {
+        for (const pin of pins) {
+          for (const side of [-skittleBox.max.x, skittleBox.max.x]) {
+            const head = at(new THREE.Vector3(pin.x + side * Math.cos(kart.yaw), ground + skittleBox.max.y, pin.z - side * Math.sin(kart.yaw)));
+            expect(head.x, `on ${screen.width}x${screen.height}`).toBeGreaterThan(screen.left);
+            // On a phone held upright what he says as a set begins takes one line, less than his question later on.
+            expect(head.y, `on ${screen.width}x${screen.height}`).toBeGreaterThan(screen.width < 500 ? 230 : screen.top);
+          }
+        }
+      }
+    }
+  });
+
+  it("looks straight down the lane but on the smallest phones, where the card comes to the middle of the screen", () => {
+    for (const { width, height } of ASKING) {
+      if (width === 568) expect(pastTheCard(width, height)).toBeGreaterThan(0.05);
+      else expect(pastTheCard(width, height), `on ${width}x${height}`).toBeLessThan(0.02);
+    }
+    // However narrow the window, the kart stays clear of the pedals.
+    for (let width = 340; width <= 568; width += 12) expect(pastTheCard(width, 320), `${width} wide`).toBeLessThanOrEqual(0.1);
+    // To the left of the way it goes, and from the same place, as far off and as high.
+    const straight = chaseShot(kart, kart.yaw, CANYON_ROADS, newShot(), SKITTLE_SHOT);
+    const aside = lookAside({ ...straight }, 0.1);
+    expect([aside.x, aside.y, aside.z, aside.lookY]).toEqual([straight.x, straight.y, straight.z, straight.lookY]);
+    const way = (one: ShotRuntime) => Math.atan2(one.lookX - one.x, one.lookZ - one.z);
+    expect(way(aside) - way(straight)).toBeCloseTo(0.1, 6);
+    expect(Math.hypot(aside.lookX - aside.x, aside.lookZ - aside.z)).toBeCloseTo(Math.hypot(straight.lookX - straight.x, straight.lookZ - straight.z), 6);
+  });
+
+  it("has the whole kart in the picture, down to its back wheels, and clear of the pedals", () => {
+    for (const screen of ASKING) {
+      const at = onScreen(screen);
+      for (const x of [-1, 1]) {
+        const tyre = at(onKart(x * (KART_WHEELS.rear.x + KART_WHEELS.rear.width / 2), 0, KART_WHEELS.rear.z - KART_WHEELS.rear.radius));
+        expect(tyre.y, `on ${screen.width}x${screen.height}`).toBeLessThan(screen.height * 0.95);
+        expect(tyre.x).toBeGreaterThan(screen.width * 0.02);
+        expect(tyre.x).toBeLessThan(screen.width * 0.98);
+        // Brake begins 190 px from the right edge on a screen wider than high.
+        if (screen.width > screen.height) expect(tyre.x, `on ${screen.width}x${screen.height}`).toBeLessThan(screen.width - 194);
+      }
     }
   });
 });

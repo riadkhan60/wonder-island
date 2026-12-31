@@ -8,7 +8,7 @@
  * drawing: the overlay draws them.
  */
 import { angleDelta } from "@/game/core/math";
-import { climbAskLine, flightCallLine, jumpAskLine, parcelAskLine, raceCallLine, skittleAskLine, wantGoesUp } from "@/game/logic/actionWords";
+import { climbAskLine, flightCallLine, herdAskLine, jumpAskLine, parcelAskLine, raceCallLine, skittleAskLine, wantGoesUp } from "@/game/logic/actionWords";
 import { climbHint, type ClimbState } from "@/game/logic/abcClimb";
 import { ACTIVITY_HOSTS, FLIGHT_COURSE, HERD_FIELD, roundCount, type ActivityEvent, type ActivityGame, type ActivityPress, type RoundCount } from "@/game/logic/activities";
 import { BRIDGING, bridgeGuide, plankLook, type BridgeState } from "@/game/logic/bridgeBuilder";
@@ -408,6 +408,11 @@ export function wayGuide(game: ActivityGame): { yaw: number } | null {
 
 export function taskCard(game: ActivityGame): TaskCard | null {
   switch (game.id) {
+    case "herding": {
+      // From the first moment of a round, while the picture shows where the lambs are.
+      const { phase, open } = game.state;
+      return phase === "ready" || phase === "herd" ? { who: ACTIVITY_HOSTS.herding, words: herdAskLine(open), sum: null, way: false } : null;
+    }
     case "gates":
     case "parking": {
       const { state } = game;
@@ -913,8 +918,8 @@ export function standsBeside(id: ActionGameId): boolean {
   return BESIDE.has(id);
 }
 
-/** Where something out in the world is counted, compared or measured while a friend asks: nothing may lie over any of it. */
-const COUNTED: ReadonlySet<ActionGameId> = new Set(["skittles", "paying", "sharing", "mooring", "tallying", "planting", "doubling", "slicing", "mirroring"]);
+/** Where something out in the world is counted, compared or measured while a friend asks: nothing may lie over any of it. The lambs are counted in, too, and run about before Milo, just where a card under the plate would be. */
+const COUNTED: ReadonlySet<ActionGameId> = new Set(["herding", "skittles", "paying", "sharing", "mooring", "tallying", "planting", "doubling", "slicing", "mirroring"]);
 
 /**
  * Whether a game keeps the friend's card and words out of the picture as the

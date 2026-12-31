@@ -392,6 +392,42 @@ function ofTypeIn(state: HerdState, id: string) {
   return state.lambs.find((l) => l.id === id)!.mode;
 }
 
+describe("the look at the lambs as a round begins", () => {
+  /** A round with Milo outside the fence, standing where `where` has him at each time. */
+  const looks = (where: (now: number) => Spot, seconds: number, round = 1) => {
+    let state = startHerd(round, 5, 0, FIELD);
+    const shown: { at: number; shown: boolean }[] = [{ at: 0, shown: state.shown }];
+    for (let now = DT; now < seconds; now += DT) {
+      state = tickHerd(state, now, where(now), FIELD).state;
+      shown.push({ at: now, shown: state.shown });
+    }
+    return shown;
+  };
+
+  it("shows them for a moment to a child who stands still, in every round, and then goes back to Milo", () => {
+    for (const round of [1, 2, 3]) {
+      for (const { at, shown } of looks(() => outside, HERD.shows + 3, round)) {
+        if (Math.abs(at - HERD.shows) > 2 * DT) expect(shown, `round ${round} at ${at.toFixed(2)}`).toBe(at < HERD.shows);
+      }
+    }
+  });
+
+  it("is over as soon as Milo sets off, whether or not Lola has said all she has to say, and does not come back when he stands still again", () => {
+    for (const setsOff of [0.4, HERD.readyTime + 0.5]) {
+      const walks = (now: number) => ({ x: outside.x - Math.max(0, Math.min(0.5, now - setsOff)) * WALK, z: outside.z });
+      for (const { at, shown } of looks(walks, HERD.shows)) {
+        if (at < setsOff) expect(shown, at.toFixed(2)).toBe(true);
+        if (at > setsOff + 0.25) expect(shown, at.toFixed(2)).toBe(false);
+      }
+    }
+  });
+
+  it("goes on for a moment after Lola's word to go, long enough to see where they are and never long enough to wait for", () => {
+    expect(HERD.shows).toBeGreaterThan(HERD.readyTime + 1);
+    expect(HERD.shows).toBeLessThanOrEqual(4);
+  });
+});
+
 describe("help", () => {
   it("shows each lamb the way to its pen in the first round, lights the pen in the second, and leaves the child to it in the third", () => {
     expect(herdCue(1)).toBe(2);

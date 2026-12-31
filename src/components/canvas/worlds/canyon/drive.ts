@@ -21,7 +21,7 @@ import type { Point2, Point3 } from "@/game/world/types";
 import { seatOn, type Place } from "../peaks/rides";
 import { BLOB_SHADOW_LIFT, blobSize } from "../../lib/materials";
 import { SHOT_DAMP } from "../peaks/shots";
-import { stageOver, stageShot, turnFor, type Stage } from "../city/stage";
+import { stageOf, stageOver, stageShot, turnFor, type Stage } from "../city/stage";
 import { KART_HANDS, KART_SEAT, KART_WHEELS } from "./karts";
 import { BAY_FLOOR, BAY_FLOOR_RISE, SKITTLE } from "./pieces";
 
@@ -211,6 +211,33 @@ export const CHASE_SHOT = {
 
 /** For parking: higher up and further back, looking down near the kart, so the lines of the bays round it show. */
 export const PARK_SHOT: { readonly [key in keyof typeof CHASE_SHOT]: number } = { ...CHASE_SHOT, back: 6.4, up: 4.6, ahead: 1.5, lookUp: 0 };
+
+/** For driving at Arlo's skittles, from the start line too: far enough back and high enough up that all of them show above Milo's ears. */
+export const SKITTLE_SHOT: { readonly [key in keyof typeof CHASE_SHOT]: number } = { ...CHASE_SHOT, back: 6, up: 3.6, ahead: 4, lookUp: 1 };
+
+/**
+ * How far to the left of the way he goes the camera looks while Milo drives
+ * at the skittles. The leftmost of them shows up to `side` half heights of
+ * the screen left of the middle. On nearly every screen that is clear of
+ * Arlo's card; on the smallest phones the card comes to the middle, and the
+ * camera turns just enough to bring them out from under it, but never by more
+ * than `most`: the kart must not come under the pedals.
+ */
+const PAST_THE_CARD = { side: 0.34, most: 0.1 } as const;
+
+export function pastTheCard(width: number, height: number): number {
+  const aspect = width / height;
+  const under = stageOf(width, height).left * aspect + PAST_THE_CARD.side;
+  return under <= 0 ? 0 : Math.min(PAST_THE_CARD.most, Math.atan(under * Math.tan((viewAngle(aspect) * Math.PI) / 360)));
+}
+
+/** Turns where a shot looks to the left by this much, from the same place. */
+export function lookAside(shot: ShotRuntime, by: number): ShotRuntime {
+  const [toX, toZ] = [shot.lookX - shot.x, shot.lookZ - shot.z];
+  shot.lookX = shot.x + toX * Math.cos(by) + toZ * Math.sin(by);
+  shot.lookZ = shot.z + toZ * Math.cos(by) - toX * Math.sin(by);
+  return shot;
+}
 
 /** How fast looks fast: at top speed the camera is this much further back and its lens this much wider, in degrees, and a kart leans this far into its bends. */
 export const FAST = { back: 1, wider: 5, lean: (4 * Math.PI) / 180 } as const;

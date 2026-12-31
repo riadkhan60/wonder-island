@@ -1,17 +1,23 @@
 /**
  * Where the camera watches from while Milo races, flies and climbs: behind
  * his sled down the run, behind Skye in the sky, and out in front of the
- * climbing rock. Each shot is worked out from where he is, and the camera
- * glides after it, so it never jerks about with him.
+ * climbing rock; and as a round of the lamb round-up begins, close to the
+ * lambs. Each shot is worked out from where he is, and the camera glides
+ * after it, so it never jerks about with him.
  */
+import { CAMERA, viewAngle } from "@/game/config/player";
 import { expDamp, smoothstep } from "@/game/core/math";
+import { HERD_FIELD } from "@/game/logic/activities";
+import { orbit } from "@/game/logic/cameraGlide";
+import { mouthOf, type HerdState } from "@/game/logic/lambRoundUp";
 import type { Side, Sled } from "@/game/logic/sledRace";
 import type { ShotRuntime } from "@/game/state/runtime";
 import { CLIMBING_WALL } from "@/game/world/peaks/courses";
 import { RUN_FORKS, RUN_TRACK } from "@/game/world/peaks/run";
 import { terrainHeight } from "@/game/world/peaks/terrain";
 import { poseAt, type TrackPose } from "@/game/world/track";
-import type { Point3 } from "@/game/world/types";
+import type { Point2, Point3 } from "@/game/world/types";
+import { stageOf, stageShot, type Stage } from "../city/stage";
 import { localPoint, placePoint, sledPlace, type Place } from "./rides";
 
 export function newShot(): ShotRuntime {
@@ -126,6 +132,120 @@ export function climbShot(milo: Point3, out: ShotRuntime): ShotRuntime {
 }
 
 /**
+ * As a round of Lola's round-up begins, the picture shows what the lambs look
+ * like, where they are and where they go: from as near as it can be for every
+ * lamb still to be brought home and the way into each open pen to lie in the
+ * part of the screen that is free, seen the way Milo has to go to them and
+ * tipped `pitch` radians down. A lamb is `wide` to either side and `high`.
+ *
+ * On a screen wider than high that part is right of Lola's card, left of the
+ * jump button (`button`, from the right edge), under the plate (`plate`, or
+ * `rows` where a narrow window breaks it in two) and down to the foot. On one
+ * held upright it lies between Lola's words (`words`, less far down on a
+ * tablet) and the stick (`stick`, from the foot).
+ *
+ * Lola, whom he has just talked with, may well stand between Milo and the
+ * lambs, `reach` round the middle. Then the picture looks past her, turned by
+ * the first of `turns` with which she hides nothing, neither now nor when the
+ * camera is back behind Milo and goes on looking that way. When he is nearer
+ * than `among` to the middle of the lambs, there is no telling which way they
+ * are, and it goes on looking as it looked before.
+ */
+export const HERD_SHOT = {
+  pitch: 0.45,
+  wide: 0.5,
+  high: 0.95,
+  clear: { button: 122, plate: 81, rows: 116, narrow: 640, foot: 12, words: 284, tablet: 250, stick: 162 },
+  among: 3,
+  reach: 0.6,
+  turns: [0, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3, 0.4, -0.4],
+} as const;
+
+/** The part of the screen that is free while the round-up goes on. */
+function herdStage(width: number, height: number): Stage {
+  const { button, plate, rows, narrow, foot, words, tablet, stick } = HERD_SHOT.clear;
+  const stage = stageOf(width, height);
+  const from = (top: number, below: number) => ({ top: 1 - (top / height) * 2, bottom: (below / height) * 2 - 1 });
+  return width >= height
+    ? { ...stage, right: 1 - (button / width) * 2, ...from(width < narrow ? rows : plate, foot) }
+    : { ...stage, ...from(width < narrow ? words : tablet, stick) };
+}
+
+/** What the picture has to show of a round-up: the lambs not yet home, and the ways into the open pens. */
+function herdSpots(herd: HerdState): Point3[] {
+  const spots: Point3[] = [];
+  const spot = (x: number, z: number, up: number) => spots.push({ x, y: terrainHeight(x, z) + up, z });
+  for (const lamb of herd.lambs) {
+    if (lamb.mode === "penned") continue;
+    for (const side of [-HERD_SHOT.wide, HERD_SHOT.wide]) {
+      for (const up of [0, HERD_SHOT.high]) {
+        spot(lamb.x + side, lamb.z, up);
+        spot(lamb.x, lamb.z + side, up);
+      }
+    }
+  }
+  for (const pen of HERD_FIELD.pens) {
+    if (!herd.open.includes(pen.bell)) continue;
+    const mouth = mouthOf(pen);
+    spot(mouth.x, mouth.z, 0);
+  }
+  return spots;
+}
+
+/** Whether somebody standing at `who`, `tall` high, is before `point` as it is seen from the camera. */
+function standsBefore(shot: ShotRuntime, who: Point3, tall: number, point: Point3): boolean {
+  const toX = point.x - shot.x;
+  const toZ = point.z - shot.z;
+  const along = ((who.x - shot.x) * toX + (who.z - shot.z) * toZ) / (toX * toX + toZ * toZ);
+  if (along <= 0 || along >= 1) return false;
+  if (Math.hypot(shot.x + toX * along - who.x, shot.z + toZ * along - who.z) > HERD_SHOT.reach) return false;
+  return shot.y + (point.y - shot.y) * along < who.y + tall;
+}
+
+/** Whether a point is beyond the right or the left edge of the picture, or as good as. */
+function beside(shot: ShotRuntime, aspect: number, point: Point3): boolean {
+  const [inX, inZ] = [shot.lookX - shot.x, shot.lookZ - shot.z];
+  const flat = Math.hypot(inX, inZ);
+  const [toX, toZ] = [point.x - shot.x, point.z - shot.z];
+  const ahead = (toX * inX + toZ * inZ) / flat;
+  const across = Math.abs(toX * inZ - toZ * inX) / flat;
+  return across > ahead * Math.tan((viewAngle(aspect) * Math.PI) / 360) * aspect * 0.9;
+}
+
+/** Which way the picture looks as a round begins with Milo at `milo` and Lola, `tall` high, at `lola`; `camera` is how the usual one behind Milo stands. */
+export function herdHeading(herd: HerdState, milo: Point3, lola: Point3, tall: number, width: number, height: number, camera: { yaw: number; pitch: number; distance: number }): number {
+  const left = herd.lambs.filter((lamb) => lamb.mode !== "penned");
+  const middle: Point2 = { x: 0, z: 0 };
+  for (const lamb of left) {
+    middle.x += lamb.x / left.length;
+    middle.z += lamb.z / left.length;
+  }
+  const [toX, toZ] = [middle.x - milo.x, middle.z - milo.z];
+  if (left.length === 0 || Math.hypot(toX, toZ) < HERD_SHOT.among) return camera.yaw;
+  const straight = Math.atan2(toX, toZ);
+  const aspect = width / height;
+  const spots = herdSpots(herd);
+  const [now, then] = [newShot(), newShot()];
+  const eyes = { x: milo.x, y: milo.y + CAMERA.targetHeight, z: milo.z };
+  const far = camera.distance * (aspect < 1 ? CAMERA.portraitDistance / CAMERA.distance : 1);
+  let [heading, least] = [straight, Infinity];
+  for (const by of HERD_SHOT.turns) {
+    herdShot(herd, straight + by, width, height, now);
+    orbit(eyes, straight + by, camera.pitch, far, then);
+    const lost = spots.filter((spot) => standsBefore(now, lola, tall, spot) || standsBefore(then, lola, tall, spot) || beside(then, aspect, spot)).length;
+    if (lost < least) [heading, least] = [straight + by, lost];
+    if (lost === 0) break;
+  }
+  return heading;
+}
+
+export function herdShot(herd: HerdState, heading: number, width: number, height: number, out: ShotRuntime): ShotRuntime {
+  stageShot(herdSpots(herd), [], width / height, herdStage(width, height), { yaw: heading, pitch: HERD_SHOT.pitch }, out);
+  out.leaves = heading;
+  return out;
+}
+
+/**
  * How quickly the camera glides after its shot: where it is, and, a little
  * quicker, the point it looks at. A shot further off than `jump` metres is cut
  * to straight away, as when a race starts again at the top of the run.
@@ -140,6 +260,7 @@ function copyShot(to: ShotRuntime, from: ShotRuntime): ShotRuntime {
   to.lookY = from.lookY;
   to.lookZ = from.lookZ;
   to.wider = from.wider;
+  to.leaves = from.leaves;
   return to;
 }
 
@@ -153,5 +274,6 @@ export function dampShot(shot: ShotRuntime, target: ShotRuntime, dt: number, sna
   shot.lookY = expDamp(shot.lookY, target.lookY, SHOT_DAMP.look, dt);
   shot.lookZ = expDamp(shot.lookZ, target.lookZ, SHOT_DAMP.look, dt);
   shot.wider = expDamp(shot.wider ?? 0, target.wider ?? 0, SHOT_DAMP.position, dt);
+  shot.leaves = target.leaves;
   return shot;
 }

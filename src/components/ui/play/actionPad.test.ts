@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { createRng, pick } from "@/game/core/rng";
 import { pressesFor, type PressKeys } from "@/game/logic/actionInput";
-import { climbAskLine, flightCallLine, jumpAskLine, parcelAskLine, placeWord, raceCallLine, skittleAskLine } from "@/game/logic/actionWords";
+import { climbAskLine, flightCallLine, herdAskLine, jumpAskLine, parcelAskLine, placeWord, raceCallLine, skittleAskLine } from "@/game/logic/actionWords";
 import { answerActivity, FLIGHT_COURSE, pickActivityHold, pressActivity, roundCount, startActivity, tickActivity, type ActivityEvent, type ActivityGame, type ActivityPress } from "@/game/logic/activities";
 import { BRIDGING, bridgeGuide } from "@/game/logic/bridgeBuilder";
 import { CANYON_POST } from "@/game/logic/canyonDriving";
@@ -11,6 +11,7 @@ import { DIGGING, digGuide } from "@/game/logic/diggerDig";
 import { upcomingSite } from "@/game/logic/eagleFlight";
 import { IDLE, parkedKart, type KartInput } from "@/game/logic/kart";
 import { SKITTLES } from "@/game/logic/kartSkittles";
+import type { HerdState } from "@/game/logic/lambRoundUp";
 import { lapsFor, type CupState } from "@/game/logic/lapRace";
 import { JUMP, padLabel } from "@/game/logic/longJump";
 import { PARCELS, postGuide } from "@/game/logic/parcelPost";
@@ -547,7 +548,17 @@ describe("the task on screen in a driving game", () => {
 
   it("is not there in the Canyon Cup, nor in the mountain games, which have calls of their own", () => {
     expect(taskCard(begun("laps", 1).game)).toBeNull();
-    for (const id of ["racing", "flying", "climbing", "herding"] as const) expect(taskCard(startActivity(id, 1, 4, 0)), id).toBeNull();
+    for (const id of ["racing", "flying", "climbing"] as const) expect(taskCard(startActivity(id, 1, 4, 0)), id).toBeNull();
+  });
+
+  it("is Lola's word on how the lambs are brought home, from the first moment of a round for as long as one is still out", () => {
+    for (const round of [1, 2, 3]) {
+      const game = startActivity("herding", round, 4, 0);
+      if (game.id !== "herding") throw new Error("not the round-up");
+      const during = (phase: HerdState["phase"]) => taskCard({ id: "herding", state: { ...game.state, phase } });
+      for (const phase of ["ready", "herd"] as const) expect(during(phase), `${round} ${phase}`).toEqual({ who: "lola", words: herdAskLine(game.state.open), sum: null, way: false });
+      for (const phase of ["cheer", "done"] as const) expect(during(phase), `${round} ${phase}`).toBeNull();
+    }
   });
 });
 

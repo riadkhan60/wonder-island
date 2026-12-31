@@ -34,6 +34,8 @@ function childsTurn(game: ActivityGame): boolean | null {
   switch (game.id) {
     case "climbing":
       return game.state.phase === "choose";
+    case "herding":
+      return game.state.phase === "herd" && !game.state.lambs.some((lamb) => lamb.mode === "trot");
     case "gates":
     case "parcels":
     case "parking":
@@ -89,8 +91,8 @@ export function heardAsked(asked: Asked, events: readonly ActivityEvent[], game:
     // The hum of an engine is no news.
     if (event.event.type === "kart") continue;
     const words = activityWords(event, game);
-    // The skittles are bowled at with a word to go, as a race is begun, and asked about afterwards: both are to be done.
-    const asks = words?.tone === "call" || (event.game === "skittles" && words?.tone === "go");
+    // The skittles are bowled at with a word to go, as a race is begun, and asked about afterwards: both are to be done. And with such a word the lambs are gone after.
+    const asks = words?.tone === "call" || ((event.game === "skittles" || event.game === "herding") && words?.tone === "go");
     const say = asks && words ? (words.say ?? words.line) : next.say;
     // Help that lights up by itself does not make the while any less quiet.
     next = event.event.type === "glow" ? { ...next, say } : { ...next, say, quiet: 0, again: 0 };

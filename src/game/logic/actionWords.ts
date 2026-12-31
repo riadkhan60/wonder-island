@@ -245,6 +245,11 @@ function levelLine(show: LoadShow, weight: number): string {
   return `Level! ${capitalised(numberWord(weight))} and ${numberWord(weight)}, just the same!`;
 }
 
+/** What Lola's card says: how lambs are brought home and, once both pens are open, that each bell has a pen of its own colour. */
+export function herdAskLine(open: readonly Bell[]): string {
+  return open.length > 1 ? "Blue bells, blue pen! Yellow bells, yellow pen!" : "Walk behind the lambs!";
+}
+
 /** What is said about something that just happened in an action game, or null for things that pass quietly. */
 export function activityWords(activity: ActivityEvent, game: ActivityGame): ActionWords | null {
   switch (activity.game) {
@@ -331,7 +336,7 @@ export function activityWords(activity: ActivityEvent, game: ActivityGame): Acti
       const event = activity.event;
       switch (event.type) {
         case "go":
-          return { line: "Round them up!", tone: "go" };
+          return { line: "Round them up!", say: `Round them up! ${herdAskLine(game.id === "herding" ? game.state.open : [])}`, tone: "go" };
         case "trot":
           return null;
         case "in": {
