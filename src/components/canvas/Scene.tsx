@@ -36,6 +36,7 @@ import { sharedUniforms } from "./lib/materials";
 import { SceneWorldProvider } from "./lib/sceneWorld";
 import { isWatched, slowFramesCount, tooFewFrames, useQuality } from "./lib/useQuality";
 import { MinigameStage } from "./minigames/MinigameStage";
+import { Picture } from "./upgrades/Picture";
 import { Balloon } from "./world/Balloon";
 import { Chimes } from "./world/Chimes";
 import { JobColliders, Jobs } from "./world/Jobs";
@@ -271,6 +272,7 @@ export function Scene() {
         <ChapterScenes stage={stage} />
       )}
       <CameraControls />
+      <Picture />
     </>
   );
 }

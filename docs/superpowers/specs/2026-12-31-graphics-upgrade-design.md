@@ -64,6 +64,8 @@ up under it, the ten. Both can be used in the middle of a game, and the picture 
   writes anew for everything there is, such as the haze, are changed in there as well and nowhere else.
 - `src/components/canvas/lib/useUpgrades.ts`: `useUpgrades()` for components, like `useQuality()`.
 - `src/components/canvas/upgrades/`: one file, or a few, for each upgrade. `patches.ts` lists what they add to shaders, in order.
+  `marks.ts` tells a shader what it is drawing, `room.ts` says how much each island has left for what is added, and
+  `Picture.tsx` draws the picture in steps while something has to be drawn beside it.
 - What a thing is made of is remembered by its corners: whatever is painted in a colour that a palette calls a plank, a leaf or a
   lamp carries that along (the attribute `made`; `lib/surfaces.ts` holds the list, and each palette tells its colours at its end).
   So the shaders can give wood its grain and let the sun through a leaf, and `<Instanced>` can grow leaves on a crown, without any
