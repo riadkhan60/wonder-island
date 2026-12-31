@@ -50,6 +50,12 @@ describe("the picture on a friend's card", () => {
     expect(cardPicture({ ...game, state: over })).toMatchObject({ steps: null, bridged: true });
   });
 
+  it("shows the lowest or the highest where that is asked for, and nothing where it is neither", () => {
+    const game = start("landing", 3);
+    for (const end of ["lowest", "highest"] as const) expect(cardPicture({ ...game, state: { ...game.state, rule: { kind: end } } })).toEqual({ kind: "pick", end });
+    expect(cardPicture({ ...game, state: { ...game.state, rule: { kind: "between", low: 300, high: 700 } } })).toBeNull();
+  });
+
   it("never tells what the child is to find out", () => {
     // Who will be at the top of the wheel, how heavy a sack is, how many rows a handful of seeds makes.
     expect(cardPicture(start("wheeling", 3))).toBeNull();

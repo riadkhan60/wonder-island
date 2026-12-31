@@ -540,6 +540,24 @@ describe("help with a sum", () => {
     expect(of(slips.events, "glow")).toEqual([]);
   });
 
+  it("does not come to a kart that is on its way: the time counts only while it stands or drives away from the bay", () => {
+    const state = begun(1, 11);
+    const bay = bays[answerBay(state)];
+    /** The kart so far in front of the bay, facing it or turned away, at full pace: put back there again and again. */
+    const spell = (yaw: number) => {
+      let s = state;
+      const seen: string[] = [];
+      for (let i = 0; i < (PARKING.glowTime + 5) * 10; i++) {
+        const on = tickPark({ ...s, kart: { ...s.kart, x: bay.x, z: bay.z + 25, yaw, speed: 6 } }, s.time + 0.1, GO, OPEN);
+        s = on.state;
+        seen.push(...told(on.events).map((event) => event.type));
+      }
+      return seen;
+    };
+    expect(spell(NORTH)).toEqual([]);
+    expect(spell(0)).toEqual(["glow"]);
+  });
+
   it("is cleared away once the kart is parked rightly, and its long while begins again", () => {
     const state = begun(1, 11);
     const waited = play(state, idle, PARKING.glowTime + 1);

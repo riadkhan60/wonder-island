@@ -187,6 +187,12 @@ describe("what is said in the railway's games", () => {
     for (const kind of ["steaming ease", "steaming wobble", "coupling slip", "coupling nudge", "stopping slip", "shunting slip", "chiming slip", "routing slip", "routing nudge", "coupling glow", "stopping glow", "shunting glow", "chiming glow", "routing glow"]) expect(said, kind).toContain(kind);
   });
 
+  it("speaks of a wobble only as long as the race has it told, and after that lets it be a sound", () => {
+    const race = startActivity("steaming", 1, 1, 0);
+    expect(activityWords({ game: "steaming", event: { type: "wobble", told: true } }, race)?.line).toBe("Wibble, wobble! Brake before the bend!");
+    expect(activityWords({ game: "steaming", event: { type: "wobble", told: false } }, race)).toBeNull();
+  });
+
   it("never tells a child they are wrong, hurries nobody, and keeps every line short", () => {
     for (const { words } of lines()) {
       expect(words.line, words.line).not.toMatch(/\b(wrong|bad|fail|failed|lost|lose|late|hurry|quick|mistake|missed|no|not|undefined|null|NaN)\b/i);

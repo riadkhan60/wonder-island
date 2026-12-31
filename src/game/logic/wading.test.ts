@@ -3,7 +3,7 @@ import { polylineDistance } from "@/game/world/curves";
 import { STREAM } from "@/game/world/town/sites";
 import { CANYON_ROADS } from "./canyonDriving";
 import { CASTLE_PARK } from "./castleSite";
-import { IDLE, parkedKart, stepKart, type KartWorld } from "./kart";
+import { IDLE, KART, parkedKart, shoreOf, stepKart, tooDeep, type KartWorld } from "./kart";
 import { standingPony, stepPony } from "./pony";
 import { TOWN_ROADS } from "./townSite";
 
@@ -40,6 +40,31 @@ describe("how far a vehicle goes into the sea", () => {
       expect(wet).toBeGreaterThan(12);
     });
   }
+
+  it("is another matter in the town's stream: the digger goes down into its bed, and backs out of it again", () => {
+    const depths = STREAM.points.slice(1).map((to, i) => {
+      const from = STREAM.points[i];
+      const across = Math.atan2(to.x - from.x, to.z - from.z) + Math.PI / 2;
+      const [x, z] = [(from.x + to.x) / 2, (from.z + to.z) / 2];
+      let kart = parkedKart({ x: x - 9 * Math.sin(across), z: z - 9 * Math.cos(across), yaw: across }, TOWN_ROADS);
+      let deepest = 0;
+      for (let k = 0; k < 360; k++) {
+        ({ kart } = stepKart(kart, { ...IDLE, throttle: 1 }, 1 / 60, TOWN_ROADS));
+        deepest = Math.min(deepest, TOWN_ROADS.ground(kart.x, kart.z));
+      }
+      return deepest;
+    });
+    expect(depths.filter((deepest) => deepest < 2 * KART.wade).length, `${depths}`).toBeGreaterThan(2);
+  });
+
+  it("lets out whoever has come down that stream and stands deeper in the sea than anybody gets by themselves", () => {
+    const bay: Pick<KartWorld, "ground" | "deepWater" | "shore"> = { ground: (x) => (100 - x) / 20, deepWater: -2, shore: shoreOf(() => 100, KART.wade) };
+    expect(tooDeep(bay, 112, 0)).toBe(true);
+    expect(tooDeep(bay, 112, 0, -0.65)).toBe(false);
+    expect(tooDeep(bay, 114, 0, -0.65)).toBe(true);
+    // A pond in the middle of the island is no sea.
+    expect(tooDeep({ ...bay, ground: () => -0.8 }, 50, 0)).toBe(false);
+  });
 
   it("is up to her knees for Domino", () => {
     let wet = 0;

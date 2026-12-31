@@ -96,6 +96,26 @@ describe("a scoop on a free ride in the digger", () => {
     expect(state.scoop).toBeUndefined();
   });
 
+  it("reaches only for ground as high as its own tracks, not into a hole and not onto a bank", () => {
+    const here = { x: 0, z: 0, yaw: 0 };
+    for (const beyond of [-1.5, 1.2]) {
+      const slew = digSpot(here, flat({ support: (_x, z) => (z > 1 ? beyond : 0) }), 0)!;
+      for (const out of FREE_SCOOP.passes) expect(Math.cos(slew) * out, `${beyond}`).toBeLessThanOrEqual(1);
+      expect(digSpot(here, flat({ support: (x, z) => (Math.hypot(x, z) > 1 ? beyond : 0) }), 0)).toBeNull();
+    }
+    // A slope that the tracks climb easily is neither.
+    expect(digSpot(here, flat({ support: (_x, z) => 0.12 * z }), 0)).toBe(0);
+  });
+
+  it("waits with its arm folded up while the digger is in the air", () => {
+    const world = flat();
+    const seat = seated(world);
+    const jumping = { ...seat, kart: { ...seat.kart, y: 0.6, lift: 1, airborne: true } };
+    const { state, events } = tickDigger(jumping, STEP, SCOOP, world, 0.6);
+    expect(does(events)).toEqual([]);
+    expect(state.scoop).toBeUndefined();
+  });
+
   it("digs straight ahead in the town's own bay, and never where a friend or a house stands", () => {
     expect(digSpot(DIGGER_HOME, TOWN_ROADS, TOWN_ROADS.support(DIGGER_HOME.x, DIGGER_HOME.z))).toBe(0);
     let turned = 0;

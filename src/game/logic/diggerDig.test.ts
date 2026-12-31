@@ -337,6 +337,22 @@ describe("Digger Dig", () => {
     expect(digGlow(fourth.state)).toBe("truck");
   });
 
+  it("does not light the way for a digger that is on it: only the time it stands or goes away from there counts", () => {
+    const start = begun();
+    const driving = (yaw: number) => {
+      let s = start;
+      const events: DigEvent[] = [];
+      for (let i = 0; i < 40; i++) {
+        const on = run({ ...s, kart: { ...start.kart, yaw } }, 1.5, GO);
+        s = on.state;
+        events.push(...on.events);
+      }
+      return told(events);
+    };
+    expect(driving(EAST)).toEqual([]);
+    expect(driving(-EAST)).toEqual([{ type: "glow" }]);
+  });
+
   it("makes up no more than a tenth of a second for a long pause", () => {
     const game = begun();
     const later = tickDig(game, game.time + 100, IDLE, COURSE);

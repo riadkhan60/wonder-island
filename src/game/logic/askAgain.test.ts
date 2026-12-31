@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { heardAsked, nothingAsked, stirredAsked, tickAsked, type Asked } from "./askAgain";
-import { pressActivity, startActivity, tickActivity, type ActivityGame, type ActivityInput } from "./activities";
+import { pressActivity, startActivity, tickActivity, type ActivityEvent, type ActivityGame, type ActivityInput } from "./activities";
 import type { ActionGameId } from "@/game/world/types";
 import { WAIT } from "./waiting";
 
@@ -79,6 +79,23 @@ describe("what was asked, said again to a child who has gone quiet", () => {
     // An older question is still kept when the kart is back at the start.
     const back = heardAsked({ ...begun.asked, say: "How many are left?" }, [{ game: "skittles", event: { type: "back", go: 2 } }], game);
     expect(back.say).toBe("Now for the ones still standing!");
+  });
+
+  it("hears nothing new in the hum of an engine, nor in help that lights up by itself", () => {
+    const parcels = run(begin("parcels"), 6);
+    const quiet = { ...parcels.asked, quiet: 9, again: 1 };
+    expect(heardAsked(quiet, [{ game: "parcels", event: { type: "kart", event: { type: "bump", x: 0, z: 0, speed: 2 } } }], parcels.game)).toEqual(quiet);
+    const stacking = run(begin("stacking"), 6);
+    const { say } = stacking.asked;
+    expect(heardAsked({ ...quiet, say }, [{ game: "stacking", event: { type: "glow", why: "quiet" } } as unknown as ActivityEvent], stacking.game)).toMatchObject({ say, quiet: 9, again: 1 });
+  });
+
+  it("has nothing more to ask once the round is won", () => {
+    const { game, asked } = run(begin("climbing"), 6);
+    if (game.id !== "climbing") throw new Error("not the rock");
+    expect(asked.say).not.toBeNull();
+    const top: ActivityGame = { ...game, state: { ...game.state, phase: "top" } };
+    expect(heardAsked({ ...asked, quiet: 5 }, [{ game: "climbing", event: { type: "top" } }], top)).toMatchObject({ say: null, quiet: 0, again: 0 });
   });
 
   it("keeps out of the games that call or see to a quiet child themselves", () => {

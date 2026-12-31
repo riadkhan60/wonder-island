@@ -252,7 +252,7 @@ export function padGlance(state: JumpState): number {
   const { go, rest, back } = JUMP.glance;
   const after = state.played - state.since;
   // `quiet` is as long as the wait itself only while nothing has been pressed.
-  if (state.phase !== "aim" || state.misses > 0 || !state.said || state.quiet < after - TICK || after >= go + rest + back) return 0;
+  if (state.phase !== "aim" || state.misses > 0 || !state.said || state.quiet < after - TICK) return 0;
   const share = Math.max(0, Math.min(1, after / go, (go + rest + back - after) / back));
   return share * share * (3 - 2 * share);
 }
