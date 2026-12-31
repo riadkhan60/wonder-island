@@ -130,7 +130,7 @@ need the built game and `'?debug'`. Each says at its top what can be asked of it
 
 | Script | What it tells |
 | --- | --- |
-| `same-play.js` | that a look changes nothing but the picture: it plays the same ten seconds twice, on foot, in a kart or swimming (`PLAY=`), with the same presses, the same dice and a clock that ticks evenly (`steady.js`), and compares where Milo is and everything the game counts, moment by moment. It ends with an error at the first number that differs |
+| `same-play.js` | that a look changes nothing but the picture: it plays the same ten seconds twice, on foot, in a kart or swimming (`PLAY=`), with the same presses, the same dice and a clock that ticks evenly (`steady.js`), and compares where Milo is and everything the game counts, moment by moment. It ends with an error at the first number that differs. With `LOSE=1` the graphics are taken away from the page in the middle and given back, as a phone does while another app is in front |
 | `both-looks.js` | what a look changes: pictures of the same places at the same moment with the old look and with the new one, and what each costs to draw. `ONLY=softShadows` shows one upgrade by itself |
 | `look-cost.js` | how much longer a picture takes with it: the two looks take turns, so that whatever else the machine is busy with slows down both |
 | `look-seen.js` | that what matters is as easy to see as before: the same moment is drawn with and without Milo and his friends, the stars, the gems and the signs, and how much they stand out from what is behind them is compared in the two looks. It ends with an error where something stands out less than nine tenths of what it did |

@@ -10,6 +10,8 @@
 //   URL_B   another copy of the game for the second of the two, to compare two builds
 //   SHOTS   1: keeps a picture of each at the end, same-play-<play>-a.png and -b.png, and says how many dots differ
 //   SECONDS how long the play is: 10 unless said
+//   LOSE    1: in the middle of the second play the graphics are taken away from the page for a while and given back, as a
+//           phone does while another app is in front. With the same look for both, play and picture must be the same after it
 const path = require('path');
 const fs = require('fs');
 const steady = require('../steady');
@@ -51,12 +53,16 @@ module.exports = async (page, h) => {
     const all = [await one.kept()];
     for (let left = 1000 * +(process.env.SECONDS || 10), i = 0; left > 0; i++) {
       const [keys, ms] = play.keys[i % play.keys.length];
+      if (process.env.LOSE && side === 1 && i === 2) await one.W(() => { window.__graphics = document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context'); window.__graphics.loseContext(); });
+      if (process.env.LOSE && side === 1 && i === 4 && !(await one.W(() => { const gone = document.querySelector('canvas').getContext('webgl2').isContextLost(); window.__graphics.restoreContext(); return gone; }))) throw new Error('the graphics were not gone');
       await one.keys(keys);
       await one.go(Math.min(ms, left));
       left -= ms;
       all.push(await one.kept());
     }
     const shot = path.join(__dirname, '..', 'shots', `same-play-${name}-${'ab'[side]}.png`);
+    // The last frame is on the screen a moment after it was drawn.
+    if (process.env.SHOTS) await one.page.waitForTimeout(150);
     // Without the buttons and signs over it: the browser moves those by its own clock, which nobody can stop.
     if (process.env.SHOTS) fs.writeFileSync(shot, await one.page.screenshot({ style: 'body * { visibility: hidden !important } canvas { visibility: visible !important }' }));
     const { wrong } = one;
