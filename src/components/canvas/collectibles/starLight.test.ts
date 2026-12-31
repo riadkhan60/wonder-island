@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { worksOut } from "@/test/glsl";
 import { STAR } from "../lib/palette";
+import { ADDS_LIGHT } from "../lib/addsLight";
 import { buildStarLight, LIGHT_AT, LIGHT_WIDE, newStarLight, STAR_LIGHT } from "./starLight";
 
 /** How strong the light is so far from its middle line (0 to 1 at its edge), so far up (0 to 1 at its top) and so many metres from the eye. */
@@ -51,7 +52,7 @@ describe("the light over a star", () => {
     expect(material.vertexShader).toContain(LIGHT_WIDE);
     expect((material.uniforms.uColour.value as THREE.Color).getHexString()).toBe(new THREE.Color(STAR.glow).getHexString());
     expect(material.vertexShader).toContain("instanceMatrix");
-    expect(material.blending).toBe(THREE.AdditiveBlending);
+    expect(material).toMatchObject(ADDS_LIGHT);
     expect(material.depthWrite).toBe(false);
   });
 });

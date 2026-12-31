@@ -8,6 +8,7 @@ import { tuneHint } from "@/game/logic/tunes";
 import { gameEvents } from "@/game/state/events";
 import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
+import { ADDS_LIGHT } from "../lib/addsLight";
 import { getGlowTexture, sceneryMaterial } from "../lib/materials";
 import { GEM_RAINBOW } from "../lib/palette";
 import { useSceneWorld } from "../lib/sceneWorld";
@@ -65,7 +66,7 @@ export function Chimes() {
       map: getGlowTexture(),
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      ...ADDS_LIGHT,
       fog: false,
     });
     material.name = "chime-glow";

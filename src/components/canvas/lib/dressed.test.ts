@@ -3,9 +3,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { NO_UPGRADES, STRENGTHS } from "@/game/config/graphics";
 import { groundMaterial, carpetMaterial } from "../chapter/fieldFlowers";
+import { sparkMaterial } from "../effects/sparks";
 import { newGround } from "../world/groundMaterial";
 import { arrowMaterial } from "../minigames/helpMarks";
-import { newMelting } from "../worlds/funfair/glow";
+import { newGlow, newMelting } from "../worlds/funfair/glow";
 import { REEF_LOOK } from "../worlds/reef/look";
 import { lookOf, takeLook } from "./look";
 import { coatsMaterial, newProp, propMaterial, roadMaterial, rugMaterial, sceneryMaterial, signMaterial, solidMaterial, starMaterial, stillMaterial } from "./materials";
@@ -40,7 +41,7 @@ describe("what the sun shines on", () => {
 
   it("keeps the names its shaders had, so that with all upgrades off nothing is made that was not made before", () => {
     const names = Object.fromEntries(
-      [solidMaterial, stillMaterial, roadMaterial, rugMaterial, coatsMaterial, propMaterial, newProp("cloud"), sceneryMaterial, newGround(), newMelting("rider"), groundMaterial, carpetMaterial, REEF_LOOK.groundMaterial!].map((material) => [material.name, material.customProgramCacheKey()]),
+      [solidMaterial, stillMaterial, roadMaterial, rugMaterial, coatsMaterial, propMaterial, newProp("cloud"), sceneryMaterial, newGround(), newMelting("rider"), newGlow("lantern"), sparkMaterial(), groundMaterial, carpetMaterial, REEF_LOOK.groundMaterial!].map((material) => [material.name, material.customProgramCacheKey()]),
     );
     expect(names).toEqual({
       solid: "",
@@ -53,6 +54,9 @@ describe("what the sun shines on", () => {
       scenery: "scenery-tint-sway-parts-see-through-swells-4",
       ground: "ground-3",
       rider: "fair-lit-see-through",
+      lantern: "fair-glow-see-through",
+      // The sparkles have no name.
+      "": "sparks",
       "field-ground": "field-ground-5",
       "field-carpet": "field-carpet-3",
       "reef-sand": "reef-sand",

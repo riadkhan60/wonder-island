@@ -8,6 +8,7 @@ import { HOVER_RACERS } from "@/game/logic/hoverCup";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import { getBlobGeometry } from "../../effects/BlobShadow";
+import { ADDS_LIGHT } from "../../lib/addsLight";
 import { inBackground, workFor } from "../../lib/background";
 import { DETAIL_TOLERANCE, detailFor, sightScale } from "../../lib/detail";
 import { blobSize, getBlobShadowMaterial, getGlowTexture, solidMaterial } from "../../lib/materials";
@@ -91,7 +92,7 @@ function useField(): RefObject<Readying | null> {
 
 /** The light that falls from under the racers, drawn by adding to what is there. */
 function lightMaterial(): THREE.MeshBasicMaterial {
-  const material = new THREE.MeshBasicMaterial({ map: getGlowTexture(), transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  const material = new THREE.MeshBasicMaterial({ map: getGlowTexture(), transparent: true, opacity: 0.55, depthWrite: false, ...ADDS_LIGHT, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   material.name = "lift light";
   return material;
 }

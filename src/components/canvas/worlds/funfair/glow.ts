@@ -7,6 +7,7 @@
  * window round Milo this shares).
  */
 import * as THREE from "three";
+import { ADDS_LIGHT } from "../../lib/addsLight";
 import { dress, type Shader } from "../../lib/look";
 import { getGlowTexture, nearLens, seeThroughWindow, sharedUniforms, signMaterial } from "../../lib/materials";
 
@@ -72,12 +73,13 @@ export function meltAway(shader: Shader, then: string): void {
 const GRAIN = /* glsl */ `float grain = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
         if ( visible <= grain ) discard;`;
 
-/** Something solid that glows. */
-export function newGlow(name: string): THREE.MeshBasicMaterial {
-  const material = signMaterial.clone();
+/** Something solid that glows. If more is done to its shader, that goes by a name of its own. */
+export function newGlow(name: string, program = "fair-glow-see-through", more?: (shader: Shader) => void): THREE.MeshBasicMaterial {
+  const material = dress(signMaterial.clone(), "light", program, (shader) => {
+    meltAway(shader, GRAIN);
+    more?.(shader);
+  });
   material.name = name;
-  material.onBeforeCompile = (shader) => meltAway(shader, GRAIN);
-  material.customProgramCacheKey = () => "fair-glow-see-through";
   return material;
 }
 
@@ -101,7 +103,7 @@ export function newLights(size: number, opacity: number, map: THREE.Texture = ge
     transparent: true,
     opacity,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    ...ADDS_LIGHT,
     fog: false,
   });
   material.name = "lantern-halo";

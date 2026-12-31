@@ -7,6 +7,7 @@
  * the brighter that colour.
  */
 import * as THREE from "three";
+import { ADDS_LIGHT } from "../../lib/addsLight";
 import type { PieceKind } from "./pieceKit";
 
 type Geo = THREE.BufferGeometry;
@@ -77,5 +78,5 @@ export type LightPiece = keyof typeof LIGHT_PIECES;
 
 /** What they are all made of. */
 export function newLightMaterial(): THREE.MeshBasicMaterial {
-  return new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide });
+  return new THREE.MeshBasicMaterial({ vertexColors: true, ...ADDS_LIGHT, transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide });
 }

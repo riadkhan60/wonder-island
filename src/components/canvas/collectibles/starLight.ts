@@ -4,6 +4,7 @@
  * the camera comes close: light close before the lens would only hide the view.
  */
 import * as THREE from "three";
+import { ADDS_LIGHT } from "../lib/addsLight";
 import { STAR } from "../lib/palette";
 
 /** In metres: how high it is, how far either way it reaches at its foot and at its top, where it begins to show and where it is all there. And how strong it is. */
@@ -69,7 +70,7 @@ export function newStarLight(): THREE.ShaderMaterial {
     fragmentShader,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    ...ADDS_LIGHT,
     side: THREE.DoubleSide,
     toneMapped: false,
   });

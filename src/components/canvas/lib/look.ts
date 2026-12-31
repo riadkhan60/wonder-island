@@ -18,10 +18,11 @@ export type Shader = Parameters<THREE.Material["onBeforeCompile"]>[0];
 /**
  * What a thing is, as far as the look goes: the ground; what is painted on it,
  * such as a road or a rug; somebody, or a vehicle; a single thing that was
- * built; plants, rocks and all else that stands about in many copies; and what
- * a child looks for, and what shows the way to it: a star, a gem, a sign.
+ * built; plants, rocks and all else that stands about in many copies; what a
+ * child looks for, and what shows the way to it: a star, a gem, a sign; and
+ * what gives light and takes none from the sun: a lantern, a bulb, a sparkle.
  */
-export const KINDS = ["ground", "paint", "body", "prop", "scenery", "prize"] as const;
+export const KINDS = ["ground", "paint", "body", "prop", "scenery", "prize", "light"] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** What one upgrade adds to shaders. */
@@ -39,6 +40,12 @@ let look: Strengths = NO_UPGRADES;
 
 /** Every dressed material that has a shader just now, and what it is for. */
 const inUse = new Map<THREE.Material, Kind>();
+
+/** What every dressed material is for, whether it has been drawn yet or not. */
+const kinds = new WeakMap<THREE.Material, Kind>();
+
+/** What a thing with this material is, or nothing for one that does not follow the look. */
+export const kindOf = (material: THREE.Material): Kind | undefined => kinds.get(material);
 
 const forKind = (kind: Kind) => patches().filter((patch) => patch.kinds.includes(kind));
 
@@ -66,6 +73,7 @@ const forget = ({ target }: { target: THREE.Material }): void => {
  * materials of three. A copy made with `clone` is not dressed.
  */
 export function dress<M extends THREE.Material>(material: M, kind: Kind, program = "", own?: THREE.Material["onBeforeCompile"]): M {
+  kinds.set(material, kind);
   material.onBeforeCompile = (shader, renderer) => {
     inUse.set(material, kind);
     own?.(shader, renderer);

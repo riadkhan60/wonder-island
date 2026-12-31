@@ -66,10 +66,7 @@ export function buildCloudLamp(): THREE.BufferGeometry {
 
 /** Always bright, melting away before Milo as all lanterns do, and tinted by its traits. */
 function lampMaterial(): THREE.MeshBasicMaterial {
-  const material = newGlow("cloud-lantern");
-  const melts = material.onBeforeCompile;
-  material.onBeforeCompile = (shader, renderer) => {
-    melts.call(material, shader, renderer);
+  return newGlow("cloud-lantern", "cloud-lantern-see-through", (shader) => {
     shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\n      attribute vec2 traits;").replace(
       "#include <color_vertex>",
       /* glsl */ `
@@ -78,9 +75,7 @@ function lampMaterial(): THREE.MeshBasicMaterial {
         vColor.rgb *= mix( vec3( 1.0 ), instanceColor.rgb, traits.x );
       #endif`,
     );
-  };
-  material.customProgramCacheKey = () => "cloud-lantern-see-through";
-  return material;
+  });
 }
 
 /** Soft round lights, each as wide as it says. */

@@ -22,6 +22,7 @@ import {
   TRAMPOLINES,
 } from "@/game/world/moon/layout";
 import type { Point3, StepSpec } from "@/game/world/types";
+import { ADDS_LIGHT } from "../../lib/addsLight";
 import { getGlowTexture, propMaterial } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
 import { RockMesh } from "../../upgrades/RockMesh";
@@ -186,7 +187,7 @@ function CrystalGarden() {
           opacity: GLOW.strength,
           transparent: true,
           depthWrite: false,
-          blending: THREE.AdditiveBlending,
+          ...ADDS_LIGHT,
           fog: false,
         });
         material.name = "crystal-glow";

@@ -10,6 +10,7 @@ import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import type { JobKind, JobSpotSpec } from "@/game/world/types";
 import { spawnBurst } from "../effects/particleBus";
+import { ADDS_LIGHT } from "../lib/addsLight";
 import { windOnly } from "../lib/geometry";
 import { getGlowTexture, sceneryMaterial } from "../lib/materials";
 import { useSceneWorld } from "../lib/sceneWorld";
@@ -154,7 +155,7 @@ export function Jobs() {
       map: getGlowTexture(),
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      ...ADDS_LIGHT,
       fog: false,
     });
     material.name = "job-glint";

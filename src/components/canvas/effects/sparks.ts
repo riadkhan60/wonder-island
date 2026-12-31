@@ -5,6 +5,7 @@
  * and a leaf's, and each of them says which one it takes.
  */
 import * as THREE from "three";
+import { dress } from "../lib/look";
 
 export const LEAF = {
   /** A leaf sinks so fast at most, in metres a second, and lets go of any push within so much of a second. */
@@ -47,8 +48,7 @@ export function sparkGeometry(): THREE.BufferGeometry {
 
 /** Always as bright as its colour. Each of them has a number `leaf`: 0 for a star and 1 for a leaf. */
 export function sparkMaterial(): THREE.MeshBasicMaterial {
-  const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, fog: false, toneMapped: false });
-  material.onBeforeCompile = (shader) => {
+  return dress(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, fog: false, toneMapped: false }), "light", "sparks", (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\n      attribute vec3 leafAt;\n      attribute float leaf;")
       .replace(
@@ -59,9 +59,7 @@ export function sparkMaterial(): THREE.MeshBasicMaterial {
         #endif`,
       )
       .replace("#include <begin_vertex>", "#include <begin_vertex>\n      transformed = mix( transformed, vec3( leafAt.xy, 0.0 ), leaf );");
-  };
-  material.customProgramCacheKey = () => "sparks";
-  return material;
+  });
 }
 
 /** The air takes a leaf's push away, and holds it up as it sinks. */

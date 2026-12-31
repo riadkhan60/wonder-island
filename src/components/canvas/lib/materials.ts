@@ -13,6 +13,7 @@
  */
 import * as THREE from "three";
 import { clamp } from "@/game/core/math";
+import { ADDS_LIGHT } from "./addsLight";
 import { dress, type Shader } from "./look";
 import { GLASS, STAR } from "./palette";
 import { sharedUniforms, TOUCHED } from "./sharedUniforms";
@@ -320,7 +321,7 @@ export function getHaloMaterial(): THREE.MeshBasicMaterial {
       transparent: true,
       opacity: 0.6,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      ...ADDS_LIGHT,
       fog: false,
     });
     haloMaterial.name = "halo";

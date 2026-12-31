@@ -36,6 +36,7 @@ import { sharedUniforms } from "./lib/materials";
 import { SceneWorldProvider } from "./lib/sceneWorld";
 import { isWatched, rungsDown, slowFramesCount, tooFewFrames, useQuality, useRung } from "./lib/useQuality";
 import { MinigameStage } from "./minigames/MinigameStage";
+import { Glow } from "./upgrades/Glow";
 import { Haze } from "./upgrades/Haze";
 import { Leaves } from "./upgrades/Leaves";
 import { Picture } from "./upgrades/Picture";
@@ -279,6 +280,7 @@ export function Scene() {
       <AutoQuality />
       <DebugView />
       <Strokes place={stage === null ? worldId : `chapter ${stage}`} />
+      <Glow place={stage === null ? worldId : null} />
       {stage === null ? (
         <SceneWorldProvider key={worldId} value={scene}>
           <WorldScene place={worldId} view={view} />

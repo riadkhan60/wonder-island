@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { createRng } from "@/game/core/rng";
 import { runtime } from "@/game/state/runtime";
 import { WORLD } from "@/game/world/moon/config";
+import { ADDS_LIGHT } from "../../lib/addsLight";
 import { sharedUniforms } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
 import { SUN_DIRECTION } from "../../world/Sky";
@@ -110,7 +111,7 @@ function StarField() {
       vertexShader: starVertex,
       fragmentShader: starFragment,
       // Added to the sky behind them. Not "transparent", so they are drawn with the sky, before the sea of stars.
-      blending: THREE.AdditiveBlending,
+      ...ADDS_LIGHT,
       depthWrite: false,
       fog: false,
     });
@@ -236,7 +237,7 @@ function Earth() {
       },
       vertexShader: glowVertex,
       fragmentShader: glowFragment,
-      blending: THREE.AdditiveBlending,
+      ...ADDS_LIGHT,
       depthWrite: false,
       fog: false,
     });
@@ -379,7 +380,7 @@ function ShootingStar() {
       },
       vertexShader: streakVertex,
       fragmentShader: streakFragment,
-      blending: THREE.AdditiveBlending,
+      ...ADDS_LIGHT,
       depthWrite: false,
       fog: false,
       side: THREE.DoubleSide,

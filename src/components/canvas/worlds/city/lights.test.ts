@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { bounds, corners, facesOf, triangles } from "@/test/models";
+import { ADDS_LIGHT } from "../../lib/addsLight";
 import { LIGHT_PIECES, newLightMaterial } from "./lights";
 
 /** How bright a model is at each of its corners. */
@@ -9,7 +10,7 @@ const brightness = (model: THREE.BufferGeometry) => Array.from({ length: model.a
 describe("the light that the city's games are drawn with", () => {
   it("is laid over what is there and hides nothing of it, near or far", () => {
     const material = newLightMaterial();
-    expect(material.blending).toBe(THREE.AdditiveBlending);
+    expect(material).toMatchObject(ADDS_LIGHT);
     expect([material.transparent, material.depthWrite, material.depthTest, material.fog, material.toneMapped, material.vertexColors]).toEqual([true, false, true, false, false, true]);
   });
 

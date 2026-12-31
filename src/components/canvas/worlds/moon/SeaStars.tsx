@@ -7,6 +7,7 @@ import { createRng } from "@/game/core/rng";
 import { WORLD } from "@/game/world/moon/config";
 import { POOL } from "@/game/world/moon/sites";
 import { terrainHeight } from "@/game/world/moon/terrain";
+import { ADDS_LIGHT } from "../../lib/addsLight";
 import { sharedUniforms } from "../../lib/materials";
 import { useQuality } from "../../lib/useQuality";
 import { MOON_LOOK } from "./look";
@@ -121,7 +122,7 @@ export function SeaStars() {
       vertexShader: vertex,
       fragmentShader: fragment,
       transparent: true,
-      blending: THREE.AdditiveBlending,
+      ...ADDS_LIGHT,
       depthWrite: false,
       fog: false,
     });

@@ -10,6 +10,7 @@ import { useGameStore } from "@/game/state/gameStore";
 import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import type { TreasureSpec } from "@/game/world/types";
+import { ADDS_LIGHT } from "../lib/addsLight";
 import { HOVERS } from "../lib/hovers";
 import { dress } from "../lib/look";
 import { getGlowTexture } from "../lib/materials";
@@ -74,7 +75,7 @@ export function Treasures() {
       transparent: true,
       opacity: 0.5,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      ...ADDS_LIGHT,
       fog: false,
     });
     material.name = "gem-halo";

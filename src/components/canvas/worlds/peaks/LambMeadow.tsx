@@ -14,6 +14,7 @@ import { useProgressStore } from "@/game/state/progressStore";
 import { runtime } from "@/game/state/runtime";
 import { terrainHeight } from "@/game/world/peaks/terrain";
 import { spawnBurst } from "../../effects/particleBus";
+import { ADDS_LIGHT } from "../../lib/addsLight";
 import { getGlowTexture, propMaterial, solidMaterial } from "../../lib/materials";
 import { actionView } from "./actionView";
 import { buildLamb } from "./creatures";
@@ -138,7 +139,7 @@ export function LambHerd() {
           opacity: 0,
           depthWrite: false,
           fog: false,
-          blending: THREE.AdditiveBlending,
+          ...ADDS_LIGHT,
         });
         material.name = `${pen.id} glow`;
         return material;
