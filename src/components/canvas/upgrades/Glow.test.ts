@@ -116,6 +116,14 @@ describe("the glow", () => {
     vi.unstubAllGlobals();
   });
 
+  it("spills more light on the moon as well, and as much as ever anywhere else", () => {
+    const back = vi.spyOn(SpilledLight.prototype, "dispose");
+    for (const place of ["moon", "town", null] as const) hang(2, place).down();
+    const [moon, town, chapter] = back.mock.contexts.map((light) => (light as SpilledLight).brighter);
+    expect(moon).toBeGreaterThan(1.5);
+    expect([town, chapter]).toEqual([1, 1]);
+  });
+
   it("tells the halos of an island how high its ground is, and those of the last chapter nothing", () => {
     vi.stubGlobal("scheduler", undefined);
     const heightOf = (place: WorldId | null) => {

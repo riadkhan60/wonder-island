@@ -36,7 +36,7 @@ export class SpilledLight {
   private readonly spread = small({});
 
   private readonly taking = pass("glow taken", BRIGHT, { tPicture: { value: this.picture.texture }, uQuarter: { value: new THREE.Vector2() } });
-  private readonly spreading = pass("glow spread", SPREAD, { tBright: { value: this.bright.texture } });
+  private readonly spreading: THREE.ShaderMaterial;
   private readonly laying = pass("glow laid over", LAST, { tPicture: { value: this.picture.texture }, tSpread: { value: this.spread.texture } });
 
   /** One triangle with the whole picture in it: two would meet in the middle of it. */
@@ -44,7 +44,9 @@ export class SpilledLight {
   private readonly camera = new THREE.Camera();
   private readonly size = new THREE.Vector2();
 
-  constructor() {
+  /** `brighter` says how many times as much light there is as by day. */
+  constructor(readonly brighter = 1) {
+    this.spreading = pass("glow spread", SPREAD, { tBright: { value: this.bright.texture }, uBrighter: { value: brighter } });
     this.sheet.frustumCulled = false;
   }
 

@@ -30,8 +30,8 @@ function given(...things: { addEventListener: (type: "dispose", then: () => void
 }
 
 const made: SpilledLight[] = [];
-const spilled = () => {
-  const light = new SpilledLight();
+const spilled = (brighter?: number) => {
+  const light = new SpilledLight(brighter);
   made.push(light);
   return light;
 };
@@ -90,6 +90,14 @@ describe("a picture with the light spilled over it", () => {
     screen.fails = true;
     expect(() => light.draw(gl, scene, camera)).toThrow("no picture");
     expect([glowUniforms.uShines.value, screen.onto]).toEqual([0, null]);
+  });
+
+  it("has as much light as by day, or as many times as much as is asked for", () => {
+    for (const [asked, told] of [[undefined, 1], [1.9, 1.9]]) {
+      const { gl, did } = renderer();
+      spilled(asked).draw(gl, scene, camera);
+      expect(did[2].material!.uniforms.uBrighter.value).toBe(told);
+    }
   });
 
   it("goes to where the picture was to go", () => {

@@ -101,10 +101,10 @@ const together = (seen: number, alpha: number, glow: number, strong = glow): num
   return seen + worksOut(given(LAST, "more"), "glow", "strong", "takes", "seen")(glow, strong, takes, { rgb: seen });
 };
 
-/** How strong the light gets where so much of it has been spread, and there is so much of it all about. */
-const strengthOf = (most: number, about: number): number => {
+/** How strong the light gets where so much of it has been spread, and there is so much of it all about; by day, or as many times as bright. */
+const strengthOf = (most: number, about: number, brighter = 1): number => {
   const mist = worksOut(given(SPREAD, "mist"), "about")({ r: about, g: about, b: about });
-  return worksOut(given(SPREAD, "strong"), "clear")(worksOut(given(SPREAD, "clear"), "most", "mist")(most, mist));
+  return worksOut(given(SPREAD, "strong"), "clear", "uBrighter")(worksOut(given(SPREAD, "clear"), "most", "mist")(most, mist), brighter);
 };
 
 /** The color that the light of something has: of what is that bright, and says so much that it shines. */
@@ -153,6 +153,11 @@ describe("the light that spills over", () => {
     expect(strengthOf(1, 0.1)).toBeLessThan(0.8);
     // All that is taken of the copies together is the light there was, spread.
     expect(REACH.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1);
+  });
+
+  it("reaches further by night, and does not dazzle there either", () => {
+    expect(strengthOf(0.01, 0.001, 2)).toBeGreaterThan(1.8 * strengthOf(0.01, 0.001));
+    expect(strengthOf(1, 0.1, 2)).toBeLessThan(0.8);
   });
 
   it("does not add up to a mist between the many lanterns of a fair, and is as strong as ever right beside each", () => {

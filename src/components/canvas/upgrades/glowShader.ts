@@ -123,9 +123,10 @@ export const REACH = [0.05, 0.12, 0.22, 0.3, 0.31] as const;
  */
 export const STRENGTH = { small: 10, most: 0.75, mist: 2 } as const;
 
-/** Lays the copies over each other, each made smooth, and keeps the root of it: so there are more steps for faint light. */
+/** Lays the copies over each other, each made smooth, `uBrighter` times as bright as by day, and keeps the root of it: so there are more steps for faint light. */
 export const SPREAD = /* glsl */ `
 uniform sampler2D tBright;
+uniform float uBrighter;
 varying vec2 at;
 // One of the copies between its dots, as a soft hill of light and not as a row of squares.
 vec3 soft( int copy ) {
@@ -152,7 +153,7 @@ void main() {
 	vec3 about = soft( 6 );
 	float mist = ${STRENGTH.mist.toFixed(1)} * max( about.r, max( about.g, about.b ) );
 	float clear = most * most / max( most + mist, 0.0001 );
-	float strong = ${STRENGTH.most.toFixed(2)} * ( 1.0 - exp( - ${(STRENGTH.small / STRENGTH.most).toFixed(2)} * clear ) );
+	float strong = ${STRENGTH.most.toFixed(2)} * ( 1.0 - exp( - ${(STRENGTH.small / STRENGTH.most).toFixed(2)} * uBrighter * clear ) );
 	gl_FragColor = vec4( sqrt( light * strong / max( most, 0.0001 ) ), 1.0 );
 }`;
 
