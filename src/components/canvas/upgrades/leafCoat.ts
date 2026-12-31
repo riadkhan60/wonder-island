@@ -72,8 +72,8 @@ export const LEAF_LIGHT = /* glsl */ `{
 
 /** The painted leaves and their light on whatever is made of leaves or needles, in one of the materials everything is drawn with. */
 export function coatCrowns(shader: Shader): void {
-  // The cards have leaves and their light already.
-  if (shader.fragmentShader.includes("vec3 deepened(")) return;
+  // The cards have leaves and their light already, and there are no crowns among the grass.
+  if (shader.fragmentShader.includes("vec3 deepened(") || shader.uniforms.uMeadow) return;
   withMarks(shader);
   after(shader, "vertexShader", "#include <common>", "varying vec3 vCoatAt;\nvarying vec3 vCoatWay;\nvarying float vCovered;\nuniform vec3 uLeafReach;");
   after(

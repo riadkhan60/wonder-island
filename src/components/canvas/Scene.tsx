@@ -38,6 +38,7 @@ import { isWatched, rungsDown, slowFramesCount, tooFewFrames, useQuality, useRun
 import { MinigameStage } from "./minigames/MinigameStage";
 import { Glow } from "./upgrades/Glow";
 import { Haze } from "./upgrades/Haze";
+import { Grass } from "./upgrades/Grass";
 import { Leaves } from "./upgrades/Leaves";
 import { Picture } from "./upgrades/Picture";
 import { Strokes } from "./upgrades/Strokes";
@@ -258,6 +259,7 @@ function WorldScene({ place, view }: { place: WorldId; view: WorldView }) {
       <UnderEverybody />
       <CameraRig />
       <Leaves />
+      <Grass />
     </>
   );
 }

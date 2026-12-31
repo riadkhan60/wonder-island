@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_UPGRADES, type Strengths } from "@/game/config/graphics";
-import { dress, KINDS, lookOf, takeLook, type Kind, type Patch, type Shader } from "./look";
+import { dress, kindOf, KINDS, lookOf, takeLook, type Kind, type Patch, type Shader } from "./look";
 
 const added = vi.hoisted(() => ({ time: { value: 3 }, picture: { value: null as unknown } }));
 
@@ -42,6 +42,14 @@ describe("a dressed material while every upgrade is off", () => {
     expect(made(simple).fragmentShader).toBe("plain");
     expect(simple.customProgramCacheKey()).toBe("");
     for (const kind of KINDS) expect(lookOf(kind), kind).toBe("");
+  });
+});
+
+describe("a dressed material", () => {
+  it("tells what kind of thing it is for, and one that is not dressed tells nothing", () => {
+    const material = dress(new THREE.MeshLambertMaterial(), "paint");
+    expect(kindOf(material)).toBe("paint");
+    expect(kindOf(material.clone())).toBeUndefined();
   });
 });
 

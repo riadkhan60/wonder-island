@@ -11,14 +11,14 @@ import { PATH_HALF } from "../worlds/layers";
 import { GRAIN_SIZE, grainPixels } from "./groundGrain";
 
 /** How many metres of ground one copy of the grain covers: near by, and spread wide for big soft patches. They share no measure, so no pattern shows. */
-const COVERS = { near: 4.6, wide: 27 };
+export const COVERS = { near: 4.6, wide: 27 };
 
 /** How ragged an edge is: so many metres the clouds, the near clouds and the blades move it to and fro. */
-const RAGGED = { wide: 0.8, near: 0.6, blades: 0.1 };
+export const RAGGED = { wide: 0.8, near: 0.6, blades: 0.1 };
 /** How many metres into the grass the shade reaches that lies along an edge. */
-const SHADE = 0.34;
+export const SHADE = 0.34;
 /** The edge of a footpath is trodden, and so much calmer: only this share of it is ragged. */
-const TRODDEN = 0.3;
+export const TRODDEN = 0.3;
 /** How wide the border of a footpath is, in metres. It lies on the path itself, along both of its edges. */
 export const BORDER = 0.22;
 /** Further than so many metres from an edge nothing of it is to be seen: neither its raggedness nor its shade. */

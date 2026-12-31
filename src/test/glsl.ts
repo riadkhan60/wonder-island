@@ -56,7 +56,7 @@ function found(what: RegExp, shader: string, name: string): string {
 }
 
 /** What a shader works out under a name of its own, as it stands there: all that follows `float edge =`. */
-export const given = (shader: string, name: string): string => found(new RegExp(`\\b(?:float|vec[234]) ${name} = ([^;]+);`), shader, name);
+export const given = (shader: string, name: string): string => found(new RegExp(`\\b(?:float|int|vec[234]) ${name} = ([^;]+);`), shader, name);
 
 /** What a function of a shader returns, as it stands there. */
 export const returned = (shader: string, name: string): string => found(new RegExp(`\\b${name}\\([^)]*\\) \\{[^}]*\\breturn ([^;]+);`), shader, name);
