@@ -147,6 +147,20 @@ describe("the edge of a shade on High", () => {
     expect(together(0.25, 1)).toBeCloseTo(0.25, 5);
   });
 
+  it("asks for the high things over the heads of the low ones, and begins with them where the low ones end, so that neither is counted twice and none slips through", () => {
+    const depths = Array.from(text.matchAll(/texture\( shadowMap, vec3\( .*?, (at\.z[^,)]*) \) \)/g), ([, depth]) => depth);
+    const over = (depth: string) => -worksOut(depth.replace("at.z", "deep"), "deep")(0) * SHADOW_DEPTH;
+    const wideOnes = depths.filter((depth) => over(depth) > 0.01 && over(depth) < SHADE.low - 0.01);
+    expect(wideOnes).toHaveLength(32);
+    for (const depth of wideOnes) expect(over(depth)).toBeCloseTo(SHADE.low / 2, 2);
+    // The fine edge takes in all there is, from the ground on; and what is left of it without the low things begins over them.
+    expect(depths.filter((depth) => depth === "at.z")).toHaveLength(16);
+    expect(depths.filter((depth) => Math.abs(over(depth) - SHADE.low) < 0.01)).toHaveLength(4);
+    // Only where something is higher than all that is low are high things asked for at all.
+    const from = /above > ([\d.]+) \)/.exec(text)![1];
+    expect(Number(from) * SHADOW_DEPTH).toBeCloseTo(SHADE.low, 2);
+  });
+
   it("does without the small picture of what stands high as long as there is none", () => {
     // A picture that is not there reads as nothing at all, in both of its colors.
     expect(text).toMatch(/if \( top\.g > 0\.0 && above > [\d.]+ \) \{/);

@@ -55,6 +55,11 @@ describe("Milo, the animals and all that is played with in the shade", () => {
     // The side that is turned from it, and the side that is turned to it in the shade of a tree.
     expect(away(1, 0)).toBe(1);
     expect(away(0, 1)).toBeGreaterThan(0.2);
+    // And all that is added is added by that much: what fills them and the rim.
+    const all = worksOut(added.replace(/directionalLights\[ 0 \]\.color \* vec3\([^)]*\)|hemisphereLights\[ 0 \]\.skyColor/g, "1.0").replace(/diffuseColor\.rgb/g, "1.0"), "edge", "away", "RECIPROCAL_PI");
+    expect(all(1, 0, 1)).toBe(0);
+    expect(all(1, 0.5, 1)).toBeCloseTo(all(1, 1, 1) / 2, 6);
+    expect(all(1, 1, 1)).toBeGreaterThan(0);
   });
 
   it("have a thin rim of the sky around them, that shows even on black fur", () => {
