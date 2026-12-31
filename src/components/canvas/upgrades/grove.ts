@@ -28,8 +28,8 @@ export interface Reach {
 
 /** For each strength of the upgrade. */
 export const REACH = {
-  1: { full: 7, last: 24, thin: 1 },
-  2: { full: 10, last: 34, thin: 1 },
+  1: { full: 6, last: 20, thin: 1 },
+  2: { full: 18, last: 42, thin: 1 },
 } as const satisfies Record<1 | 2, Reach>;
 
 /** How far trees have leaves that throw a shadow of their own: only the nearest few, and only so many as the edge of a shadow needs. */
@@ -147,7 +147,7 @@ const HALF_WIDE = 0.8;
 const SUNLIT = 46;
 
 /** The most cards in any picture, from wherever among the trees and whichever way it is taken, with those that throw shadows. */
-function* heaviest({ count, trees }: Grove, reach: Reach, shade: Reach | null): Generator<void, number> {
+export function* heaviest({ count, trees }: Grove, reach: Reach, shade: Reach | null): Generator<void, number> {
   const box = new THREE.Box3();
   const point = new THREE.Vector3();
   for (let tree = 0; tree < count; tree++) box.expandByPoint(point.fromArray(trees, tree * TREE));

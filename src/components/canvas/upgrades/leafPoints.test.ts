@@ -2,8 +2,11 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { triangles } from "@/test/models";
 import { finish } from "../lib/background";
-import { at, ball, box, cone, cylinder, madeOf, merge, paint, paintGradient } from "../lib/geometry";
+import { at, ball, box, cone, cylinder, madeAt, madeOf, merge, paint, paintGradient } from "../lib/geometry";
 import { withSimpleShadow } from "../lib/shadows";
+import { SURFACES } from "../lib/surfaces";
+import { withShade } from "../worlds/castle/shade";
+import { buildFrostTree } from "../worlds/snow/models";
 import { NEEDLES } from "./leafPicture";
 import { CARD_NUMBERS, leavesOf, RUN, unfolded, type Leaves } from "./leafPoints";
 
@@ -144,6 +147,28 @@ describe("the leaves of a tree", () => {
     expect(near.length).toBe(0);
   });
 
+  it("grow over snow that lies inside the crown, all about the corners of it that look out", () => {
+    const tree = buildFrostTree();
+    const cards = cardsOf(grown(tree));
+    const top = (some: Card[]) => some.filter((card) => card.at.y > 3.45).length;
+    const bare = cardsOf(grown(crown(at(ball(1.22, 2), { p: [0, 2.75, 0], s: [1, 0.94, 1] }))));
+    expect(top(bare)).toBeGreaterThan(20);
+    expect(top(cards)).toBeGreaterThan(top(bare) * 0.45);
+    // The great ball, the two small ones, and the corners of the snow outside all three.
+    const balls: [THREE.Vector3, number][] = [
+      [new THREE.Vector3(0, 2.75, 0), 1.22],
+      [new THREE.Vector3(0.9, 2.2, 0.3), 0.7],
+      [new THREE.Vector3(-0.78, 2.3, -0.5), 0.62],
+    ];
+    const { position } = tree.attributes;
+    const corners = Array.from({ length: position.count }, (_, i) => i)
+      .filter((i) => madeAt(tree, i) === SURFACES.indexOf("snow"))
+      .map((i) => new THREE.Vector3().fromBufferAttribute(position, i))
+      .filter((corner) => balls.every(([middle, radius]) => corner.distanceTo(middle) > radius));
+    expect(corners.length).toBeGreaterThan(3);
+    for (const corner of corners) expect(Math.min(...cards.map((card) => card.at.distanceTo(corner) / card.size))).toBeGreaterThan(0.4);
+  });
+
   it("are tufts on needles and leaves on all else", () => {
     const pine = cardsOf(grown(madeOf(paint(at(cone(1.2, 2, 12), { p: [0, 2, 0] }), "#3f8f5f"), "needle")));
     expect(pine.every(({ cluster }) => cluster === NEEDLES)).toBe(true);
@@ -201,6 +226,34 @@ describe("the leaves of a tree", () => {
   });
 });
 
+describe("the work of finding places for leaves", () => {
+  it("is done in small turns, however large the model is that has a crown somewhere", () => {
+    const house = merge([paint(at(ball(9, 24), { p: [0, 9, -30] }), "#c9b48a"), roundTree()]);
+    let read = 0;
+    const { made, position } = house.attributes;
+    for (const attribute of [made, position]) {
+      const plain = attribute.getX.bind(attribute);
+      attribute.getX = (i) => {
+        read++;
+        return plain(i);
+      };
+    }
+    const work = leavesOf(house);
+    let turns = 0;
+    for (let done = false; !done; turns++) {
+      read = 0;
+      done = work.next().done === true;
+      expect(read).toBeLessThan(2500);
+    }
+    expect(turns).toBeGreaterThan(60);
+  });
+
+  it("does not look at what stands far from every crown", () => {
+    const far = merge([roundTree(), paint(at(ball(1, 3), { p: [0, 3, 40] }), "#ff0000")]);
+    expect(cardsOf(grown(far)).map(({ at: place }) => place.toArray())).toEqual(cardsOf(grown(roundTree())).map(({ at: place }) => place.toArray()));
+  });
+});
+
 describe("the leaves of a clipped hedge", () => {
   const hedge = (long: number) => crown(at(box(long, 1.4, 0.9), { p: [0, 0.7, 0] }));
 
@@ -230,8 +283,11 @@ describe("the leaves of a clipped hedge", () => {
 });
 
 describe("a model with a simpler shape for its shadow", () => {
-  it("has no leaves on that shape", () => {
-    const tree = withSimpleShadow(roundTree(), crown(at(ball(1.3, 1), { p: [0, -9, 0] })));
-    for (const card of cardsOf(grown(tree))) expect(card.at.y).toBeGreaterThan(0);
+  it("has no leaves on that shape, however it is kept from being seen", () => {
+    const shape = () => crown(at(ball(1.3, 1), { p: [0, -9, 0] }));
+    for (const tree of [withSimpleShadow(roundTree(), shape()), withShade(roundTree(), shape())]) {
+      expect(cardsOf(grown(tree)).every(({ at: place }) => place.y > 0)).toBe(true);
+      expect(grown(tree).parts).toHaveLength(1);
+    }
   });
 });

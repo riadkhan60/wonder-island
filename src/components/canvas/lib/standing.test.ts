@@ -26,4 +26,15 @@ describe("what stands still in an island", () => {
     expect(source("Instanced.tsx")).toMatch(/putCopies\(ref\.current[^;]+;\s+return standsHere\(ref\.current\);/);
     expect(source("Model.tsx")).toMatch(/standsHere\(mesh\)/);
   });
+
+  it("is told of by the great plants that stand but once: hedges, giant trees, and trees in pots", () => {
+    const props = (island: string) => readFileSync(join(process.cwd(), "src/components/canvas/worlds", island, "Props.tsx"), "utf8");
+    expect(props("castle")).toMatch(/return <mesh ref=\{standsHere\} geometry=\{geometry\} material=\{propMaterial\} castShadow receiveShadow onBeforeShadow/);
+    expect(props("city")).toMatch(/buildDistrict\(district\)[^]*?<mesh ref=\{standsHere\}/);
+    expect(props("jungle")).toMatch(/buildKapok\(KAPOK\)[^]*?<mesh ref=\{standsHere\}/);
+    expect(props("savanna")).toMatch(/buildBaobab\(BAOBAB[^]*?<mesh ref=\{standsHere\}/);
+    expect(props("airfield")).toMatch(/places\.map\([^]*?<mesh key=\{name\} ref=\{standsHere\}/);
+    expect(props("peaks")).toMatch(/<(?:Rock)?[mM]esh ref=\{standsHere\}/);
+    expect(props("funfair")).toMatch(/<mesh key=\{solid\.uuid\} ref=\{inPlace\}/);
+  });
 });

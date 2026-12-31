@@ -8,6 +8,7 @@ import { runtime } from "@/game/state/runtime";
 import { BRIDGES, CHIMES, EAST_STUMPS, FLOWERS, HOME, HUT_STUMPS, KAPOK, MOSSY_BOULDERS, POOL_STONES, WARM_POOL } from "@/game/world/jungle/layout";
 import type { BouncerSpec } from "@/game/world/types";
 import { propMaterial } from "../../lib/materials";
+import { standsHere } from "../../lib/standing";
 import { RockMesh } from "../../upgrades/RockMesh";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { singingLogBox } from "../../world/chimeModels";
@@ -61,7 +62,7 @@ function GreatKapok() {
   const R = KAPOK.trunkRadius;
   return (
     <RigidBody type="fixed" colliders={false} position={[KAPOK.x, KAPOK.y - 0.05, KAPOK.z]} rotation={[0, KAPOK.yaw, 0]}>
-      <mesh geometry={geometry} material={propMaterial} castShadow receiveShadow />
+      <mesh ref={standsHere} geometry={geometry} material={propMaterial} castShadow receiveShadow />
       {/* The wide foot of the trunk, and the trunk above it. */}
       <CylinderCollider args={[1.5, R * 0.92]} position={[0, 1.2, 0]} />
       <CylinderCollider args={[3, R * 0.68]} position={[0, 5.6, 0]} />

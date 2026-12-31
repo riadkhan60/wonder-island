@@ -6,6 +6,7 @@ import { BAOBAB, BRIDGES, DRUMS, EAST_ROCKS, HOLE_STONES, HOME, MUD_POOL, SOUTH_
 import { terrainHeight } from "@/game/world/savanna/terrain";
 import type { BridgeColors } from "../../lib/bridge";
 import { propMaterial } from "../../lib/materials";
+import { standsHere } from "../../lib/standing";
 import { WOOD } from "../../lib/palette";
 import { RockMesh } from "../../upgrades/RockMesh";
 import type { Drawn } from "../../upgrades/useRugged";
@@ -42,7 +43,7 @@ function BigBaobab() {
   const trunkHeight = BAOBAB.height * 0.5;
   return (
     <RigidBody type="fixed" colliders={false} position={[BAOBAB.x, BAOBAB.y - 0.05, BAOBAB.z]} rotation={[0, BAOBAB.yaw, 0]}>
-      <mesh geometry={geometry} material={propMaterial} castShadow receiveShadow />
+      <mesh ref={standsHere} geometry={geometry} material={propMaterial} castShadow receiveShadow />
       <CylinderCollider args={[trunkHeight / 2, BAOBAB.trunkRadius]} position={[0, trunkHeight / 2 - 0.3, 0]} />
     </RigidBody>
   );

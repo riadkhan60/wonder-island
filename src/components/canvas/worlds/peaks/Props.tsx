@@ -25,6 +25,7 @@ import {
 import type { Point3 } from "@/game/world/types";
 import type { BridgeColors } from "../../lib/bridge";
 import { propMaterial } from "../../lib/materials";
+import { standsHere } from "../../lib/standing";
 import { RockMesh } from "../../upgrades/RockMesh";
 import type { Drawn } from "../../upgrades/useRugged";
 import { ArchedBridge } from "../../world/ArchedBridge";
@@ -77,7 +78,7 @@ function Landmark({
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <RigidBody type="fixed" colliders={false} position={[spec.x, spec.y, spec.z]} rotation={[0, (spec.yaw ?? 0) + turn, 0]}>
-      <RockMesh geometry={geometry} drawn={drawn} material={propMaterial} castShadow receiveShadow />
+      <RockMesh ref={standsHere} geometry={geometry} drawn={drawn} material={propMaterial} castShadow receiveShadow />
       {children}
     </RigidBody>
   );

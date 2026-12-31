@@ -8,6 +8,7 @@ import { runtime } from "@/game/state/runtime";
 import { BRIDGES, CUSHIONS, HAT_BOXES, STRIPED_TENTS, WINDMILL } from "@/game/world/airfield/layout";
 import { HANGARS } from "@/game/world/airfield/sites";
 import { propMaterial } from "../../lib/materials";
+import { standsHere } from "../../lib/standing";
 import type { Solid } from "../../lib/solids";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { Bouncer, StepCollider } from "../../world/Climbables";
@@ -29,7 +30,7 @@ function Places() {
     },
     [places],
   );
-  return places.map(({ name, geometry }) => <mesh key={name} geometry={geometry} material={propMaterial} castShadow receiveShadow />);
+  return places.map(({ name, geometry }) => <mesh key={name} ref={standsHere} geometry={geometry} material={propMaterial} castShadow receiveShadow />);
 }
 
 /** How fast the windmill's sails go round, in radians a second: once in nineteen seconds. */

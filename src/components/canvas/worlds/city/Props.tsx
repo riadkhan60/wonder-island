@@ -6,6 +6,7 @@ import type * as THREE from "three";
 import { COILS, FOOTBRIDGE, REELS, ROOF_BRIDGES, TOWER_BALCONY } from "@/game/world/city/layout";
 import { propMaterial } from "../../lib/materials";
 import { CHEAP_SHADOW } from "../../lib/shadows";
+import { standsHere } from "../../lib/standing";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { Bouncer, Step, StepCollider } from "../../world/Climbables";
 import { SolidBodies } from "../../world/Colliders";
@@ -17,7 +18,7 @@ import { buildCityBridge, buildCoil, buildReel } from "./street";
 function Part({ district }: { district: District }) {
   const geometry = useMemo<THREE.BufferGeometry>(() => buildDistrict(district), [district]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh geometry={geometry} material={propMaterial} castShadow receiveShadow {...CHEAP_SHADOW} />;
+  return <mesh ref={standsHere} geometry={geometry} material={propMaterial} castShadow receiveShadow {...CHEAP_SHADOW} />;
 }
 
 /**

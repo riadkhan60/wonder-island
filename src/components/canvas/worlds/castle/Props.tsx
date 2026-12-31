@@ -5,6 +5,7 @@ import type * as THREE from "three";
 import { useGameStore } from "@/game/state/gameStore";
 import { BOOK_STACKS, GREAT_BRIDGE, HAYSTACKS, NORTH_BRIDGE } from "@/game/world/castle/layout";
 import { propMaterial } from "../../lib/materials";
+import { standsHere } from "../../lib/standing";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { Bouncer, Step } from "../../world/Climbables";
 import { SolidBodies } from "../../world/Colliders";
@@ -19,7 +20,7 @@ import { buildSolids } from "./solids";
 function Model({ build }: { build: () => THREE.BufferGeometry }) {
   const geometry = useMemo(() => build(), [build]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh geometry={geometry} material={propMaterial} castShadow receiveShadow onBeforeShadow={castOnly} onAfterShadow={showAll} />;
+  return <mesh ref={standsHere} geometry={geometry} material={propMaterial} castShadow receiveShadow onBeforeShadow={castOnly} onAfterShadow={showAll} />;
 }
 
 /** The jumps of the mown course. The first race has four, the second six and the third all eight; between races they are all out. */

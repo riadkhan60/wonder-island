@@ -10,7 +10,7 @@ import { addSeeThrough, swaying } from "../lib/materials";
 import { sharedUniforms } from "../lib/sharedUniforms";
 import { SURFACES } from "../lib/surfaces";
 import { FALL, GROWS, LAST, REACH, SHADE, TREE_TEXELS, type Grove, type Reach } from "./grove";
-import { LEAF_LIGHT, LEAF_LIGHT_PARTS } from "./leafCoat";
+import { LEAF_LIGHT, LEAF_LIGHT_PARTS, SOFTENED } from "./leafCoat";
 import { CARD, CARD_IN_CELL, CLUSTERS, CUT, inCell, NEEDLES, TONE, type Level } from "./leafPicture";
 import { CARD_NUMBERS, RUN } from "./leafPoints";
 
@@ -136,7 +136,8 @@ export const leafMaterial = dress(new THREE.MeshLambertMaterial({ vertexColors: 
   placed(shader);
   Object.assign(shader.uniforms, leafUniforms);
   shader.vertexShader = shader.vertexShader
-    .replace("#include <color_vertex>", () => `${PLACED}\nvColor = vec4( cardPaint.rgb * mix( vec3( 1.0 ), treePaint.rgb, cardOwn.x ) * cardPaint.w, 1.0 );`)
+    .replace("#include <common>", () => `#include <common>${SOFTENED}`)
+    .replace("#include <color_vertex>", () => `${PLACED}\nvec3 paint = cardPaint.rgb * mix( vec3( 1.0 ), treePaint.rgb, cardOwn.x );\nvColor = vec4( paint * softened( cardPaint.w, paint ), 1.0 );`)
     // As if the crown were one round ball: a card is lit a little more to the side where it leans over.
     .replace("#include <beginnormal_vertex>", "vec3 objectNormal = normalize( leafSoft + ( leafCorner - leafAt ) * 0.5 );")
     .replace("#include <begin_vertex>", "vec3 transformed = leafCorner;");
@@ -145,7 +146,7 @@ export const leafMaterial = dress(new THREE.MeshLambertMaterial({ vertexColors: 
     .replace(
       "#include <alphamap_fragment>",
       () => /* glsl */ `vec2 leaf = ${cutOut("uLeafCards")}.rg;
-      float leafTone = leaf.r * ${real(255 / TONE)};
+      float leafTone = softened( leaf.r * ${real(255 / TONE)}, diffuseColor.rgb );
       diffuseColor = vec4( deepened( diffuseColor.rgb, clamp( 1.0 - leafTone, 0.0, 1.0 ) ) * leafTone, leaf.g );`,
     )
     // A card has no back: both sides are lit as the crown is.

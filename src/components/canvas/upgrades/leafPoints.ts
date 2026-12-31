@@ -43,12 +43,17 @@ const LEAST = 0.9;
 const COVER = { round: 1.5, clipped: 0.55 } as const;
 /** How far cards stand out of the crown at the most, in metres. */
 const OUT = { round: 0.07, needle: 0.03, clipped: 0.03 } as const;
-/** Cards keep so far away from fruit and snow, as a share of their size: a leaf may reach over the edge of it, and no more. */
-const CLEAR = 0.52;
+/** Cards keep so far away from fruit and snow, as a share of their size: a leaf may reach over the edge of it, and no more. Closer by they are smaller, down to this share of what they would be, and then there are none. */
+const CLEAR = 0.46;
+const SMALLEST = 0.35;
+/** Half of how far the points on fruit and snow are apart, as a share of how clear of them cards keep. */
+const GAP = 0.12;
+/** A triangle that reaches no farther than this from its middle, in metres, may lie partly inside a crown; a larger one is a wall behind it. */
+const SMALL = 0.8;
 /** The part of a card with three even sides that is leaves, as a share of the square of a side. */
 const FILLED = 0.433 * 0.55;
 /** A crown longer than this, in metres, is dealt out to parts of about that length. */
-const PART = 8;
+const PART = { round: 8, clipped: 5 } as const;
 /** How far a crown is lit as one round shape, and not each of its lumps by itself. */
 const WHOLE = 0.45;
 
@@ -57,6 +62,9 @@ const NEEDLE = number("needle");
 const GROWN: ReadonlySet<number> = new Set([number("crown"), NEEDLE]);
 /** What comes out of a crown with the leaves close about it. */
 const STEMS: ReadonlySet<number> = new Set([number("wood"), number("bark")]);
+
+/** So many triangles are looked at, places tried or cards made before the next turn may begin. */
+const TURN = { faces: 250, places: 12, cards: 48 } as const;
 
 /** A way of length one folded into two numbers, as if the skin of an eight-sided dice were laid out flat. */
 export function folded(x: number, y: number, z: number): [number, number] {
@@ -95,35 +103,50 @@ interface Crown extends Lump {
   clipped: boolean;
 }
 
-/** All triangles of a model that are drawn in the picture, apart by what they are made of. */
-function facesOf(geometry: THREE.BufferGeometry): { grown: Face[]; other: Face[] } {
-  const { index } = geometry;
-  const { position } = geometry.attributes;
-  const cut = geometry.userData.shadow as { seen: { start: number; count: number } } | undefined;
-  const { start, count } = cut?.seen ?? { start: 0, count: index ? index.count : position.count };
-  const [grown, other]: [Face[], Face[]] = [[], []];
-  for (let at = start; at < start + count; at += 3) {
-    const corners = [0, 1, 2].map((i) => (index ? index.getX(at + i) : at + i)) as [number, number, number];
-    const surface = madeAt(geometry, corners[0]);
-    if (STEMS.has(surface)) continue;
-    const points = corners.map((corner) => new THREE.Vector3().fromBufferAttribute(position, corner)) as unknown as Face["points"];
-    const way = new THREE.Vector3().subVectors(points[1], points[0]).cross(new THREE.Vector3().subVectors(points[2], points[0]));
-    const area = way.length() / 2;
-    if (area < 1e-8) continue;
-    way.divideScalar(area * 2);
-    (GROWN.has(surface) ? grown : other).push({ corners, points, area, way });
-  }
-  return { grown, other };
+/** Which corners of a model the eye sees, from the first to the one behind the last. It may hold a simpler shape of itself as well, which is left out but for its shadow. */
+function seenOf({ index, attributes, drawRange: { start, count } }: THREE.BufferGeometry): [first: number, end: number] {
+  return [start, Math.min(start + count, index ? index.count : attributes.position.count)];
 }
 
-/** Puts together whatever is joined, by a number for each: `joined` tells which pairs are. */
-function together<T>(things: readonly T[], join: (unite: (a: number, b: number) => void) => void): T[][] {
+const low = new THREE.Vector3();
+const high = new THREE.Vector3();
+
+/** The triangles of a model that the eye sees and that are made of what is `wanted`; with `near`, only those that reach into it. */
+function* facesOf(geometry: THREE.BufferGeometry, wanted: (surface: number) => boolean, near?: THREE.Box3): Generator<void, Face[]> {
+  const { index } = geometry;
+  const { position } = geometry.attributes;
+  const [first, end] = seenOf(geometry);
+  const found: Face[] = [];
+  for (let at = first, gone = 1; at < end; at += 3, gone++) {
+    if (gone % TURN.faces === 0) yield;
+    const [a, b, c] = index ? [index.getX(at), index.getX(at + 1), index.getX(at + 2)] : [at, at + 1, at + 2];
+    if (!wanted(madeAt(geometry, a))) continue;
+    if (near) {
+      low.fromBufferAttribute(position, a);
+      high.copy(low);
+      for (const corner of [b, c]) {
+        const [x, y, z] = [position.getX(corner), position.getY(corner), position.getZ(corner)];
+        low.set(Math.min(low.x, x), Math.min(low.y, y), Math.min(low.z, z));
+        high.set(Math.max(high.x, x), Math.max(high.y, y), Math.max(high.z, z));
+      }
+      if (low.x > near.max.x || low.y > near.max.y || low.z > near.max.z || high.x < near.min.x || high.y < near.min.y || high.z < near.min.z) continue;
+    }
+    const points = [a, b, c].map((corner) => new THREE.Vector3().fromBufferAttribute(position, corner)) as unknown as Face["points"];
+    const way = new THREE.Vector3().subVectors(points[1], points[0]).cross(new THREE.Vector3().subVectors(points[2], points[0]));
+    const area = way.length() / 2;
+    if (area > 1e-8) found.push({ corners: [a, b, c], points, area, way: way.divideScalar(area * 2) });
+  }
+  return found;
+}
+
+/** Puts together whatever is joined: `join` says of which two that is so, by their numbers. */
+function* together<T>(things: readonly T[], join: (unite: (a: number, b: number) => void) => Generator<void, void>): Generator<void, T[][]> {
   const leader = things.map((_, i) => i);
   const lead = (i: number): number => {
     while (leader[i] !== i) i = leader[i] = leader[leader[i]];
     return i;
   };
-  join((a, b) => {
+  yield* join((a, b) => {
     leader[lead(a)] = lead(b);
   });
   const groups = new Map<number, T[]>();
@@ -135,18 +158,20 @@ function together<T>(things: readonly T[], join: (unite: (a: number, b: number) 
   return [...groups.values()];
 }
 
-function lumpsOf(faces: readonly Face[]): Lump[] {
-  const groups = together(faces, (unite) => {
+function* lumpsOf(faces: readonly Face[]): Generator<void, Lump[]> {
+  const groups = yield* together(faces, function* (unite) {
     const there = new Map<string, number>();
-    faces.forEach(({ points }, i) => {
-      for (const { x, y, z } of points) {
+    for (let i = 0; i < faces.length; i++) {
+      for (const { x, y, z } of faces[i].points) {
         const key = `${Math.round(x * 500)} ${Math.round(y * 500)} ${Math.round(z * 500)}`;
         const before = there.get(key);
         if (before === undefined) there.set(key, i);
         else unite(i, before);
       }
-    });
+      if (i % TURN.faces === TURN.faces - 1) yield;
+    }
   });
+  yield;
   return groups.map((own) => {
     const box = new THREE.Box3();
     let area = 0;
@@ -166,10 +191,13 @@ function isClipped({ faces, area }: Lump): boolean {
   return flat > area * 0.14;
 }
 
-function crownsOf(lumps: readonly Lump[]): Crown[] {
-  const groups = together(lumps, (unite) => {
+function* crownsOf(lumps: readonly Lump[]): Generator<void, Crown[]> {
+  const groups = yield* together(lumps, function* (unite) {
     const wide = lumps.map(({ box }) => box.clone().expandByScalar(0.03));
-    for (let a = 0; a < wide.length; a++) for (let b = a + 1; b < wide.length; b++) if (wide[a].intersectsBox(wide[b])) unite(a, b);
+    for (let a = 0; a < wide.length; a++) {
+      for (let b = a + 1; b < wide.length; b++) if (wide[a].intersectsBox(wide[b])) unite(a, b);
+      if (a % 20 === 19) yield;
+    }
   });
   return groups.map((own) => {
     const box = new THREE.Box3();
@@ -180,10 +208,10 @@ function crownsOf(lumps: readonly Lump[]): Crown[] {
   });
 }
 
-/** Whether a point lies inside a lump, and not only close to its skin. */
-function lies(point: THREE.Vector3, { faces, box }: Lump): boolean {
+/** Whether a point lies inside a lump, at least so deep under its skin. */
+function lies(point: THREE.Vector3, { faces, box }: Lump, deep: number): boolean {
   if (!box.containsPoint(point)) return false;
-  return faces.every(({ points, way }) => (point.x - points[0].x) * way.x + (point.y - points[0].y) * way.y + (point.z - points[0].z) * way.z < -0.015);
+  return faces.every(({ points, way }) => (point.x - points[0].x) * way.x + (point.y - points[0].y) * way.y + (point.z - points[0].z) * way.z < -deep);
 }
 
 /** A round about a triangle: its middle and how far its corners are from that. */
@@ -198,21 +226,55 @@ interface Place {
   way: THREE.Vector3;
   corners: Face["corners"];
   shares: readonly [number, number, number];
+  room: number;
 }
 
-const steps = 64;
+/** What keeps cards away: points close together on small things, as far as they look out of the crown, and large walls whole. */
+interface InTheWay {
+  points: THREE.Vector3[];
+  walls: { face: Face; round: THREE.Sphere }[];
+}
 
-/** Places all over a crown by chance, `many` of them if none were hidden: none inside another lump, and none close to what is to be seen on it. */
-function* scatter(crown: Crown, other: readonly Face[], many: number, clear: number, normal: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, rng: () => number) {
-  const inTheWay = other.map((face) => ({ face, round: roundOf(face) })).filter(({ round }) => crown.box.distanceToPoint(round.center) < round.radius + clear);
+function* inTheWayOf(crown: Crown, other: readonly Face[], apart: number): Generator<void, InTheWay> {
+  const points: THREE.Vector3[] = [];
+  const walls: InTheWay["walls"] = [];
+  for (const [i, face] of other.entries()) {
+    const round = roundOf(face);
+    if (round.radius > SMALL) walls.push({ face, round });
+    else {
+      const steps = Math.max(1, Math.ceil((round.radius * 1.8) / apart));
+      for (let u = 0; u <= steps; u++) {
+        for (let v = 0; v <= steps - u; v++) {
+          const point = new THREE.Vector3();
+          face.points.forEach((corner, k) => point.addScaledVector(corner, [steps - u - v, u, v][k] / steps));
+          // What lies inside a crown is not to be seen, and keeps nothing away.
+          if (!crown.lumps.some((lump) => lies(point, lump, 0))) points.push(point);
+        }
+      }
+    }
+    if (i % TURN.places === 0) yield;
+  }
+  return { points, walls };
+}
+
+/** Places all over a crown by chance, `many` of them if none were hidden: none inside another lump, and none too close to what is to be seen on it. */
+function* scatter(crown: Crown, other: readonly Face[], many: number, clear: number, normal: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, rng: () => number): Generator<void, Place[]> {
+  const { points, walls } = yield* inTheWayOf(crown, other, 2 * GAP * clear);
   const triangle = new THREE.Triangle();
   const nearest = new THREE.Vector3();
-  const isClear = (point: THREE.Vector3) =>
-    inTheWay.every(({ face, round }) => {
-      if (point.distanceTo(round.center) > round.radius + clear) return true;
+  /** How large a card may be here, as a share of what it would be with nothing about. */
+  const roomAt = (place: THREE.Vector3) => {
+    let near = (clear + GAP * clear) ** 2;
+    for (const point of points) near = Math.min(near, place.distanceToSquared(point));
+    // What lies between two of the points may be nearer than both.
+    near = Math.max(0, Math.sqrt(near) - GAP * clear) ** 2;
+    for (const { face, round } of walls) {
+      if (place.distanceToSquared(round.center) > (round.radius + clear) ** 2) continue;
       [triangle.a, triangle.b, triangle.c] = face.points;
-      return triangle.closestPointToPoint(point, nearest).distanceTo(point) > clear;
-    });
+      near = Math.min(near, triangle.closestPointToPoint(place, nearest).distanceToSquared(place));
+    }
+    return Math.sqrt(near) / clear;
+  };
   const homes = crown.lumps.flatMap((lump) => lump.faces.map((face) => ({ face, lump })));
   const places: Place[] = [];
   let home = 0;
@@ -229,9 +291,10 @@ function* scatter(crown: Crown, other: readonly Face[], many: number, clear: num
     face.points.forEach((point, k) => at.addScaledVector(point, shares[k]));
     face.corners.forEach((corner, k) => way.addScaledVector(nearest.fromBufferAttribute(normal, corner), shares[k]));
     way.normalize();
-    if (crown.lumps.some((next) => next !== lump && lies(at, next))) continue;
-    if (isClear(at)) places.push({ at, way, corners: face.corners, shares });
-    if (i % steps === 0) yield;
+    if (crown.lumps.some((next) => next !== lump && lies(at, next, 0.015))) continue;
+    const room = roomAt(at);
+    if (room >= SMALLEST) places.push({ at, way, corners: face.corners, shares, room });
+    if (i % TURN.places === 0) yield;
   }
   return places;
 }
@@ -251,14 +314,14 @@ function* spread(places: readonly Place[], many: number): Generator<void, Place[
       if (apart < far[i]) far[i] = apart;
       if (far[i] > most) [most, next] = [far[i], i];
     }
-    if (taken.length % steps === 0) yield;
+    if (taken.length % TURN.places === 0) yield;
   }
   return taken;
 }
 
-/** The places of a long crown dealt out to parts of it, each about as long as a tree is wide. */
-function dealtOut(places: readonly Place[], { min, max }: THREE.Box3): Place[][] {
-  const [wide, deep] = [max.x - min.x, max.z - min.z].map((long) => Math.max(1, Math.ceil(long / PART)));
+/** The places of a long crown dealt out to parts of it, none of them longer than `most`. */
+function dealtOut(places: readonly Place[], { min, max }: THREE.Box3, most: number): Place[][] {
+  const [wide, deep] = [max.x - min.x, max.z - min.z].map((long) => Math.max(1, Math.ceil(long / most)));
   const parts: Place[][] = Array.from({ length: wide * deep }, () => []);
   const part = (at: number, from: number, to: number, many: number) => Math.min(many - 1, Math.max(0, Math.floor(((at - from) / (to - from)) * many)));
   for (const place of places) {
@@ -273,15 +336,12 @@ function dealtOut(places: readonly Place[], { min, max }: THREE.Box3): Place[][]
 export function* leavesOf(geometry: THREE.BufferGeometry): Generator<void, Leaves | null> {
   const { normal, color, traits, made } = geometry.attributes;
   if (!made || !color || !normal) return null;
-  const { grown, other } = facesOf(geometry);
-  yield;
-  if (grown.reduce((sum, { area }) => sum + area, 0) < LEAST) return null;
-  const lumps = lumpsOf(grown);
-  yield;
+  const faces = yield* facesOf(geometry, (surface) => GROWN.has(surface));
+  if (faces.reduce((sum, { area }) => sum + area, 0) < LEAST) return null;
   const rng = createRng(4021);
   const cards: number[] = [];
   const parts: Part[] = [];
-  for (const crown of crownsOf(lumps)) {
+  for (const crown of yield* crownsOf(yield* lumpsOf(faces))) {
     if (crown.area < LEAST) continue;
     const { clipped, box } = crown;
     const needle = madeAt(geometry, crown.faces[0].corners[0]) === NEEDLE;
@@ -295,30 +355,34 @@ export function* leavesOf(geometry: THREE.BufferGeometry): Generator<void, Leave
     // So many cards the crown would have if none of it were hidden, and more places than that to choose from.
     const wanted = (cover * crown.area) / (size * size * FILLED);
     const many = Math.max(300, Math.round(2.5 * wanted));
-    const places = yield* scatter(crown, other, many, size * CLEAR, normal, rng);
-    for (const own of dealtOut(places, box)) {
+    const clear = size * CLEAR;
+    const other = yield* facesOf(geometry, (surface) => !GROWN.has(surface) && !STEMS.has(surface), box.clone().expandByScalar(clear));
+    const places = yield* scatter(crown, other, many, clear, normal, rng);
+    for (const own of dealtOut(places, box, clipped ? PART.clipped : PART.round)) {
       const taken = yield* spread(own, Math.min(own.length, Math.max(1, Math.round((own.length * wanted) / many))));
       const first = cards.length / CARD_NUMBERS;
       const soft = new THREE.Vector3();
-      taken.forEach(({ at, way, corners, shares }, i) => {
+      for (let i = 0; i < taken.length; i++) {
+        const { at, way, corners, shares, room } = taken[i];
         const mixed = (attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, part: 0 | 1 | 2) =>
           shares.reduce((sum, share, k) => sum + share * attribute.getComponent(corners[k], part), 0);
         const layer = rng();
         const out = 0.01 + farOut * layer;
-        const high = half.y > 0 ? (at.y - middle.y) / half.y : 0;
+        const above = half.y > 0 ? (at.y - middle.y) / half.y : 0;
         const clump = fbm2D(at.x * 1.6 + 9, at.y * 1.6 + at.z * 1.3, 5, 2) - 0.5;
-        const tone = (1 + 0.1 * high) * (0.95 + 0.1 * rng()) * (1 + 0.2 * clump) * (0.94 + 0.12 * layer);
+        const tone = (1 + 0.1 * above) * (0.95 + 0.1 * rng()) * (1 + 0.2 * clump) * (0.94 + 0.12 * layer);
         // Towards the tip of a pine, where there is less and less of it, its tufts are smaller.
         const slim = needle ? Math.min(1, 0.4 + Math.hypot(at.x - middle.x, at.z - middle.z) / (1.4 * size)) : 1;
         soft.subVectors(at, middle).divide(half).divide(half).normalize().multiplyScalar(clipped ? 0 : WHOLE).addScaledVector(way, clipped ? 1 : 1 - WHOLE).normalize();
         cards.push(
-          ...[at.x + way.x * out, at.y + way.y * out, at.z + way.z * out, size * slim * (0.8 + 0.25 * rng())],
+          ...[at.x + way.x * out, at.y + way.y * out, at.z + way.z * out, size * slim * room * (0.8 + 0.25 * rng())],
           ...folded(way.x, way.y, way.z),
           ...folded(soft.x, soft.y, soft.z),
           ...[mixed(color, 0), mixed(color, 1), mixed(color, 2), tone],
           ...[traits ? mixed(traits, 0) : 0, traits ? mixed(traits, 1) : 0, rng() * Math.PI * 2, (needle ? NEEDLES : Math.floor(rng() * NEEDLES)) + (i + 0.5) / taken.length],
         );
-      });
+        if (i % TURN.cards === TURN.cards - 1) yield;
+      }
       const reach = new THREE.Box3();
       for (let i = first; i < first + taken.length; i++) reach.expandByPoint(soft.fromArray(cards, i * CARD_NUMBERS));
       const { x, y, z } = reach.getCenter(new THREE.Vector3());

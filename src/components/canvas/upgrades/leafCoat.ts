@@ -28,14 +28,25 @@ export const DEPTH_ENDS = { from: 16, to: 38 } as const;
 /** How light a colour is to the eye. */
 const LIGHTNESS = "vec3( 0.2126, 0.7152, 0.0722 )";
 /** How far a leaf in the shade goes deeper into its own hue. */
-const DEEPER = 0.55;
-/** How much of the light that comes from all round keeps its own colour: the green the grass throws up would turn a pink tree brown. */
-const KEEPS = 0.35;
+const DEEPER = 0.4;
+/** How much of the light that comes from all round keeps its own colour: the green the grass throws up would turn a pink tree brown. The blue of the sky and of snow stays whole. */
+const KEEPS = 0.45;
 /** Leaves let some light through, so that their shade is never as dark as that of a wall. */
-const THROUGH = 0.35;
+const THROUGH = 0.2;
+
+/** How much less nearly white leaves differ from each other. */
+const SOFTER = 0.45;
+
+/** Makes the tones of leaves gentler on white. Goes before `main` in either half of a shader. */
+export const SOFTENED = /* glsl */ `
+// A tone nearer to none at all where the colour is all but white, on which every difference looks like a crease in paper.
+float softened( float tone, vec3 color ) {
+  float pale = smoothstep( 0.6, 0.95, min( color.r, min( color.g, color.b ) ) / max( max( color.r, color.g ), max( color.b, 0.004 ) ) );
+  return mix( tone, 1.0, ${real(SOFTER)} * pale );
+}`;
 
 /** Declares what the light on leaves is worked out with. Goes before `main` in a fragment shader. */
-export const LEAF_LIGHT_PARTS = /* glsl */ `
+export const LEAF_LIGHT_PARTS = /* glsl */ `${SOFTENED}
 // The same colour deeper in its own hue, and as light to the eye as it was. One that is deep already changes little.
 vec3 deepened( vec3 color, float deep ) {
   float most = max( max( color.r, color.g ), max( color.b, 0.004 ) );
@@ -47,10 +58,11 @@ vec3 deepened( vec3 color, float deep ) {
 
 /** The light on leaves. Goes after `#include <lights_fragment_maps>`, where the sun has been counted and the light from all round is about to be. */
 export const LEAF_LIGHT = /* glsl */ `{
-  float round = dot( irradiance, ${LIGHTNESS} ) * RECIPROCAL_PI;
+  float allRound = dot( irradiance, ${LIGHTNESS} ) * RECIPROCAL_PI;
   float sun = dot( reflectedLight.directDiffuse / max( material.diffuseColor, vec3( 0.004 ) ), ${LIGHTNESS} );
-  float shaded = 1.0 - smoothstep( 0.05, 0.6, sun / max( sun + round, 0.0001 ) );
-  irradiance = mix( vec3( dot( irradiance, ${LIGHTNESS} ) ), irradiance, ${real(KEEPS)} ) * ( 1.0 + ${real(THROUGH)} * shaded );
+  float shaded = 1.0 - smoothstep( 0.05, 0.6, sun / max( sun + allRound, 0.0001 ) );
+  float keeps = mix( ${real(KEEPS)}, 1.0, smoothstep( 0.0, 0.15, ( irradiance.b - irradiance.g ) / max( irradiance.b, 0.0001 ) ) );
+  irradiance = mix( vec3( dot( irradiance, ${LIGHTNESS} ) ), irradiance, keeps ) * ( 1.0 + ${real(THROUGH)} * shaded );
   material.diffuseColor = deepened( material.diffuseColor, ${real(DEEPER)} * shaded );
 }`;
 
@@ -85,6 +97,7 @@ export function coatCrowns(shader: Shader): void {
       vec3 spot = vCoatAt * ( needles ? vec3( 1.9, 0.75, 1.9 ) : vec3( 1.0 ) ) / ${real(COAT_TILE)};
       float tone = texture2D( uLeafCoat, spot.zy + 0.37 ).r * share.x + texture2D( uLeafCoat, spot.xz ).r * share.y + texture2D( uLeafCoat, spot.xy + 0.71 ).r * share.z;
       tone *= ${real(255 / TONE)} * mix( ${real(DEPTH)}, 1.0, smoothstep( ${real(DEPTH_ENDS.from)}, ${real(DEPTH_ENDS.to)}, length( vViewPosition ) ) );
+      tone = softened( tone, diffuseColor.rgb );
       diffuseColor.rgb = deepened( diffuseColor.rgb, ${real(DEEPER)} * clamp( 1.0 - tone, 0.0, 1.0 ) ) * tone;
     }`,
   );

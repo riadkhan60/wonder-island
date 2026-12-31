@@ -108,7 +108,8 @@ describe("the leaves of all trees of an island", () => {
     const sent = run.version;
     grown.look(eye);
     expect(run.version).toBe(sent);
-    grown.look(camera(0, -10));
+    // Past the first tree, of which nothing is to be seen now.
+    grown.look(camera(0, 12));
     expect(run.version).toBeGreaterThan(sent);
     // And no more of it than there is.
     expect(run.updateRanges).toEqual([{ start: 0, count: ((grown.meshes[0].geometry as THREE.InstancedBufferGeometry).instanceCount / RUN) * 2 }]);

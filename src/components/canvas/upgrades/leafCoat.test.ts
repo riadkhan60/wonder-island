@@ -4,6 +4,7 @@ import { NO_UPGRADES } from "@/game/config/graphics";
 import { given, returned, worksOut } from "@/test/glsl";
 import { takeLook, type Shader } from "../lib/look";
 import { propMaterial, roadMaterial, sceneryMaterial, solidMaterial } from "../lib/materials";
+import { leafMaterial } from "./leafCards";
 import { coatUniforms, LEAF_LIGHT, LEAF_LIGHT_PARTS } from "./leafCoat";
 import { TONE } from "./leafPicture";
 import { isMade } from "./marks";
@@ -113,11 +114,41 @@ describe("a leaf in the shade", () => {
     expect(changed(pale, 0)).toBeLessThan(1e-6);
   });
 
+  it("keeps the blue the sky and the snow light it with, but not the green the grass throws up", () => {
+    const keeps = worksOut(given(LEAF_LIGHT, "keeps"), "irradiance");
+    const kept = (hex: string) => keeps(partsOf(new THREE.Color(hex)));
+    for (const sky of ["#d3e4ff", "#c5d9f4", "#dbe9ff"]) expect(kept(sky), sky).toBeGreaterThan(0.9);
+    for (const ground of ["#b9e6a0", "#a3cf8d", "#e8cd8c", "#f0c988", "#ead2a9"]) expect(kept(ground), ground).toBeLessThan(0.5);
+  });
+
   it("is told from one in the sun by how much of its light is the sun's, so that it is the same at noon and in the evening", () => {
-    const shaded = worksOut(given(LEAF_LIGHT, "shaded"), "sun", "round");
+    const shaded = worksOut(given(LEAF_LIGHT, "shaded"), "sun", "allRound");
     expect(shaded(0, 0.4)).toBe(1);
     expect(shaded(0, 0.05)).toBe(1);
     expect(shaded(0.7, 0.4)).toBeLessThan(0.05);
     expect(shaded(0.07, 0.04)).toBeCloseTo(shaded(0.7, 0.4), 2);
+  });
+});
+
+describe("leaves that are nearly white", () => {
+  const softened = (tone: number, hex: string) => {
+    const color = partsOf(new THREE.Color(hex));
+    const pale = worksOut(given(LEAF_LIGHT_PARTS, "pale"), "color")(color);
+    return worksOut(returned(LEAF_LIGHT_PARTS, "softened"), "tone", "pale")(tone, pale);
+  };
+
+  it("show less of a difference between light and dark leaves, which on white would look like crumpled paper", () => {
+    for (const white of ["#ffffff", "#f4f4f4", "#b9b9b9"]) {
+      expect(softened(0.6, white), white).toBeGreaterThan(0.75);
+      expect(softened(1.2, white), white).toBeLessThan(1.13);
+      expect(softened(1, white)).toBeCloseTo(1);
+    }
+    for (const tint of ["#ffb5d2", "#cdb8ff", "#bfe3ff", "#3f9a45"]) expect(softened(0.6, tint), tint).toBeCloseTo(0.6, 1);
+  });
+
+  it("do so on the cards and on the crown under them", () => {
+    takeLook({ ...NO_UPGRADES, alphaFoliage: 2 });
+    expect(shaderOf(sceneryMaterial).fragmentShader).toContain("tone = softened( tone, diffuseColor.rgb );");
+    expect(shaderOf(leafMaterial).fragmentShader).toContain("float leafTone = softened( ");
   });
 });
