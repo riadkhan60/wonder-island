@@ -3,7 +3,7 @@
  * from those of the upgrades that are switched on for it. With none of them
  * it is the old text.
  */
-import { MIRROR_SUMS, mirrorOn, STIRRED } from "../upgrades/mirror";
+import { ISLAND_SUMS, MIRROR_SUMS, mirrorOn, STIRRED } from "../upgrades/mirror";
 import { RIPPLE_SUMS, ripplesOn, SUN_PATH } from "../upgrades/ripples";
 import { DEEPEST, SEA_SUMS } from "./seaSums";
 
@@ -44,7 +44,7 @@ export const waterFragment = ({ ripples, mirror }: WaterLook): string => /* glsl
   uniform vec3 uFoam;
   varying vec3 vWorld;
   #include <fog_pars_fragment>
-${SEA_SUMS}${ripples ? RIPPLE_SUMS : ""}${mirror ? MIRROR_SUMS : ""}
+${SEA_SUMS}${ripples ? RIPPLE_SUMS : ""}${mirror ? MIRROR_SUMS : ""}${mirror === 2 ? ISLAND_SUMS : ""}
   void main() {
     vec2 uv = ( vWorld.xz + uMapping.x ) / uMapping.y;
     float ground = texture2D( uDepthMap, uv ).r * ( uHeightRange.y - uHeightRange.x ) + uHeightRange.x;
@@ -75,7 +75,7 @@ ${ripples ? ripplesOn(ripples) : mirror ? STIRRED : ""}
       float comes = max( 0.0, sin( time * 0.7 + ( chance.x + chance.y ) * 6.2832 ) );
       color = mix( color, uFoam, crest * comes * deep * 0.6 * ( 0.09 / thick ) );
     #endif
-${mirror ? mirrorOn() : ""}${ripples ? SUN_PATH : ""}
+${mirror ? mirrorOn(mirror) : ""}${ripples ? SUN_PATH : ""}
     // Foam that breathes in and out along every shore.
     float wobble = sin( time * 1.5 + vWorld.x * 1.3 + vWorld.z * 1.1 ) * 0.5 + 0.5;
     float edge = 0.09 + wobble * 0.07;

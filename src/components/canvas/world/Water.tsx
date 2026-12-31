@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useSceneWorld, useWorldLook } from "../lib/sceneWorld";
 import { useUpgrades } from "../lib/useUpgrades";
+import { MirrorKeeper } from "../upgrades/MirrorKeeper";
 import { RippleKeeper } from "../upgrades/RippleKeeper";
 import { depthMapOf, waterLookOf, waterMaterial } from "./waterMaterial";
 
@@ -32,6 +33,7 @@ export function Water() {
     <>
       <mesh geometry={geometry} material={material} position={[0, world.config.seaLevel, 0]} renderOrder={1} />
       {ripples > 0 && <RippleKeeper strength={ripples as 1 | 2} />}
+      {mirror === 2 && <MirrorKeeper />}
     </>
   );
 }

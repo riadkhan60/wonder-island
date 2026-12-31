@@ -37,6 +37,14 @@ describe("the shaders of the water", () => {
     });
   });
 
+  it("have the island in the water only on a big screen, before the path of the sun and the foam", () => {
+    each((text, { ripples, mirror }) => {
+      expect(text.includes("uniform sampler2D uIsland;")).toBe(mirror === 2);
+      expect(text.includes("islandAt( (")).toBe(mirror === 2);
+      if (mirror === 2 && ripples) expect(text.indexOf("float sunny =")).toBeGreaterThan(text.indexOf("islandAt( ("));
+    });
+  });
+
   it("lay the foam of the shores over all of it", () => {
     each((text) => {
       const foam = text.indexOf("color = mix( color, uFoam, white * 0.92 );");
@@ -64,6 +72,6 @@ describe("the shaders of the water", () => {
   });
 
   it("are all different, so that none of them is drawn with the shader of another", () => {
-    expect(new Set(LOOKS.filter(({ mirror }) => mirror < 2).map(waterFragment)).size).toBe(6);
+    expect(new Set(LOOKS.map(waterFragment)).size).toBe(9);
   });
 });

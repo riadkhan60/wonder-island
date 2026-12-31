@@ -5,6 +5,7 @@ import type { HeightGrid } from "@/game/world/heights";
 import type { World } from "@/game/world/types";
 import { sharedUniforms } from "../lib/sharedUniforms";
 import { tintOf } from "../upgrades/mirror";
+import { islandUniforms } from "../upgrades/mirrored/uniforms";
 import { rippleUniforms } from "../upgrades/rippleTexture";
 import type { WorldLook } from "../worlds/types";
 import { SUN_DIRECTION } from "./Sky";
@@ -37,7 +38,8 @@ export function depthMapOf({ segments, heights }: HeightGrid): THREE.DataTexture
 
 /** How strong each upgrade of the water is on an island. Where its sheet is not the top of the water there is nothing to upgrade. */
 export function waterLookOf({ water }: WorldLook, { animatedNormals, planarReflection }: Strengths): WaterLook {
-  return water.below ? { ripples: 0, mirror: 0 } : { ripples: animatedNormals, mirror: planarReflection };
+  if (water.below) return { ripples: 0, mirror: 0 };
+  return { ripples: animatedNormals, mirror: water.skyOnly && planarReflection ? 1 : planarReflection };
 }
 
 /** What water reads that mirrors the sky over an island. */
@@ -73,6 +75,7 @@ export function waterMaterial(world: World, look: WorldLook, depthMap: THREE.Tex
   uniforms.uSway = sharedUniforms.uSway;
   if (shown.ripples) Object.assign(uniforms, rippleUniforms);
   if (shown.mirror) Object.assign(uniforms, skyUniforms(look));
+  if (shown.mirror === 2) Object.assign(uniforms, islandUniforms);
   const material = new THREE.ShaderMaterial({
     uniforms,
     vertexShader: waterVertex,

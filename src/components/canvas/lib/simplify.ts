@@ -130,9 +130,10 @@ const SPECK_TURN = 0.35;
  * whatever is smaller than the error goes altogether, such as an eye, colours
  * that meet may run into each other, and each part need only be lit about as
  * it was. That is what lets a model of many small parts come down to a
- * hundred or two triangles.
+ * hundred or two triangles. `turn` says otherwise how far a part may be lit
+ * from the way it was, in radians, for the same cost as the error.
  */
-export function simplified(geometry: THREE.BufferGeometry, error: number, speck = false): THREE.BufferGeometry {
+export function simplified(geometry: THREE.BufferGeometry, error: number, speck = false, turn = speck ? SPECK_TURN : TURN): THREE.BufferGeometry {
   const index = geometry.index;
   if (!index) throw new Error("Weld a model before making it simpler: its triangles must share their corners.");
   if (!simplifier) throw new Error("Wait for simplifierReady() before making a model simpler.");
@@ -151,7 +152,7 @@ export function simplified(geometry: THREE.BufferGeometry, error: number, speck 
     facing[i * 3 + 1] = normals.getY(i);
     facing[i * 3 + 2] = normals.getZ(i);
   }
-  const weight = error / (speck ? SPECK_TURN : TURN);
+  const weight = error / turn;
   const [kept] = simplifier.simplifyWithAttributes(Uint32Array.from(index.array), places, 3, facing, 3, [weight, weight, weight], null, 0, error, speck ? ["ErrorAbsolute", "Prune", "Permissive"] : ["ErrorAbsolute"]);
   // Only the corners still in use, numbered in the order the triangles come to them.
   const renumbered = new Int32Array(positions.count).fill(-1);

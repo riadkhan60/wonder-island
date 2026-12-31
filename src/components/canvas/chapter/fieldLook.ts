@@ -39,7 +39,7 @@ export const FIELD_LOOK: WorldLook = {
   ...AIRFIELD_LOOK,
   // The camera goes up until all of the field is in the picture, and nothing of it may be lost in the haze.
   fogRange: [300, 760],
-  water: { ...AIRFIELD_LOOK.water, wide: true },
+  water: { ...AIRFIELD_LOOK.water, wide: true, skyOnly: true },
   shadeSpots,
   paintGround,
   groundMaterial,

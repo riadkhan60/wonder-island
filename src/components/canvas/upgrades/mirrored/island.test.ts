@@ -1,0 +1,320 @@
+/** The island in its water, kept in step with the scene: what stands at the shore is in it, what moves moves in it, what comes and goes does so softly, and what it costs has a limit. */
+import * as THREE from "three";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { buildHeightGrid } from "@/game/world/heights";
+import { paint } from "../../lib/geometry";
+import { simplifierReady } from "../../lib/simplify";
+import { FOREST_LOOK } from "../../worlds/forest/look";
+import { IslandInWater } from "./island";
+import { islandUniforms } from "./uniforms";
+
+/** Land 1 m high to the left of x = 0, water to the right of it. */
+const grid = buildHeightGrid((x) => (x < 0 ? 1 : -2), 120, 60);
+const painted = new THREE.MeshLambertMaterial({ vertexColors: true });
+painted.name = "prop";
+const body = new THREE.MeshLambertMaterial({ vertexColors: true });
+body.name = "solid";
+
+const box = (wide: number, high: number, color = "#cc8844") => paint(new THREE.BoxGeometry(wide, high, wide).translate(0, high / 2, 0), color);
+function thing(x: number, z: number, geometry = box(2, 4), material: THREE.Material = painted) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(x, x < 0 ? 1 : 0, z);
+  return mesh;
+}
+/** The ground as the island draws it. */
+function ground() {
+  const sheet = new THREE.PlaneGeometry(120, 120, 60, 60).rotateX(-Math.PI / 2);
+  const { position } = sheet.attributes;
+  for (let i = 0; i < position.count; i++) position.setY(i, grid.heights[i]);
+  sheet.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(position.count * 3).fill(0.5), 3));
+  sheet.setAttribute("under", new THREE.Float32BufferAttribute(new Float32Array(position.count * 4).fill(-1), 4));
+  sheet.setAttribute("trail", new THREE.Float32BufferAttribute(new Float32Array(position.count), 1));
+  return new THREE.Mesh(sheet, new THREE.MeshLambertMaterial());
+}
+
+/** A renderer that only counts what it is asked to draw. */
+function renderer() {
+  const drawn: THREE.Object3D[] = [];
+  const gl = { xr: { enabled: false }, autoClear: true, getDrawingBufferSize: (size: THREE.Vector2) => size.set(640, 360), getRenderTarget: () => null, setRenderTarget: () => undefined, getClearColor: (c: THREE.Color) => c, getClearAlpha: () => 1, setClearColor: () => undefined, render: (scene: THREE.Object3D) => void drawn.push(scene) };
+  return { gl: gl as unknown as THREE.WebGLRenderer, drawn };
+}
+
+/** Looks from the water at the shore. */
+const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.3, 900);
+const look = (from: [number, number, number], to: [number, number, number]) => {
+  camera.position.set(...from);
+  camera.lookAt(...to);
+};
+
+let clock = 0;
+beforeEach(async () => {
+  await simplifierReady();
+  clock = 1000;
+  vi.spyOn(performance, "now").mockImplementation(() => clock);
+  look([22, 5, 0], [0, 0.5, 0]);
+});
+
+/** Work in the background, done at once. */
+const atOnce = (turn: () => boolean, done?: () => void) => {
+  while (!turn());
+  done?.();
+  return () => undefined;
+};
+
+function start(scene: THREE.Scene, room = 20_000) {
+  const island = new IslandInWater(grid, 0, FOREST_LOOK.light, room, atOnce);
+  const { gl, drawn } = renderer();
+  /** The game goes on for so many seconds, ten pictures in each. */
+  const goOn = async (seconds: number) => {
+    for (let i = 0; i < seconds * 10; i++) {
+      clock += 100;
+      island.draw(gl, scene, camera);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+  };
+  const batch = () => (drawn[drawn.length - 1] as THREE.Scene).children[0] as THREE.BatchedMesh;
+  /** Where all that is drawn just now stands, by its foot: x and z. */
+  const shown = () => {
+    const [mesh, at, places] = [batch(), new THREE.Matrix4(), [] as string[]];
+    for (let i = 0; i < mesh.instanceCount; i++) if (mesh.getVisibleAt(i)) places.push(`${Math.round(mesh.getMatrixAt(i, at).elements[12])} ${Math.round(at.elements[14])}`);
+    return places;
+  };
+  const triangles = () => {
+    let sum = 0;
+    for (let i = 0; i < batch().instanceCount; i++) if (batch().getVisibleAt(i)) sum += batch().getGeometryRangeAt(batch().getGeometryIdAt(i))!.count / 3;
+    return sum;
+  };
+  return { island, drawn, goOn, batch, shown, triangles };
+}
+
+describe("the island in the water", () => {
+  it("has the land in it and what stands at the shore, and not what stands far behind it", async () => {
+    const scene = new THREE.Scene().add(ground(), thing(-3, 0), thing(-55, 0), thing(-4, 6));
+    const { goOn, shown, triangles } = start(scene);
+    await goOn(2);
+    expect(shown()).toEqual(expect.arrayContaining(["0 0", "-3 0", "-4 6"]));
+    expect(shown()).not.toContain("-55 0");
+    expect(triangles()).toBeGreaterThan(24);
+  });
+
+  it("comes up softly when it is ready, and shows nothing before", async () => {
+    const scene = new THREE.Scene().add(ground(), thing(-3, 0));
+    const { goOn } = start(scene);
+    const seen: number[] = [];
+    for (let i = 0; i < 25; i++) {
+      await goOn(0.1);
+      seen.push(islandUniforms.uIslandShows.value);
+    }
+    expect(seen[0]).toBe(0);
+    expect(seen[24]).toBe(1);
+    for (let i = 1; i < seen.length; i++) expect(seen[i] - seen[i - 1]).toBeLessThan(0.17);
+  });
+
+  it("is not drawn while there is no water in the picture, and the water is not told to show it", async () => {
+    const scene = new THREE.Scene().add(ground(), thing(-3, 0), thing(-11, 0));
+    const { goOn, drawn } = start(scene);
+    await goOn(2);
+    const before = drawn.length;
+    // Down at the thing on the land, whose picture would hang right under it.
+    look([-7, 7, 0], [-11, 0, 0]);
+    await goOn(1);
+    expect(drawn.length).toBe(before);
+    expect(islandUniforms.uIslandShows.value).toBe(0);
+    look([22, 5, 0], [0, 0.5, 0]);
+    await goOn(0.1);
+    expect(drawn.length).toBe(before + 1);
+    expect(islandUniforms.uIslandShows.value).toBe(1);
+  });
+
+  it("follows what moves in the very same picture", async () => {
+    const boat = thing(6, 0, box(2, 2), body);
+    const scene = new THREE.Scene().add(ground(), boat);
+    const { goOn, shown } = start(scene);
+    await goOn(2);
+    expect(shown()).toContain("6 0");
+    boat.position.set(9, 0, 3);
+    await goOn(0.1);
+    expect(shown()).toContain("9 3");
+  });
+
+  it("lets Milo in as he comes to the water, and out again as he leaves it, softly both times", async () => {
+    const milo = thing(-40, 0, box(1, 1.7), body);
+    const scene = new THREE.Scene().add(ground(), milo);
+    const { goOn, batch, shown } = start(scene);
+    await goOn(2);
+    expect(shown()).not.toContain("-40 0");
+    const color = new THREE.Vector4();
+    const there = () => {
+      const [mesh, at] = [batch(), new THREE.Matrix4()];
+      for (let i = 0; i < mesh.instanceCount; i++) if (Math.round(mesh.getMatrixAt(i, at).elements[12]) === Math.round(milo.position.x)) return mesh.getVisibleAt(i) ? (mesh.getColorAt(i, color) as THREE.Vector4).w : 0;
+      return 0;
+    };
+    milo.position.x = -2;
+    const came: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      await goOn(0.1);
+      came.push(there());
+    }
+    expect(came[0]).toBe(0);
+    expect(came[19]).toBe(1);
+    for (let i = 1; i < came.length; i++) expect(came[i] - came[i - 1]).toBeLessThan(0.25);
+    milo.position.x = -40;
+    const went: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      await goOn(0.1);
+      went.push(there());
+    }
+    expect(went[19]).toBe(0);
+    for (let i = 1; i < went.length; i++) expect(went[i - 1] - went[i]).toBeLessThan(0.25);
+  });
+
+  it("hides what is hidden, and has the far form of a friend there as soon as the near one goes", async () => {
+    const [near, far] = [thing(-2, 0, box(1.2, 1.5), body), thing(-2, 0, box(1.2, 1.4), body)];
+    const friend = new THREE.Group().add(near);
+    const scene = new THREE.Scene().add(ground(), friend, far);
+    const { goOn, batch } = start(scene);
+    // Both have been seen once, as on every walk through an island.
+    await goOn(2);
+    friend.visible = false;
+    await goOn(1);
+    const form = () => {
+      const [mesh, color] = [batch(), new THREE.Vector4()];
+      const forms: number[] = [];
+      for (let i = 0; i < mesh.instanceCount; i++) if (Math.round(mesh.getMatrixAt(i, new THREE.Matrix4()).elements[12]) === -2) forms.push(mesh.getVisibleAt(i) ? (mesh.getColorAt(i, color) as THREE.Vector4).w : 0);
+      return forms;
+    };
+    expect(form().sort()).toEqual([0, 1]);
+    friend.visible = true;
+    far.visible = false;
+    await goOn(0.2);
+    // One goes as the other comes: together they are always about one friend.
+    const both = form();
+    expect(both[0] + both[1]).toBeCloseTo(1, 5);
+    expect(Math.min(...both)).toBeGreaterThan(0.2);
+  });
+
+  it("finds what is put into the scene later, and lets go of what is taken out of it", async () => {
+    const scene = new THREE.Scene().add(ground(), thing(-3, 0));
+    const { goOn, shown } = start(scene);
+    await goOn(2);
+    const gate = thing(-2, 8);
+    scene.add(gate);
+    await goOn(2);
+    expect(shown()).toContain("-2 8");
+    scene.remove(gate);
+    await goOn(2);
+    expect(shown()).not.toContain("-2 8");
+  });
+
+  it("has every copy near the shore of what stands about in many copies, in its own colour", async () => {
+    const trees = new THREE.InstancedMesh(box(1.5, 5, "#ffffff"), painted, 40);
+    for (let i = 0; i < 40; i++) {
+      trees.setMatrixAt(i, new THREE.Matrix4().makeTranslation(-3 - i * 1.4, 1, i % 2 ? 6 : -6));
+      trees.setColorAt(i, new THREE.Color(0, i === 0 ? 1 : 0.5, 0));
+    }
+    const scene = new THREE.Scene().add(ground(), trees);
+    const { goOn, shown, batch } = start(scene);
+    await goOn(2);
+    const seen = shown().filter((place) => place !== "0 0");
+    expect(seen.length).toBeGreaterThan(8);
+    expect(seen.length).toBeLessThan(25);
+    expect(seen).toContain("-3 -6");
+    const colors: string[] = [];
+    for (let i = 0; i < batch().instanceCount; i++) colors.push((batch().getColorAt(i, new THREE.Vector4()) as THREE.Vector4).toArray().slice(0, 3).join(" "));
+    expect(colors).toContain("0 1 0");
+    expect(colors).toContain("0 0.5 0");
+  });
+
+  it("never draws more than there is room for, and Milo is in it all the same", async () => {
+    const milo = thing(-2, 0, box(1, 1.7), body);
+    const crowd = Array.from({ length: 60 }, (_, i) => thing(-3 - (i % 5), i - 30, box(1.5, 3 + (i % 7))));
+    const herd = Array.from({ length: 40 }, (_, i) => thing(2 + (i % 4), i - 20, box(1.4, 2), body));
+    const scene = new THREE.Scene().add(ground(), milo, ...crowd, ...herd);
+    const room = 600;
+    const { goOn, shown, triangles, island } = start(scene, room);
+    island.milo = milo.position;
+    for (let i = 0; i < 20; i++) {
+      for (const one of [milo, ...herd]) one.position.z += Math.sin(i + one.id) * 0.3;
+      look([22, 5, Math.sin(i) * 10], [0, 0.5, Math.cos(i) * 10]);
+      await goOn(0.2);
+      if (i > 5) expect(triangles()).toBeLessThanOrEqual(room);
+    }
+    look([22, 5, milo.position.z], [0, 0.5, milo.position.z]);
+    await goOn(1);
+    expect(shown()).toContain(`${Math.round(milo.position.x)} ${Math.round(milo.position.z)}`);
+    expect(triangles()).toBeGreaterThan(room * 0.5);
+  });
+
+  it("keeps to its choice of what stands still while the camera turns: a thing is there from everywhere or from nowhere", async () => {
+    const crowd = Array.from({ length: 80 }, (_, i) => thing(-3 - (i % 9), i * 1.3 - 52, box(1.5, 3 + (i % 7))));
+    const { goOn, shown } = start(new THREE.Scene().add(ground(), ...crowd), 900);
+    await goOn(2);
+    const name = ({ position }: THREE.Object3D) => `${Math.round(position.x)} ${Math.round(position.z)}`;
+    const [there, missing] = [new Set<string>(), new Set<string>()];
+    const views: [[number, number, number], [number, number, number]][] = [[[22, 5, 0], [0, 0.5, 0]], [[6, 5, 20], [-6, 0.5, 16]], [[8, 5, -30], [-6, 0.5, -20]], [[40, 12, 10], [0, 0.5, 0]], [[5, 4, 0], [-6, 0.5, 5]]];
+    for (const [from, to] of views) {
+      look(from, to);
+      await goOn(0.1);
+      camera.updateMatrixWorld();
+      const sees = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      const now = new Set(shown());
+      for (const one of crowd) {
+        const image = new THREE.Vector3(one.position.x, -3, one.position.z);
+        if (now.has(name(one))) there.add(name(one));
+        else if (sees.containsPoint(image)) missing.add(name(one));
+      }
+    }
+    expect(there.size).toBeGreaterThan(15);
+    expect(missing.size).toBeGreaterThan(15);
+    expect(Array.from(there).filter((one) => missing.has(one))).toEqual([]);
+  });
+
+  it("has nothing in it of a gull overhead, or of the sign that floats over a friend", async () => {
+    const [gull, sign] = [thing(5, 0, box(1.5, 0.6), painted), thing(-2, 3, box(1, 1), new THREE.MeshBasicMaterial())];
+    gull.position.y = 8;
+    const { goOn, shown } = start(new THREE.Scene().add(ground(), thing(-3, 0), gull, sign));
+    for (let i = 0; i < 20; i++) {
+      gull.position.z += 0.2;
+      sign.position.y = 3 + Math.sin(i) * 0.3;
+      await goOn(0.1);
+    }
+    await goOn(1);
+    expect(shown().sort()).toEqual(["-3 0", ...shown().filter((place) => place === "0 0")].sort());
+  });
+
+  it("leaves it at the sky where the browser cannot make light copies, and does not try again and again", async () => {
+    const able = vi.fn(async () => false);
+    const background = vi.fn(atOnce);
+    const island = new IslandInWater(grid, 0, FOREST_LOOK.light, 9000, background, able);
+    const { gl, drawn } = renderer();
+    const scene = new THREE.Scene().add(ground(), thing(-3, 0));
+    for (let i = 0; i < 30; i++) {
+      clock += 100;
+      island.draw(gl, scene, camera);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    expect(able).toHaveBeenCalledTimes(1);
+    expect(background).not.toHaveBeenCalled();
+    expect(drawn).toEqual([]);
+    expect(islandUniforms.uIslandShows.value).toBe(0);
+  });
+
+  it("stops its work and gives everything back when it goes", async () => {
+    const stopped = vi.fn();
+    const island = new IslandInWater(grid, 0, FOREST_LOOK.light, 9000, () => stopped);
+    const { gl } = renderer();
+    clock += 100;
+    island.draw(gl, new THREE.Scene().add(ground(), thing(-3, 0)), camera);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(islandUniforms.uIsland.value).toBe(island.picture.target.texture);
+    const gone = vi.fn();
+    island.picture.target.addEventListener("dispose", gone);
+    island.dispose();
+    expect(stopped).toHaveBeenCalled();
+    expect(gone).toHaveBeenCalled();
+    expect([islandUniforms.uIsland.value, islandUniforms.uIslandDepth.value, islandUniforms.uIslandShows.value]).toEqual([null, null, 0]);
+  });
+});

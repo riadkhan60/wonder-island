@@ -24,6 +24,22 @@ export function tintOf(shallow: string): THREE.Color {
   return new THREE.Color(1, 1, 1).lerp(new THREE.Color(r / most, g / most, b / most), TINTED);
 }
 
+/** What is mirrored counts as standing no further behind the water than so many metres: a ripple would else throw the picture of a far hill about. */
+const FURTHEST = 12;
+/** Where a ripple leans, the island is looked for so large a part of the way to where it would really be mirrored. All of the way would tear it to shreds. */
+const BEND = 0.14;
+/** The island is softened over so large a part of the height of the screen, by a quarter of that where it stands in the water and by all of it so many metres behind. */
+const SOFT = { wide: 0.008, foot: 0.25, from: 6 } as const;
+/**
+ * What stands on the island is so much richer in the water than it is, a
+ * little deeper, and takes on hardly anything of the colour of the water. It
+ * is so many times plainer in it than the sky: less where it is of the same
+ * colour as the water, and more the further its colour is from that. For half
+ * and half two opposite colours make grey, and golden walls over blue water
+ * would look like mud.
+ */
+const ISLAND = { rich: 1.45, bright: 0.95, tinted: 0.08, plainer: { same: 1.6, opposite: 3.4 }, most: 0.76 } as const;
+
 const real = (value: number) => value.toFixed(4);
 
 /** What has to stand before the sums of any water that mirrors the sky. */
@@ -45,6 +61,42 @@ export const MIRROR_SUMS = /* glsl */ `
   }
 `;
 
+/**
+ * The island in the water: a picture of it, taken upside down from where one
+ * looks (see `mirrored/`), so that what is mirrored in a place of the water
+ * lies in the same place of the picture, and a little beside it where a
+ * ripple leans. How far beside depends on how far behind the water it stands,
+ * which the depths of the picture tell: the foot of a post stays where the
+ * post stands, and its top sways.
+ */
+export const ISLAND_SUMS = /* glsl */ `
+  uniform sampler2D uIsland;
+  uniform sampler2D uIslandDepth;
+  uniform vec2 uIslandLens;
+  uniform float uIslandShows;
+  uniform mat4 projectionMatrix;
+
+  // How far before the eye the picture shows something, in metres along the way it looks.
+  float islandFar( vec2 at ) {
+    return uIslandLens.x * uIslandLens.y / ( uIslandLens.y - texture2D( uIslandDepth, at ).r * ( uIslandLens.y - uIslandLens.x ) );
+  }
+  vec2 onScreen( vec3 seen ) {
+    vec4 at = projectionMatrix * vec4( seen, 1.0 );
+    return at.xy / at.w * 0.5 + 0.5;
+  }
+  // What stands behind the water in a direction, looking from here: colour, and how much there is of it.
+  vec4 islandAt( vec3 here, vec3 into ) {
+    float ahead = max( 0.2, -into.z );
+    float behind = clamp( ( islandFar( onScreen( here ) ) + here.z ) / ahead, 0.0, ${real(FURTHEST)} );
+    behind = min( behind, max( 0.0, ( islandFar( onScreen( here + into * behind ) ) + here.z ) / ahead ) );
+    vec2 at = onScreen( here + into * behind );
+    // From four places round it, further apart up and down: ripples draw a picture out like this.
+    vec2 off = vec2( 0.45, 1.0 ) * ${real(SOFT.wide)} * ( ${real(SOFT.foot)} + ${real(1 - SOFT.foot)} * smoothstep( 0.0, ${real(SOFT.from)}, behind ) );
+    return ( texture2D( uIsland, at + off * vec2( -1.0, -0.4 ) ) + texture2D( uIsland, at + off * vec2( 0.4, -1.0 ) )
+      + texture2D( uIsland, at + off * vec2( 1.0, 0.4 ) ) + texture2D( uIsland, at + off * vec2( -0.4, 1.0 ) ) ) * 0.25;
+  }
+`;
+
 /** Water without ripples leans a little all the same, slowly to and fro: quite still it would be glass. */
 export const STIRRED = /* glsl */ `
     vec3 back = ( vWorld - cameraPosition ) / far;
@@ -57,15 +109,29 @@ export const mirroredOn = (): string => /* glsl */ `
     mirrors = mirrorsAt( -back.y );
 `;
 
+/** And over the sky, the island, while there is a picture of it. */
+const ISLAND_ON = /* glsl */ `
+    if ( uIslandShows > 0.0 ) {
+      vec3 into = mix( back, vec3( over.x, -over.y, over.z ), ${real(BEND)} );
+      vec4 island = islandAt( ( viewMatrix * vec4( vWorld, 1.0 ) ).xyz, mat3( viewMatrix ) * into ) * uIslandShows;
+      vec3 rich = max( vec3( 0.0 ), mix( vec3( dot( island.rgb, vec3( 0.3, 0.55, 0.15 ) ) ), island.rgb, ${real(ISLAND.rich)} ) );
+      seen = seen * ( 1.0 - island.a ) + rich * ${real(ISLAND.bright)} * mix( vec3( 1.0 ), uTint, ${real(ISLAND.tinted)} );
+      vec3 own = rich - dot( rich, vec3( 1.0 / 3.0 ) );
+      vec3 wet = color - dot( color, vec3( 1.0 / 3.0 ) );
+      float against = 0.5 - 0.5 * dot( own, wet ) / ( length( own ) * length( wet ) + 0.01 );
+      mirrors = mix( mirrors, min( ${real(ISLAND.most)}, mirrors * mix( ${real(ISLAND.plainer.same)}, ${real(ISLAND.plainer.opposite)}, against ) ), island.a );
+    }
+`;
+
 /**
  * The mirrored picture in the sums of the big water. They stand where `color`
  * is the water itself and `back`, `over`, `deep` and `end` are known, and
  * leave in `whole` how much is still seen through the two together.
  */
-export const mirrorOn = (): string => /* glsl */ `
+export const mirrorOn = (strength: 1 | 2): string => /* glsl */ `
     // What stands over the water lies on it like a film, the more of it the flatter one looks along it.
     vec3 seen;
-    float mirrors;${mirroredOn()}
+    float mirrors;${mirroredOn()}${strength === 2 ? ISLAND_ON : ""}
     float body = mix( mix( 0.6, 0.93, deep ), 1.0, end * deep );
     float whole = mix( body, 1.0, mirrors );
     color = ( color * body * ( 1.0 - mirrors ) + seen * mirrors ) / whole;

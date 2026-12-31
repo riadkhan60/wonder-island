@@ -14,7 +14,7 @@ export const SEA_LOOK: WorldLook = {
   light: { ...AIRFIELD_LOOK.light, groundBounce: "#c4e6fb", bounceStrength: 2.3 },
   // From the airfield the far ring of islands is still to be made out, each by what sticks out of its cloud.
   fogRange: [180, 520],
-  water: { shallow: "#86e0ee", deep: "#3fa9dc", foam: "#ffffff", wide: true },
+  water: { shallow: "#86e0ee", deep: "#3fa9dc", foam: "#ffffff", wide: true, skyOnly: true },
   // The only clouds are those asleep on their islands, and those that have woken up.
   cloud: null,
   blobShadow: "#17557f",
@@ -37,7 +37,7 @@ export const PARTY_LOOK: WorldLook = {
     sun: "#fff0c8",
   },
   light: { sun: "#ffeed0", sunStrength: 2.5, skyBounce: "#ffecf4", groundBounce: "#ffeedc", bounceStrength: 2.05 },
-  water: { shallow: "#a9c6ee", deep: "#6f84d6", foam: "#fff1dc" },
+  water: { shallow: "#a9c6ee", deep: "#6f84d6", foam: "#fff1dc", skyOnly: true },
   cloud: "#ffdccf",
   // Most of the guests stand on pale stone and on the great cloud, where the sun's own shadows are violet at this hour.
   blobShadow: "#453a58",

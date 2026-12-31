@@ -72,6 +72,8 @@ export interface WorldLook {
     wide?: boolean;
     /** Not the top of the water but the blue of the deep, seen from under water: nothing ripples on it or mirrors in it. */
     below?: boolean;
+    /** Only the sky is ever mirrored in it, never what stands about: for scenes that have all they can draw in them already. */
+    skyOnly?: boolean;
   };
   /** The colour of the clouds that drift round the island, or null where the sky has none. */
   cloud: string | null;

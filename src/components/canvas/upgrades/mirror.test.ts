@@ -3,7 +3,9 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { given, returned, worksOut } from "@/test/glsl";
 import { SKY_SUM } from "../world/skySum";
-import { MIRROR_SUMS, mirrorOn, mirrorsAt, STIRRED, tintOf } from "./mirror";
+import { CASTLE_LOOK } from "../worlds/castle/look";
+import { ISLAND_SUMS, MIRROR_SUMS, mirrorOn, mirrorsAt, STIRRED, tintOf } from "./mirror";
+import { FADES } from "./mirrored/upsideDown";
 
 describe("how much is seen in the water", () => {
   it("is about a tenth looking straight down and about a half looking along it", () => {
@@ -29,7 +31,7 @@ describe("the sky in the water", () => {
   });
 
   it("is looked for a little higher up than it would be: at the horizon it is pale, and would take the blue out of the water", () => {
-    const height = (over: number) => worksOut(/skyAt\( normalize\( vec3\( over\.x, (.+), over\.z \) \) \)/.exec(mirrorOn())![1], "over")({ y: over });
+    const height = (over: number) => worksOut(/skyAt\( normalize\( vec3\( over\.x, (.+), over\.z \) \) \)/.exec(mirrorOn(1))![1], "over")({ y: over });
     // From about 0.2 on nothing of the pale band is left (see the sum of the sky).
     expect(height(0)).toBeGreaterThan(0.18);
     expect(height(0)).toBeLessThan(0.3);
@@ -47,11 +49,11 @@ describe("the sky in the water", () => {
     expect(tint.r).toBeGreaterThan(shallow.r / shallow.g - 1e-9);
     // Water without a colour takes none away.
     expect(tintOf("#ffffff").toArray()).toEqual([1, 1, 1]);
-    expect(mirrorOn()).toMatch(/seen = skyAt\([^;]+\) \* uTint;/);
+    expect(mirrorOn(1)).toMatch(/seen = skyAt\([^;]+\) \* uTint;/);
   });
 
   it("lies on the water like a film: the less is seen through it the more it mirrors, and neither gets brighter than it is", () => {
-    const text = mirrorOn();
+    const text = mirrorOn(1);
     const whole = worksOut(given(text, "whole"), "body", "mirrors");
     const color = worksOut(/\n\s+color = ([^;]+);/.exec(text)![1], "color", "body", "seen", "mirrors", "whole");
     for (const [body, mirrors] of [[0.6, 0.1], [0.6, 0.5], [0.93, 0.3], [1, 0.4]]) {
@@ -61,6 +63,139 @@ describe("the sky in the water", () => {
       expect(all).toBeCloseTo(1 - (1 - body) * (1 - mirrors), 9);
       expect(onScreen(0.4, 0.9, 0.2)).toBeCloseTo(0.9 * mirrors + (1 - mirrors) * (0.4 * body + 0.2 * (1 - body)), 9);
     }
+  });
+});
+
+describe("the island in the water", () => {
+  const text = mirrorOn(2);
+  const lens = { x: 0.6, y: FADES.to };
+  /** Along the way one looks: the foot of a post in the water 10 m off, or a tree so many metres behind that. */
+  const behind = (metres: number) => {
+    const first = given(ISLAND_SUMS, "behind").replace("islandFar( onScreen( here ) )", "far");
+    return worksOut(first, "far", "here", "ahead")(10 + metres, { z: -10 }, 1);
+  };
+
+  it("is told from the depths of its picture how far off it is", () => {
+    const away = worksOut(returned(ISLAND_SUMS, "islandFar"), "uIslandLens", "texture2D", "uIslandDepth", "at");
+    const eye = new THREE.PerspectiveCamera(50, 1.6, lens.x, lens.y);
+    for (const metres of [1, 7, 30, 100]) {
+      const depth = new THREE.Vector3(0, 0, -metres).applyMatrix4(eye.projectionMatrix).z * 0.5 + 0.5;
+      expect(away(lens, (() => ({ r: depth })) as never, 0, 0)).toBeCloseTo(metres, 6);
+    }
+  });
+
+  it("stands where the real one stands: what comes out of the water meets its picture there, however the ripples lean", () => {
+    expect(behind(0)).toBe(0);
+    expect(behind(3)).toBe(3);
+    // Something before the water, such as Milo on the shore, is not behind it.
+    expect(behind(-4)).toBe(0);
+    // A far hill does not fly about because it is far.
+    expect(behind(80)).toBeGreaterThan(5);
+    expect(behind(80)).toBeLessThan(20);
+  });
+
+  it("is swayed by the ripples a little, and about three times as much up and down as sideways", () => {
+    const bend = Number(/vec3 into = mix\( back, vec3\( over\.x, -over\.y, over\.z \), ([\d.]+) \);/.exec(text)![1]);
+    const eye = new THREE.PerspectiveCamera(50, 16 / 9, 0.3, 900);
+    eye.position.set(0, 5.4, 0);
+    eye.lookAt(0, 0.5, -16);
+    eye.updateMatrixWorld();
+    /** Where on a screen of 1280 by 720 dots a tree 6 m behind the water is looked for, when the water leans so in this place. */
+    const place = (x: number, z: number) => {
+      const here = new THREE.Vector3(0, 0, -16);
+      const back = here.clone().sub(eye.position).normalize();
+      const over = back.clone().reflect(new THREE.Vector3(-x, 1, -z).normalize());
+      const into = back.clone().lerp(new THREE.Vector3(over.x, -over.y, over.z), bend);
+      const seen = here.addScaledVector(into, behind(6)).project(eye);
+      return new THREE.Vector2(seen.x * 640, seen.y * 360);
+    };
+    const [still, sideways, along] = [place(0, 0), place(0.1, 0), place(0, 0.1)];
+    expect(still.length()).toBeLessThan(400);
+    const [across, up] = [Math.abs(sideways.x - still.x), Math.abs(along.y - still.y)];
+    expect(up / across).toBeGreaterThan(2);
+    expect(up / across).toBeLessThan(4.5);
+    // So much that one sees it sway, and not so much that it falls to pieces.
+    expect(up).toBeGreaterThan(2);
+    expect(up).toBeLessThan(12);
+  });
+
+  it("is sharp where a thing stands in the water and soft further up, with nothing taken away or added", () => {
+    const wide = worksOut(/vec2 off = vec2\( 0\.45, 1\.0 \) \* ([^;]+);/.exec(ISLAND_SUMS)![1], "behind");
+    expect(wide(0) * 720).toBeLessThan(2);
+    expect(wide(6) * 720).toBeGreaterThan(4);
+    expect(wide(12) * 720).toBeLessThan(8);
+    // Four places round the one that is looked for, evenly.
+    const places = Array.from(ISLAND_SUMS.matchAll(/off \* vec2\( (-?[\d.]+), (-?[\d.]+) \)/g), ([, x, y]) => [Number(x), Number(y)]);
+    expect(places).toHaveLength(4);
+    for (const axis of [0, 1]) expect(places.reduce((sum, at) => sum + at[axis], 0)).toBeCloseTo(0, 9);
+    expect(ISLAND_SUMS).toMatch(/\) \* 0\.25;/);
+  });
+
+  const dot = (a: readonly number[], b: readonly number[]) => a.reduce((sum, part, i) => sum + part * b[i], 0);
+  const grey = (color: readonly number[]) => (color[0] + color[1] + color[2]) / 3;
+  /** How far the color of a thing is from that of the water, from 0 to 1. */
+  const against = (thing: readonly number[], water: readonly number[]) => worksOut(given(text, "against"), "dot", "own", "wet")(dot as never, thing.map((part) => part - grey(thing)), water.map((part) => part - grey(water)));
+  /** How plain a thing is in the water, looking down on it so steeply. */
+  const plain = (down: number, against: number) => worksOut(/mirrors = mix\( mirrors, (min\(.+\)), island\.a \);/.exec(text)![1], "mirrors", "against")(mirrorsAt(down), against);
+  /** The color of a thing as the water gives it back, before the two are mixed. */
+  const [, red, green, blue, more] = /vec3 rich = max\( vec3\( 0\.0 \), mix\( vec3\( dot\( island\.rgb, vec3\( ([\d.]+), ([\d.]+), ([\d.]+) \) \) \), island\.rgb, ([\d.]+) \) \);/.exec(text)!.map(Number);
+  const light = (color: readonly number[]) => color[0] * red + color[1] * green + color[2] * blue;
+  const rich = (color: readonly number[]) => color.map((part) => Math.max(0, light(color) + (part - light(color)) * more));
+
+  it("is plainer than the sky, the most where one looks along the water, and never the whole of what one sees", () => {
+    for (const hue of [0, 0.5, 1]) {
+      for (const down of [0, 0.1, 0.3, 0.6, 1]) expect(plain(down, hue)).toBeGreaterThan(mirrorsAt(down) * 1.4);
+      expect(plain(0, hue)).toBeGreaterThan(plain(0.6, hue));
+      expect(plain(0.6, hue)).toBeGreaterThan(plain(1, hue));
+      expect(plain(0, hue)).toBeLessThan(0.8);
+      expect(plain(1, hue)).toBeLessThan(0.36);
+    }
+  });
+
+  it("is plainer the further its color is from that of the water, for half and half the two would make grey", () => {
+    const water = new THREE.Color("#2f8fc4").toArray();
+    const [leaf, stone] = [new THREE.Color("#3f9fd0"), new THREE.Color("#e0b878")].map((color) => against(color.toArray(), water));
+    expect(leaf).toBeLessThan(0.1);
+    expect(stone).toBeGreaterThan(0.85);
+    // What has no color of its own lies between them.
+    expect(against([0.5, 0.5, 0.5], water)).toBeCloseTo(0.5, 6);
+    expect(plain(0.4, 1)).toBeGreaterThan(plain(0.4, 0) * 1.6);
+  });
+
+  it("keeps golden walls golden in the blue moat of the castle, as one sees them from its shore", () => {
+    const { shallow, deep } = CASTLE_LOOK.water;
+    const wall = rich(new THREE.Color("#e0b878").multiplyScalar(0.8).toArray());
+    for (const color of [shallow, deep]) {
+      const water = new THREE.Color(color).toArray();
+      const share = plain(0.4, against(wall, water));
+      const seen = wall.map((part, i) => part * share + water[i] * (1 - share));
+      expect(seen[0], color).toBeGreaterThan(seen[1]);
+      expect(seen[1], color).toBeGreaterThan(seen[2] * 1.3);
+    }
+  });
+
+  it("has stronger colors than it has, a little deeper, and what is grey stays grey", () => {
+    const stone = new THREE.Color("#e8c98f").toArray();
+    const seen = rich(stone);
+    expect(seen[0] / seen[2]).toBeGreaterThan((stone[0] / stone[2]) * 1.3);
+    expect(light(seen)).toBeCloseTo(light(stone), 6);
+    for (const part of rich([0.4, 0.4, 0.4])) expect(part).toBeCloseTo(0.4, 9);
+    const bright = Number(/rich \* ([\d.]+) \*/.exec(text)![1]);
+    expect(bright).toBeLessThan(1);
+    expect(bright).toBeGreaterThan(0.85);
+  });
+
+  it("lies over the sky as far as it is there, and is not even looked for while it is not shown", () => {
+    const open = text.indexOf("if ( uIslandShows > 0.0 ) {");
+    const close = text.indexOf("\n    }", open);
+    const inside = text.slice(open, close);
+    expect(open).toBeGreaterThan(text.indexOf("mirrors = mirrorsAt("));
+    expect(inside).toContain("islandAt(");
+    expect(inside).toContain("* uIslandShows;");
+    expect(inside).toContain("seen = seen * ( 1.0 - island.a ) + rich");
+    // Without that part it is the water that mirrors only the sky.
+    expect((text.slice(0, open) + text.slice(close + 6)).replace(/\s+/g, " ")).toBe(mirrorOn(1).replace(/\s+/g, " "));
+    expect(mirrorOn(1)).not.toContain("island");
   });
 });
 
