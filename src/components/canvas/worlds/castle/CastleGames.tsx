@@ -89,6 +89,7 @@ export function CastleGames() {
       runtime.racing = false;
       useGameStore.getState().setNearBubble(null);
       castleView.shown = false;
+      castleView.riders = null;
       castleView.thanked = null;
     };
   }, []);

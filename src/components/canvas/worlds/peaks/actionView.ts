@@ -19,6 +19,8 @@ export const actionView = {
   skye: null as SkyePlace | null,
   /** The sleds as they are drawn while a race is on, Milo's first, each nose turned the way it slides; null the rest of the time. */
   sleds: null as readonly DrawnSled[] | null,
+  /** The lambs as they are drawn on their meadow: none before the first picture of it. */
+  lambs: [] as readonly Readonly<{ x: number; z: number; yaw: number }>[],
   /** When Milo's last whoosh was, in game time, for the burst of snow it throws up; null before his first. */
   whooshAt: null as number | null,
 };

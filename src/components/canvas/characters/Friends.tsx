@@ -25,6 +25,7 @@ import { useSceneWorld } from "../lib/sceneWorld";
 import { useQuality } from "../lib/useQuality";
 import { farLevel, useFarShapes } from "./farShapes";
 import { getFriendModel, getMarkerGeometries, inOnePiece } from "./friendParts";
+import { showFriend } from "./friendView";
 import { isAway } from "./isAway";
 
 /** Friends turn to watch Milo when he is this close. */
@@ -176,6 +177,7 @@ function Friend({ npc, index, far, moodOf }: { npc: NpcSpec; index: number; far:
     const chatter = talking ? Math.abs(Math.sin(t * 8)) * 0.035 : 0;
     const bob = model.hover ? Math.sin(t * 1.3) * model.hover : 0;
     body.current.position.y = model.lift + bob + hopArc * 0.4 + chatter;
+    showFriend(npc.id, a.yaw, hopArc * 0.4);
     body.current.scale.set(1 - breath * 0.5, 1 + breath + hopArc * 0.06, 1 - breath * 0.5);
     body.current.rotation.z = Math.sin(t * 1.1) * 0.02 + (talking ? Math.sin(t * 4.2) * 0.04 : 0);
 

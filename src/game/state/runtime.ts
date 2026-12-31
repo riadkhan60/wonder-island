@@ -202,8 +202,8 @@ export const runtime = {
    * be counted with Milo's kart beyond them.
    */
   shotKeepsMilo: true,
-  /** The little ones of this island as they are drawn, wherever they are just now. */
-  littleOnes: [] as readonly Readonly<{ id: string; x: number; y: number; z: number }>[],
+  /** The little ones of this island as they are drawn, wherever they are just now, and which of them are not: those who ride along with somebody. */
+  littleOnes: [] as readonly Readonly<{ id: string; x: number; y: number; z: number; yaw?: number; hidden?: boolean }>[],
   /** Friends a game is drawing somewhere else just now, so not in their usual places: Skye, while she flies Milo about, or those who are up in their planes. */
   away: [] as readonly NpcId[],
   /** Whether every friend of this world is off racing in the Canyon Cup, their little ones riding with them: drawn on the track, not in their usual places. */

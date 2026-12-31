@@ -15,6 +15,7 @@ import { runtime } from "@/game/state/runtime";
 import { terrainHeight } from "@/game/world/peaks/terrain";
 import { spawnBurst } from "../../effects/particleBus";
 import { getGlowTexture, propMaterial, solidMaterial } from "../../lib/materials";
+import { actionView } from "./actionView";
 import { buildLamb } from "./creatures";
 import {
   dotGlow,
@@ -238,7 +239,7 @@ export function LambHerd() {
     const herd = herdNow();
     const now = runtime.time;
     const dt = frameTime(rawDelta);
-    const lambs = lambsNow(herd);
+    const lambs = (actionView.lambs = lambsNow(herd));
     const phase = herd?.phase ?? null;
 
     // --- The lambs. ---

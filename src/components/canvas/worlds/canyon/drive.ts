@@ -96,7 +96,7 @@ export interface ShadowSize {
 }
 
 /** How far ahead of a kart's middle the middle of its wheels is, where its soft shadow lies. */
-const WHEELS_MIDDLE = (KART_WHEELS.front.z + KART_WHEELS.rear.z) / 2;
+export const WHEELS_MIDDLE = (KART_WHEELS.front.z + KART_WHEELS.rear.z) / 2;
 
 /**
  * How dark a kart's soft shadow is, from 0 to 1, at a point of the flat

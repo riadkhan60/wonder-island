@@ -48,14 +48,21 @@ const UP_THERE = 0.4;
 /**
  * What the soft shadow of somebody falls on, and whether it lies level there:
  * the cloud he is on or over, the deck or the step he is up on, or else the
- * ground, whose slope it follows.
+ * ground, whose slope it follows. Told in `out`, if there is one, so that it
+ * can be asked for in every picture.
  */
-export function shadowFloor(world: Pick<World, "clouds" | "groundHeight" | "propHeight">, at: At): { y: number; level: boolean } {
+export function shadowFloor(world: Pick<World, "clouds" | "groundHeight" | "propHeight">, at: At, out = { y: 0, level: false }): { y: number; level: boolean } {
   const cloud = cloudUnder(world.clouds, at);
-  if (cloud) return { y: cloud.y, level: true };
+  out.level = true;
+  if (cloud) {
+    out.y = cloud.y;
+    return out;
+  }
   const ground = world.groundHeight(at.x, at.z);
   const prop = world.propHeight(at.x, at.z);
-  return prop > ground && at.y > prop - UP_THERE ? { y: prop, level: true } : { y: ground, level: false };
+  out.level = prop > ground && at.y > prop - UP_THERE;
+  out.y = out.level ? prop : ground;
+  return out;
 }
 
 /** How high somebody's feet are over the ground, the deck or the sea right under them. A cloud between is none of these. */

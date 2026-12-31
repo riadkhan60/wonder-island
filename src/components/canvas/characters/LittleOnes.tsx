@@ -68,6 +68,8 @@ interface LittleState {
   lean: number;
   /** How simply it is drawn: 0 as it is made, more the further off it is (see `farShapes`). */
   level: number;
+  /** Whether it is not drawn here at all, as it rides along with somebody. */
+  hidden: boolean;
 }
 
 /** Which way one of them looks as long as nobody is near: to where Milo comes from. */
@@ -96,7 +98,7 @@ export function LittleOnes() {
   const sight = useRef<Sight>({ scale: 1, tolerance: 1 });
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
   const little = useRef<LittleState[]>(
-    littleOnes.map((d, i) => ({ id: d.id, x: d.x, y: d.y, z: d.z, yaw: outlook(d, world.spawn, i), pace: 0, placed: false, offset: i * 1.9, touchedAt: -10, up: 0, sails: 0, lean: 0, level: 0 })),
+    littleOnes.map((d, i) => ({ id: d.id, x: d.x, y: d.y, z: d.z, yaw: outlook(d, world.spawn, i), pace: 0, placed: false, offset: i * 1.9, touchedAt: -10, up: 0, sails: 0, lean: 0, level: 0, hidden: false })),
   );
   /** How they came along last frame, and where Milo was then. */
   const flock = useRef<{ how: Following; milo: { x: number; y: number; z: number } }>({ how: "walk", milo: { x: 0, y: 0, z: 0 } });
@@ -179,7 +181,8 @@ export function LittleOnes() {
       const hello = mode === "home" ? (welcome.current?.[i] ?? null) : null;
       const inRow = waitingSpot(runtime.waitAt, order);
       // Home with their mum, they ride in her kart while everyone races.
-      mesh.visible = !ridesAlong(mode, runtime);
+      d.hidden = ridesAlong(mode, runtime);
+      mesh.visible = !d.hidden;
       d.level = farLevel("littleOne", shapes.length, camera.position.distanceTo(mesh.position), sight.current, d.level);
       mesh.geometry = d.level > 0 ? shapes[d.level - 1] : geometry;
 

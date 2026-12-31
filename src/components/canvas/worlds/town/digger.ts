@@ -411,7 +411,7 @@ export function carryInDigger(place: Place, digger: Pick<Kart, "steer" | "speed"
  * (Sizes a computer holds exactly, so the square it is drawn on is clear
  * right to its edges.)
  */
-const DIGGER_SHADOW: ShadowSize = { halfWidth: 0.625, halfLength: 0.625, fade: 0.3125 };
+export const DIGGER_SHADOW: ShadowSize = { halfWidth: 0.625, halfLength: 0.625, fade: 0.3125 };
 
 /** How dark the digger's soft shadow is at a point of the square it is drawn on, as `kartShade` says of a kart's. */
 export function diggerShade(u: number, v: number): number {

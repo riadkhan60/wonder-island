@@ -21,7 +21,7 @@ import { castleView } from "./castleView";
 import { buildGateRibbon, gateRibbonPlace, isMazeClosed } from "./gateRibbon";
 import { noseAt } from "./ponies";
 import { PONY_DETAIL, PonyField, ponyFieldSteps } from "./ponyField";
-import { friendHow, movePony, newDrawnPony, treatAt, type DrawnPony } from "./riding";
+import { friendHow, movePony, newDrawnPony, PONY_SHADOW, treatAt, type DrawnPony } from "./riding";
 import { buildApple, buildHeart } from "./treats";
 
 /** How long a turn at getting the ponies ready may take, in milliseconds: between frames, and while the Gallop waits for them. */
@@ -126,7 +126,7 @@ export function PonyPieces() {
     }
     if (race) riders.current ??= new Map(CASTLE_FRIENDS.map((id, i) => [id, newDrawnPony(i * 1.7)]));
     else riders.current = null;
-    const drawn = riders.current;
+    const drawn = (castleView.riders = riders.current);
     const dt = game.phase === "playing" ? Math.min(rawDelta, 0.1) : 0;
     const home = useProgressStore.getState().progress.castle.mission === "complete";
     friends?.begin();
@@ -149,8 +149,6 @@ export function PonyPieces() {
   );
 }
 
-/** How big a pony's soft shadow is: along her body, and hardly wider than she is. */
-const PONY_SHADOW = { halfWidth: 0.24, halfLength: 0.62, fade: 0.34 } as const;
 const GROUND = { support: supportHeight };
 const shadowMatrix = new THREE.Matrix4();
 

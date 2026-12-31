@@ -27,6 +27,7 @@ import { SceneWorldProvider } from "../lib/sceneWorld";
 import { CHEAP_SHADOW } from "../lib/shadows";
 import { useQuality } from "../lib/useQuality";
 import { Haze } from "../upgrades/Haze";
+import { UnderEverybody } from "../upgrades/UnderEverybody";
 import { Balloon } from "../world/Balloon";
 import { Lights } from "../world/Lights";
 import { Signpost } from "../world/Signpost";
@@ -232,6 +233,7 @@ export function PartyScene({ stock }: { stock: ChapterStock }) {
       <SoftShadows stock={stock} />
       <Particles />
       {!shadows && <BlobShadow source={runtime.view} />}
+      <UnderEverybody only="milo" />
       <Crowd stock={stock} most={CROWD_DETAIL.party} />
       <Album />
     </SceneWorldProvider>

@@ -77,6 +77,7 @@ export function ActionGames() {
       runtime.away = NOBODY;
       actionView.skye = null;
       actionView.sleds = null;
+      actionView.lambs = [];
       actionView.whooshAt = null;
     },
     [],

@@ -39,6 +39,7 @@ import { MinigameStage } from "./minigames/MinigameStage";
 import { Haze } from "./upgrades/Haze";
 import { Leaves } from "./upgrades/Leaves";
 import { Picture } from "./upgrades/Picture";
+import { UnderEverybody } from "./upgrades/UnderEverybody";
 import { Balloon } from "./world/Balloon";
 import { Chimes } from "./world/Chimes";
 import { JobColliders, Jobs } from "./world/Jobs";
@@ -252,6 +253,7 @@ function WorldScene({ place, view }: { place: WorldId; view: WorldView }) {
       <Bumps />
       <WheelSplash />
       {!shadows && <BlobShadow source={runtime.view} />}
+      <UnderEverybody />
       <CameraRig />
       <Leaves />
     </>

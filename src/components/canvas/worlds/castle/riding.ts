@@ -101,6 +101,9 @@ export interface DrawnPony {
   seen: boolean;
 }
 
+/** How big a pony's soft shadow is: along her body, and hardly wider than she is. */
+export const PONY_SHADOW = { halfWidth: 0.24, halfLength: 0.62, fade: 0.34 } as const;
+
 export function newDrawnPony(since = 0): DrawnPony {
   return { look: newLook(since), pose: newPose(), place: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 }, at: { x: 0, y: 0, z: 0, yaw: 0 }, seen: false };
 }
