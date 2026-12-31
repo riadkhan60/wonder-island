@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { useRugged, type Crowd, type Drawn } from "../upgrades/useRugged";
 import { mostShaded, shadeNearOnly, type Cut } from "./nearShade";
 import { CHEAP_SHADOW } from "./shadows";
+import { standsHere } from "./standing";
 
 export interface InstancedProps<T> {
   geometry: THREE.BufferGeometry;
@@ -83,7 +84,9 @@ export function Instanced<T>({
   const shape = useRugged(geometry, drawn);
 
   useLayoutEffect(() => {
-    if (ref.current) putCopies(ref.current, items, place, count, castShadow ? cut : null);
+    if (!ref.current) return;
+    putCopies(ref.current, items, place, count, castShadow ? cut : null);
+    return standsHere(ref.current);
   }, [items, place, count, castShadow, cut, shape]);
 
   if (items.length === 0) return null;

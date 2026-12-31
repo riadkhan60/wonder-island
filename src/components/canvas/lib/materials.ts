@@ -185,6 +185,27 @@ export function newProp(name: string, look: THREE.MeshLambertMaterialParameters 
 
 export const propMaterial = newProp("prop");
 
+/**
+ * How a plant that stands by the matrix `stands` moves in the wind and parts for Milo, for a point `at` of it as the
+ * plant itself sees it, which sways by `sway`. The plant and the leaves that grow on it are moved by the same text.
+ */
+export const swaying = (at: string, sway: string, stands: string): string => /* glsl */ `float breeze = uTime * 1.7 + ${stands}[ 3 ].x * 0.37 + ${stands}[ 3 ].z * 0.29;
+        ${at}.x += sin( breeze ) * ${sway} * uSway;
+        ${at}.z += cos( breeze * 0.83 ) * ${sway} * uSway * 0.7;
+        // Plants part for Milo.
+        if ( ${sway} > 0.0 && distance( ${stands}[ 3 ].xz, uMilo.xz ) < ${real(PARTS.far)} ) {
+          vec3 at = ( ${stands} * vec4( ${at}, 1.0 ) ).xyz;
+          vec2 away = at.xz - uMilo.xz;
+          float apart = length( away );
+          float high = at.y - uMilo.y;
+          float give = ${givesWay(sway)} * ${feltBy("apart", "high")};
+          vec3 push = vec3( away.x / max( apart, 0.05 ), -${real(PARTS.down)}, away.y / max( apart, 0.05 ) ) * give;
+          push.xz += vec2( sin( uTime * 17.0 + at.y * 5.0 + at.x * 3.0 ), cos( uTime * 14.0 + at.y * 4.0 + at.z * 3.0 ) ) * give * uMilo.w * ${real(PARTS.trembles / PARTS.most)};
+          // The same way as the plant itself sees it, which is turned and is bigger or smaller.
+          mat3 own = mat3( ${stands} );
+          ${at} += vec3( dot( own[ 0 ], push ) / dot( own[ 0 ], own[ 0 ] ), dot( own[ 1 ], push ) / dot( own[ 1 ], own[ 1 ] ), dot( own[ 2 ], push ) / dot( own[ 2 ], own[ 2 ] ) );
+        }`;
+
 export const sceneryMaterial = dress(new THREE.MeshLambertMaterial({ vertexColors: true }), "scenery", "scenery-tint-sway-parts-see-through-swells-4", (shader) => {
   addSeeThrough(shader);
   shader.uniforms.uTime = sharedUniforms.uTime;
@@ -217,22 +238,7 @@ export const sceneryMaterial = dress(new THREE.MeshLambertMaterial({ vertexColor
       "#include <begin_vertex>",
       /* glsl */ `#include <begin_vertex>
       #ifdef USE_INSTANCING
-        float breeze = uTime * 1.7 + instanceMatrix[ 3 ].x * 0.37 + instanceMatrix[ 3 ].z * 0.29;
-        transformed.x += sin( breeze ) * traits.y * uSway;
-        transformed.z += cos( breeze * 0.83 ) * traits.y * uSway * 0.7;
-        // Plants part for Milo.
-        if ( traits.y > 0.0 && distance( instanceMatrix[ 3 ].xz, uMilo.xz ) < ${real(PARTS.far)} ) {
-          vec3 at = ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
-          vec2 away = at.xz - uMilo.xz;
-          float apart = length( away );
-          float high = at.y - uMilo.y;
-          float give = ${givesWay("traits.y")} * ${feltBy("apart", "high")};
-          vec3 push = vec3( away.x / max( apart, 0.05 ), -${real(PARTS.down)}, away.y / max( apart, 0.05 ) ) * give;
-          push.xz += vec2( sin( uTime * 17.0 + at.y * 5.0 + at.x * 3.0 ), cos( uTime * 14.0 + at.y * 4.0 + at.z * 3.0 ) ) * give * uMilo.w * ${real(PARTS.trembles / PARTS.most)};
-          // The same way as the plant itself sees it, which is turned and is bigger or smaller.
-          mat3 own = mat3( instanceMatrix );
-          transformed += vec3( dot( own[ 0 ], push ) / dot( own[ 0 ], own[ 0 ] ), dot( own[ 1 ], push ) / dot( own[ 1 ], own[ 1 ] ), dot( own[ 2 ], push ) / dot( own[ 2 ], own[ 2 ] ) );
-        }
+        ${swaying("transformed", "traits.y", "instanceMatrix")}
       #endif`,
     );
 });

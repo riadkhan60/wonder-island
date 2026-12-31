@@ -36,6 +36,7 @@ import { sharedUniforms } from "./lib/materials";
 import { SceneWorldProvider } from "./lib/sceneWorld";
 import { isWatched, rungsDown, slowFramesCount, tooFewFrames, useQuality, useRung } from "./lib/useQuality";
 import { MinigameStage } from "./minigames/MinigameStage";
+import { Leaves } from "./upgrades/Leaves";
 import { Picture } from "./upgrades/Picture";
 import { Balloon } from "./world/Balloon";
 import { Chimes } from "./world/Chimes";
@@ -99,14 +100,21 @@ function AutoQuality() {
 
 const projected = new THREE.Vector3();
 
+/** How often a mesh is drawn at once, as it is set just now. */
+function copiesOf(mesh: THREE.Mesh): number {
+  const many = mesh.geometry as THREE.InstancedBufferGeometry;
+  if (many.isInstancedBufferGeometry) return many.instanceCount;
+  const copies = mesh as THREE.InstancedMesh;
+  return copies.isInstancedMesh ? copies.count : 1;
+}
+
 /** How many triangles of a mesh are sent to be drawn as it is set just now. */
 function trianglesSent(mesh: THREE.Mesh): number {
   const batch = mesh as unknown as { isBatchedMesh?: boolean; _multiDrawCounts: Int32Array; _multiDrawCount: number };
   if (batch.isBatchedMesh) return batch._multiDrawCounts.subarray(0, batch._multiDrawCount).reduce((sum, corners) => sum + corners, 0) / 3;
   const { index, attributes, drawRange } = mesh.geometry;
   const corners = Math.max(0, Math.min(index ? index.count : (attributes.position?.count ?? 0), drawRange.start + drawRange.count) - drawRange.start);
-  const copies = (mesh as unknown as THREE.InstancedMesh).isInstancedMesh ? (mesh as unknown as THREE.InstancedMesh).count : 1;
-  return Math.round(corners / 3) * copies;
+  return Math.round(corners / 3) * copiesOf(mesh);
 }
 
 /** Lets automated play-tests find things on screen. Does nothing on its own. */
@@ -170,7 +178,7 @@ function DebugView() {
             return;
           }
           const corners = geometry.index ? geometry.index.count : (geometry.getAttribute("position")?.count ?? 0);
-          const copies = (mesh as unknown as THREE.InstancedMesh).isInstancedMesh ? (mesh as unknown as THREE.InstancedMesh).count : 1;
+          const copies = copiesOf(mesh);
           const each = Math.round(corners / 3);
           // One line for each mesh: what it is made of, and how many copies of how many triangles.
           list.push({ name, triangles: each * copies, meshes: copies, ...drawn });
@@ -244,6 +252,7 @@ function WorldScene({ view }: { view: WorldView }) {
       <WheelSplash />
       {!shadows && <BlobShadow source={runtime.view} />}
       <CameraRig />
+      <Leaves />
     </>
   );
 }

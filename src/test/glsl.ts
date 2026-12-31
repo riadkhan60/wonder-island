@@ -5,8 +5,9 @@ const smoothstep = (from: number, to: number, x: number) => {
 };
 const step = (edge: number, x: number) => (x < edge ? 0 : 1);
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
+const clamp = (x: number, least: number, most: number) => Math.min(most, Math.max(least, x));
 const length = (vector: readonly number[]) => Math.hypot(...vector);
-const KNOWN = { smoothstep, step, mix, length, max: Math.max, min: Math.min, abs: Math.abs, sqrt: Math.sqrt };
+const KNOWN = { smoothstep, step, mix, length, max: Math.max, min: Math.min, abs: Math.abs, sqrt: Math.sqrt, pow: Math.pow, clamp };
 
 /** What a name in a shader may stand for: a number, a vector as a list of numbers, or a vector by those of its parts that are asked for, such as `x` or `xy`. */
 export type ShaderValue = number | readonly number[] | Readonly<Record<string, number | readonly number[]>>;

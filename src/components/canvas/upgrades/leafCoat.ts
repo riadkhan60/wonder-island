@@ -1,0 +1,99 @@
+/**
+ * The crowns of trees as "Leafy trees" paints them: leaves over leaves on
+ * every ball and cone of them, near and far, in the crown's own colour. Close
+ * by, cards stand out of that (see `leafCards.ts`), and it is what lies in the
+ * depth between them. Both are lit alike, by the piece of shader made here.
+ */
+import * as THREE from "three";
+import type { Patch, Shader } from "../lib/look";
+import { TONE } from "./leafPicture";
+import { after, isMade, withMarks } from "./marks";
+
+/** What the pictures of leaves are drawn with before they are painted: leaves all of one tone. */
+const blank = new THREE.DataTexture(new Uint8Array([TONE, 255, 0, 255]), 1, 1);
+blank.needsUpdate = true;
+
+/** What the crowns read. The picture is put here once it is painted. */
+export const coatUniforms = { uLeafCoat: { value: blank as THREE.Texture } };
+
+const real = (value: number) => value.toFixed(4);
+
+/** The painted leaves go on again after so many metres of a crown. */
+export const COAT_TILE = 1.4;
+/** How deep a crown is between the cards that stand on it, as a share of its tone: it is seen as the depth among them. */
+export const DEPTH = 0.8;
+/** The cards stand on it up to this many metres from the eye, and it grows lighter over the last of them. */
+export const DEPTH_ENDS = { from: 16, to: 38 } as const;
+
+/** How light a colour is to the eye. */
+const LIGHTNESS = "vec3( 0.2126, 0.7152, 0.0722 )";
+/** How far a leaf in the shade goes deeper into its own hue. */
+const DEEPER = 0.55;
+/** How much of the light that comes from all round keeps its own colour: the green the grass throws up would turn a pink tree brown. */
+const KEEPS = 0.35;
+/** Leaves let some light through, so that their shade is never as dark as that of a wall. */
+const THROUGH = 0.35;
+
+/** Declares what the light on leaves is worked out with. Goes before `main` in a fragment shader. */
+export const LEAF_LIGHT_PARTS = /* glsl */ `
+// The same colour deeper in its own hue, and as light to the eye as it was. One that is deep already changes little.
+vec3 deepened( vec3 color, float deep ) {
+  float most = max( max( color.r, color.g ), max( color.b, 0.004 ) );
+  vec3 hue = color / most;
+  float room = smoothstep( 0.0, 0.5, min( hue.r, min( hue.g, hue.b ) ) );
+  vec3 own = color * pow( max( hue, 0.02 ), vec3( deep * room ) );
+  return own * dot( color, ${LIGHTNESS} ) / max( dot( own, ${LIGHTNESS} ), 0.0001 );
+}`;
+
+/** The light on leaves. Goes after `#include <lights_fragment_maps>`, where the sun has been counted and the light from all round is about to be. */
+export const LEAF_LIGHT = /* glsl */ `{
+  float round = dot( irradiance, ${LIGHTNESS} ) * RECIPROCAL_PI;
+  float sun = dot( reflectedLight.directDiffuse / max( material.diffuseColor, vec3( 0.004 ) ), ${LIGHTNESS} );
+  float shaded = 1.0 - smoothstep( 0.05, 0.6, sun / max( sun + round, 0.0001 ) );
+  irradiance = mix( vec3( dot( irradiance, ${LIGHTNESS} ) ), irradiance, ${real(KEEPS)} ) * ( 1.0 + ${real(THROUGH)} * shaded );
+  material.diffuseColor = deepened( material.diffuseColor, ${real(DEEPER)} * shaded );
+}`;
+
+/** The painted leaves and their light on whatever is made of leaves or needles, in one of the materials everything is drawn with. */
+export function coatCrowns(shader: Shader): void {
+  // The cards have leaves and their light already.
+  if (shader.fragmentShader.includes("vec3 deepened(")) return;
+  withMarks(shader);
+  after(shader, "vertexShader", "#include <common>", "varying vec3 vCoatAt;\nvarying vec3 vCoatWay;");
+  after(
+    shader,
+    "vertexShader",
+    "#include <fog_vertex>",
+    /* glsl */ `vCoatAt = position;
+    vCoatWay = normal;
+    #ifdef USE_INSTANCING
+      // No two trees show the same leaves at the same place.
+      vCoatAt = position * length( instanceMatrix[ 0 ].xyz ) + instanceMatrix[ 3 ].xyz * 0.37;
+    #endif`,
+  );
+  after(shader, "fragmentShader", "#include <common>", `varying vec3 vCoatAt;\nvarying vec3 vCoatWay;\nuniform sampler2D uLeafCoat;${LEAF_LIGHT_PARTS}`);
+  after(
+    shader,
+    "fragmentShader",
+    "#include <color_fragment>",
+    /* glsl */ `bool needles = ${isMade("needle")};
+    bool leafy = needles || ${isMade("crown")};
+    if ( leafy ) {
+      vec3 share = pow( abs( normalize( vCoatWay ) ), vec3( 5.0 ) );
+      share /= share.x + share.y + share.z;
+      // Needles hang down long and narrow.
+      vec3 spot = vCoatAt * ( needles ? vec3( 1.9, 0.75, 1.9 ) : vec3( 1.0 ) ) / ${real(COAT_TILE)};
+      float tone = texture2D( uLeafCoat, spot.zy + 0.37 ).r * share.x + texture2D( uLeafCoat, spot.xz ).r * share.y + texture2D( uLeafCoat, spot.xy + 0.71 ).r * share.z;
+      tone *= ${real(255 / TONE)} * mix( ${real(DEPTH)}, 1.0, smoothstep( ${real(DEPTH_ENDS.from)}, ${real(DEPTH_ENDS.to)}, length( vViewPosition ) ) );
+      diffuseColor.rgb = deepened( diffuseColor.rgb, ${real(DEEPER)} * clamp( 1.0 - tone, 0.0, 1.0 ) ) * tone;
+    }`,
+  );
+  after(shader, "fragmentShader", "#include <lights_fragment_maps>", `if ( leafy ) ${LEAF_LIGHT}`);
+}
+
+export const leafCoat: Patch = {
+  upgrade: "alphaFoliage",
+  kinds: ["prop", "scenery"],
+  uniforms: coatUniforms,
+  apply: coatCrowns,
+};

@@ -1,8 +1,9 @@
 import type { Patch } from "../lib/look";
+import { leafCoat } from "./leafCoat";
 
 /**
  * What the upgrades add to the shaders of what is lit by the sun, in the order
  * in which it is added. Asked for only when a shader is made, so that the
  * upgrades may use whatever they like of the rest of the picture.
  */
-export const patches = (): readonly Patch[] => [];
+export const patches = (): readonly Patch[] => [leafCoat];

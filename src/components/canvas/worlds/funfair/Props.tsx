@@ -5,7 +5,7 @@ import { useEffect, useMemo } from "react";
 import type * as THREE from "three";
 import { BRIDGES, JUMPING_CLOTHS, SHOW_DRUMS } from "@/game/world/funfair/layout";
 import { propMaterial } from "../../lib/materials";
-import { nearPartsShaded } from "../../lib/nearShade";
+import { inPlace } from "../../lib/Model";
 import { ArchedBridge } from "../../world/ArchedBridge";
 import { Bouncer, StepCollider } from "../../world/Climbables";
 import { SolidBodies } from "../../world/Colliders";
@@ -38,7 +38,7 @@ function Places() {
   return (
     <>
       {solids.map((solid) => (
-        <mesh key={solid.uuid} ref={nearPartsShaded} geometry={solid} material={propMaterial} castShadow receiveShadow />
+        <mesh key={solid.uuid} ref={inPlace} geometry={solid} material={propMaterial} castShadow receiveShadow />
       ))}
       <mesh geometry={glow!} material={glowMaterial} />
     </>
