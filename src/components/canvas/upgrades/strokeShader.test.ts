@@ -53,17 +53,23 @@ describe("the strokes on what is built", () => {
     }
   });
 
-  it("are read once for every dot on Medium; on High large soft clouds lie over them, rock is painted too, from three sides, and strokes catch the light", () => {
+  it("are read once for every dot on Medium; on High large soft clouds lie over them, and rock is painted too, from three sides", () => {
     const [medium, high] = [looksOf(sceneryMaterial, 1), looksOf(sceneryMaterial, 2)];
     expect(readings(medium.fragmentShader)).toBe(1);
     expect(medium.fragmentShader).toContain("float wash = 0.0;");
     expect(medium.fragmentShader).not.toContain(isMade("rock"));
-    expect(medium.fragmentShader).not.toContain("strokeHeight");
     expect(readings(high.fragmentShader)).toBe(6);
     expect(high.fragmentShader).toContain(isMade("rock"));
-    expect(high.fragmentShader.indexOf("strokeHeight = ")).toBeLessThan(high.fragmentShader.indexOf("dFdx( strokeHeight )"));
-    // The light is worked out after that.
-    expect(high.fragmentShader.indexOf("dFdx( strokeHeight )")).toBeLessThan(high.fragmentShader.indexOf("#include <lights_fragment_begin>"));
+  });
+
+  it("are paint and nothing more: light falls on them as on what they are painted on, or a thin line aslant would break up into a row of dots", () => {
+    const light = (text: string) => text.slice(text.indexOf("#include <color_fragment>") + 25).replace(/ *if \( uStrokesOut > 0\.0 && vStroke\.y > 0\.0 \) \{[^]*?(?=\n\t#include|\n#include)/, "");
+    const before = looksOf(sceneryMaterial, 0).fragmentShader;
+    for (const strength of [1, 2] as const) {
+      const after = looksOf(sceneryMaterial, strength).fragmentShader;
+      expect(after).not.toMatch(/dFd[xy]|normal = normalize/);
+      expect(light(after).trim()).toBe(light(before).trim());
+    }
   });
 
   it("leave crowns alone where these have painted leaves already", () => {

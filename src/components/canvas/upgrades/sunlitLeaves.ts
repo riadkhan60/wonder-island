@@ -19,6 +19,7 @@
 import type { Patch, Shader } from "../lib/look";
 import type { Surface } from "../lib/surfaces";
 import { SHADOW_DEPTH } from "../world/sunShadow";
+import { CLUSTERS, NEEDLES } from "./leafPicture";
 import { after, cornerIsMade, isMade, withMarks } from "./marks";
 import { asks, FEW } from "./softEdges";
 
@@ -93,17 +94,18 @@ float sunBehind( sampler2DShadow shadowMap, vec3 at ) {
 #endif`;
 
 /** What a spot is part of, for a shader that has its marks. */
-const MARKED = `bool lump = ${isMade(...LUMP)}, leafy = ${isMade(...LEAF)}, sheet = ${isMade(...SHEET)};`;
+const MARKED = `bool needles = ${isMade("needle")}, lump = ${isMade(...LUMP)}, leafy = ${isMade(...LEAF)}, sheet = ${isMade(...SHEET)};`;
 /** The flowers that stand on the wide field carry none, but are petals and stalks all over. */
-const FLOWERS = "bool lump = false, leafy = true, sheet = false;";
-/** The leaves that stand on a crown belong to it. */
-const CARDS = "bool lump = true, leafy = false, sheet = false;";
+const FLOWERS = "bool needles = false, lump = false, leafy = true, sheet = false;";
+/** The leaves that stand on a crown belong to it, and the tufts of needles to a conifer: those are cut from the last part of the picture. */
+const CARDS = `bool needles = vLeaf.x > ${(NEEDLES / CLUSTERS).toFixed(4)}, lump = true, leafy = false, sheet = false;`;
 
 /**
  * `thick` is as much of its own, in metres, as may lie between the sun and a
  * spot: for a ball of leaves or a balloon the way from one side to the other,
  * which is the longer the more the spot looks away from the sun, and a little
- * more for the next ball. What is farther off is something else, and shades it.
+ * more for the next ball. The tiers of a conifer stand farther apart than
+ * that. What is farther off is something else, and shades it.
  */
 const glows = (what: string, ball = "throughLump") => /* glsl */ `
 #if NUM_DIR_LIGHTS > 0
@@ -113,7 +115,7 @@ if ( vSunward > 0.01 ) {
 		float faces = dot( normal, directionalLights[ 0 ].direction );
 		float back = ( lump ? ${ball}( faces ) : leafy ? throughLeaf( faces ) : throughSheet( faces ) ) * vSunward;
 		if ( back > 0.01 ) {
-			float thick = leafy ? 1.2 : ( lump ? 1.5 : 0.5 ) + 8.0 * max( - faces, 0.0 );
+			float thick = leafy ? 1.2 : ( needles ? 4.0 : lump ? 1.5 : 0.5 ) + 8.0 * max( - faces, 0.0 );
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
 			back *= sunBehind( directionalShadowMap[ 0 ], vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w - vec3( 0.0, 0.0, thick / ${SHADOW_DEPTH.toFixed(1)} ) );
 #endif

@@ -3,11 +3,15 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { NO_UPGRADES } from "@/game/config/graphics";
 import { SUN } from "@/game/world/light";
+import { ALL_WORLDS } from "@/game/world/worlds";
 import { given, returned, worksOut } from "@/test/glsl";
+import { grownOn, type Grown } from "@/test/grown";
+import { madeAt } from "../lib/geometry";
 import { takeLook, type Kind, type Shader } from "../lib/look";
 import { SURFACES, type Surface } from "../lib/surfaces";
 import { SHADOW_DEPTH } from "../world/sunShadow";
 import { leafMaterial } from "./leafCards";
+import { CARD as CARD_CORNERS, CLUSTERS, inCell, NEEDLES } from "./leafPicture";
 import { sunlitLeaves } from "./sunlitLeaves";
 
 const plain = (more = ""): Shader => ({ uniforms: {}, vertexShader: more + THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader }) as unknown as Shader;
@@ -84,11 +88,18 @@ describe("the leaves that stand on a crown one by one", () => {
   });
 
   it("are not in the shade of the crown they stand on, as a leaf by itself would be", () => {
-    expect(cards.fragmentShader).toContain("bool lump = true, leafy = false, sheet = false;");
+    expect(cards.fragmentShader).toContain("lump = true, leafy = false, sheet = false;");
     expect(cards.fragmentShader).not.toContain("bool lump = (");
     expect(cards.vertexShader).toContain("if ( true ) {");
     // They say themselves what they are, and need not be told for each of them.
     expect(cards.vertexShader + cards.fragmentShader).not.toContain("vMade");
+  });
+
+  it("are known for a tuft on a conifer by where they are in the picture of the leaves, for its tiers stand farther apart than the balls of a crown", () => {
+    const needles = worksOut(/bool needles = ([^,;]+), lump = true/.exec(cards.fragmentShader)![1].replace("vLeaf.x", "along"), "along");
+    for (let cluster = 0; cluster < CLUSTERS; cluster++) {
+      for (const [x, y] of CARD_CORNERS) expect(needles((cluster + inCell(x, y)[0]) / CLUSTERS), `${cluster}`).toBe(cluster === NEEDLES);
+    }
   });
 });
 
@@ -114,7 +125,7 @@ describe("somebody who looks at it", () => {
   it("costs his device nothing with the sun at his back: whether any light comes to him is known at the corners of a thing, and only there is more asked about it", () => {
     for (const shader of [lit(1), lit(2)]) {
       const pieces = shader.fragmentShader.slice(shader.fragmentShader.indexOf("if ( vSunward > 0.01 ) {"));
-      for (const word of ["bool lump", "sunBehind( directionalShadowMap", "colorThrough( diffuseColor"]) expect(pieces).toContain(word);
+      for (const word of ["bool needles", "sunBehind( directionalShadowMap", "colorThrough( diffuseColor"]) expect(pieces).toContain(word);
       // And what is not thin stays dark from wherever one looks at it.
       expect(shader.vertexShader).toMatch(/vSunward = 0\.0;\n#if NUM_DIR_LIGHTS > 0\n\s*if \( .*mod\( made\.x, 32\.0 \).* \) \{/);
       expect(shader.vertexShader.split("reachesEye( dot(").length).toBe(2);
@@ -172,9 +183,9 @@ describe("the colour of what comes through", () => {
 describe("what stands in the shade", () => {
   const asked = (text: string) => text.split("texture( shadowMap").length - 1;
 
-  const thick = (thing: "lump" | "leafy" | "sheet") => {
-    const [leaf, lump, sheet, way] = /float thick = leafy \? ([\d.]+) : \( lump \? ([\d.]+) : ([\d.]+) \) \+ ([^;]+);/.exec(fragmentShader)!.slice(1);
-    return worksOut({ lump: `${lump} + ${way}`, leafy: leaf, sheet: `${sheet} + ${way}` }[thing], "faces");
+  const thick = (thing: "lump" | "needles" | "leafy" | "sheet") => {
+    const [leaf, needles, lump, sheet, way] = /float thick = leafy \? ([\d.]+) : \( needles \? ([\d.]+) : lump \? ([\d.]+) : ([\d.]+) \) \+ ([^;]+);/.exec(fragmentShader)!.slice(1);
+    return worksOut({ lump: `${lump} + ${way}`, needles: `${needles} + ${way}`, leafy: leaf, sheet: `${sheet} + ${way}` }[thing], "faces");
   };
 
   it("does not glow, and its own thickness is not what shades it", () => {
@@ -186,6 +197,38 @@ describe("what stands in the shade", () => {
     expect(thick("lump")(0)).toBeLessThan(2);
     expect(thick("leafy")(0)).toBeGreaterThan(0.5);
     expect(thick("leafy")(0)).toBeLessThan(1.5);
+  });
+
+  it("is not the lowest tier of a conifer to the tiers above it, which would leave a dark upright patch with hard edges in the middle of it", () => {
+    const ray = new THREE.Raycaster();
+    const needle = SURFACES.indexOf("needle");
+    const seen: string[] = [];
+    for (const { id } of ALL_WORLDS) {
+      const tallest = new Map<string, Grown>();
+      for (const tree of grownOn(id)) if (tree.scale > (tallest.get(tree.kind)?.scale ?? 0)) tallest.set(tree.kind, tree);
+      for (const { kind, shape, scale } of tallest.values()) {
+        const { position } = shape.attributes;
+        const corners: number[] = [];
+        for (let i = 0; i < position.count; i++) if (madeAt(shape, i) === needle) corners.push(position.getX(i), position.getY(i), position.getZ(i));
+        if (corners.length === 0) continue;
+        seen.push(`${id} ${kind}`);
+        const tiers = new THREE.Mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(corners, 3)), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+        for (const yaw of [0, 1, 2, 3, 4, 5]) {
+          const sun = new THREE.Vector3(SUN.x, SUN.y, SUN.z).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+          for (let i = 0; i < corners.length; i += 9) {
+            const [a, b, c] = [0, 3, 6].map((k) => new THREE.Vector3().fromArray(corners, i + k));
+            const out = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+            if (LUMP(out.dot(sun)) < 0.05) continue;
+            ray.set(a.add(b).add(c).divideScalar(3).addScaledVector(out, 0.02), sun);
+            const own = ray.intersectObject(tiers).at(-1)?.distance ?? 0;
+            expect(own * scale, `${id} ${kind}`).toBeLessThanOrEqual(thick("needles")(out.dot(sun)));
+          }
+        }
+      }
+    }
+    expect(seen.length, seen.join(", ")).toBeGreaterThanOrEqual(9);
+    // The next tree of a grove, though, still shades it.
+    expect(thick("needles")(0)).toBeLessThan(4.5);
   });
 
   it("is one side of a balloon to the other, but not a flag to the roof it hangs under", () => {
@@ -223,7 +266,7 @@ describe("the upgrade", () => {
 
   it("is for the flowers of the wide field as well, which carry no marks but are petals and stalks all over, and for no other ground", () => {
     const { vertexShader: corners, fragmentShader: flowers } = lit(2, "ground", "attribute float tone;\n");
-    expect(flowers).toContain("bool lump = false, leafy = true, sheet = false;");
+    expect(flowers).toContain("bool needles = false, lump = false, leafy = true, sheet = false;");
     expect(flowers).toContain("reflectedLight.directDiffuse += min(");
     expect(flowers).not.toContain("vMade");
     expect(corners).not.toContain("made.x");

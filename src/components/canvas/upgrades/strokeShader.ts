@@ -2,8 +2,9 @@
  * "Painted surfaces": the strokes of a brush on what is built, as the pages
  * of a picture book are painted. Boards have their grain, walls their stones
  * and roofs their tiles, all in light and dark strokes over the colour the
- * thing always had. On High the strokes stand out a little in the sun, and
- * rock and crowns are painted as well, from three sides.
+ * thing always had. On High rock and crowns are painted as well, from three
+ * sides. Strokes are paint and nothing more: where they stood out from the
+ * boards and caught the light, thin ones broke up into rows of dots.
  *
  * Where on which picture a corner is stands beside what it is made of (see
  * `strokesOn.ts`); the pictures lie one on another in one texture (see
@@ -36,10 +37,6 @@ export const OWN = 0.06;
 const [RED, GREEN, BLUE] = [0.9, 1, 1.12];
 
 const real = (value: number) => value.toFixed(4);
-
-/** Strokes stand out from what they are painted on by so much, in metres; and lean no further than this, as a slope. */
-const RELIEF = 0.011;
-const STEEPEST = 0.35;
 
 /** What is painted from three sides: on which picture, and how firmly. */
 const FROM_THREE_SIDES: readonly { made: string; picture: PictureName; firm: number }[] = [
@@ -87,12 +84,11 @@ function paintThem(shader: Shader, strength: 1 | 2): void {
     shader,
     "fragmentShader",
     "#include <color_fragment>",
-    `${thorough ? "float strokeHeight = 0.0;\n    " : ""}if ( uStrokesOut > 0.0 && vStroke.y > 0.0 ) {
+    `if ( uStrokesOut > 0.0 && vStroke.y > 0.0 ) {
       ${laid(thorough)}
-      ${TINTED}${thorough ? "\n      strokeHeight = stroke * vStroke.y;" : ""}
+      ${TINTED}
     }${thorough ? fromThreeSides(leafy) : ""}`,
   );
-  if (thorough) after(shader, "fragmentShader", "#include <normal_fragment_maps>", STANDS_OUT);
   if (vertexShader === shader.vertexShader) throw new Error("This shader has no place for strokes.");
 }
 
@@ -113,21 +109,9 @@ function fromThreeSides(leafy: boolean): string {
         float wash = texture( uStrokes, vec3( vStrokeFrom.x + vStrokeFrom.z * 0.61, vStrokeFrom.y + vStrokeFrom.z * 0.37, 0.0 ) * ${real(1 / CLOUDS)} ).r - 0.5;
         float grownTone = ( stroke + wash * ${real(WASH)} ) * grown.y * ${real(DEEP)} * uStrokesOut;
         diffuseColor.rgb *= 1.0 + grownTone * vec3( ${real(RED)}, ${real(GREEN)}, ${real(BLUE)} );
-        strokeHeight = stroke * grown.y;
       }
     }`;
 }
-
-/** Bends the way a surface looks by how its strokes rise and fall there. */
-const STANDS_OUT = /* glsl */ `if ( strokeHeight != 0.0 ) {
-      vec3 toRight = dFdx( - vViewPosition );
-      vec3 toTop = dFdy( - vViewPosition );
-      vec3 one = cross( toTop, normal );
-      vec3 other = cross( normal, toRight );
-      float across = dot( toRight, one );
-      vec3 slope = ( dFdx( strokeHeight ) * one + dFdy( strokeHeight ) * other ) * ${real(RELIEF)} * uStrokesOut / ( abs( across ) < 1e-9 ? 1.0 : across );
-      normal = normalize( normal - slope * min( 1.0, ${real(STEEPEST)} / max( length( slope ), 1e-6 ) ) );
-    }`;
 
 export const strokes: Patch = {
   upgrade: "scannedTextures",
