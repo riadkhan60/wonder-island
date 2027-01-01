@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { given, returned, worksOut } from "@/test/glsl";
 import { SKY_SUM } from "../world/skySum";
-import { CASTLE_LOOK } from "../worlds/castle/look";
+import { WORLD_VIEWS } from "../worlds";
 import { ISLAND_SUMS, MIRROR_SUMS, mirrorOn, mirrorsAt, STIRRED, tintOf } from "./mirror";
 import { FADES } from "./mirrored/upsideDown";
 
@@ -135,12 +135,38 @@ describe("the island in the water", () => {
   const grey = (color: readonly number[]) => (color[0] + color[1] + color[2]) / 3;
   /** How far the color of a thing is from that of the water, from 0 to 1. */
   const against = (thing: readonly number[], water: readonly number[]) => worksOut(given(text, "against"), "dot", "own", "wet")(dot as never, thing.map((part) => part - grey(thing)), water.map((part) => part - grey(water)));
-  /** How plain a thing is in the water, looking down on it so steeply. */
-  const plain = (down: number, against: number) => worksOut(/mirrors = mix\( mirrors, (min\(.+\)), island\.a \);/.exec(text)![1], "mirrors", "against")(mirrorsAt(down), against);
+  /** How plain a thing is in the water, looking down on it so steeply, if so much of it has taken on the color of the water. */
+  const plain = (down: number, against: number, dyed = 0) =>
+    worksOut(/mirrors = mix\( mirrors, (min\(.+\)), island\.a \);/.exec(text)![1], "mirrors", "against", "dyed")(mirrorsAt(down), against, dyed);
   /** The color of a thing as the water gives it back, before the two are mixed. */
   const [, red, green, blue, more] = /vec3 rich = max\( vec3\( 0\.0 \), mix\( vec3\( dot\( island\.rgb, vec3\( ([\d.]+), ([\d.]+), ([\d.]+) \) \) \), island\.rgb, ([\d.]+) \) \);/.exec(text)!.map(Number);
   const light = (color: readonly number[]) => color[0] * red + color[1] * green + color[2] * blue;
   const rich = (color: readonly number[]) => color.map((part) => Math.max(0, light(color) + (part - light(color)) * more));
+  /** What one sees of a thing that is mirrored in water of a color, from its shore: the two together, as the graphics chip mixes them. */
+  const inWater = (thing: readonly number[], water: readonly number[]) => {
+    const island = { r: thing[0], g: thing[1], b: thing[2], a: 1 };
+    const most = worksOut(given(text, "most"), "island")(island);
+    const apart = against(rich(thing), water);
+    const dyed = worksOut(given(text, "dyed"), "against", "dull", "rosy")(
+      apart,
+      worksOut(given(text, "dull"), "island", "most")(island, most),
+      worksOut(given(text, "rosy"), "island", "most")(island, most),
+    );
+    const seen = rich(thing).map((part) => part * Number(/rich \* ([\d.]+) \*/.exec(text)![1]));
+    const bright = worksOut(given(text, "bright"), "seen", "color")(seen, water);
+    const takes = worksOut(/\n\s+seen = (mix\( seen, .+ \));/.exec(text)![1], "seen", "color", "bright", "island", "dyed");
+    const share = plain(0.35, apart, dyed);
+    return seen.map((part, i) => takes(part, water[i], bright, island, dyed) * share + water[i] * (1 - share));
+  };
+  /** How alike two colors are, however light or dark and strong or faint: 1 for the same, 0 for two that have nothing to do with each other, and −1 for opposite ones. */
+  const alike = (one: readonly number[], other: readonly number[]) => {
+    const [a, b] = [one, other].map((color) => color.map((part) => part - grey(color)));
+    return dot(a, b) / Math.sqrt(dot(a, a) * dot(b, b));
+  };
+  /** How strong a color is, however light or dark. */
+  const strong = (color: readonly number[]) => 1 - Math.min(...color) / Math.max(...color);
+  const colorOf = (hex: string, lit = 1) => new THREE.Color(hex).multiplyScalar(lit).toArray();
+  const WATERS = Object.entries(WORLD_VIEWS).flatMap(([id, { look }]) => [look.water.shallow, look.water.deep].map((hex) => ({ of: `${id}: ${hex}`, water: colorOf(hex) })));
 
   it("is plainer than the sky, the most where one looks along the water, and never the whole of what one sees", () => {
     for (const hue of [0, 0.5, 1]) {
@@ -160,17 +186,27 @@ describe("the island in the water", () => {
     // What has no color of its own lies between them.
     expect(against([0.5, 0.5, 0.5], water)).toBeCloseTo(0.5, 6);
     expect(plain(0.4, 1)).toBeGreaterThan(plain(0.4, 0) * 1.6);
+    // What has taken on the color of the water is no further from it than what had it, and lies no thicker on it.
+    expect(plain(0.4, 1, 0.85)).toBeLessThan(plain(0.4, 0) * 1.25);
   });
 
-  it("keeps golden walls golden in the blue moat of the castle, as one sees them from its shore", () => {
-    const { shallow, deep } = CASTLE_LOOK.water;
-    const wall = rich(new THREE.Color("#e0b878").multiplyScalar(0.8).toArray());
-    for (const color of [shallow, deep]) {
-      const water = new THREE.Color(color).toArray();
-      const share = plain(0.4, against(wall, water));
-      const seen = wall.map((part, i) => part * share + water[i] * (1 - share));
-      expect(seen[0], color).toBeGreaterThan(seen[1]);
-      expect(seen[1], color).toBeGreaterThan(seen[2] * 1.3);
+  it("never takes the water its color: a brown bank, sand, a golden wall and grey stone are seen in it as light and dark alone, or it would look like mud", () => {
+    const dull = { bank: colorOf("#a98258", 0.9), sand: colorOf("#f1dfb2"), wall: colorOf("#e0b878", 0.8), stone: colorOf("#a8a49c"), planks: colorOf("#8d6f52", 0.5) };
+    for (const { of, water } of WATERS) {
+      for (const [what, color] of Object.entries(dull)) {
+        const seen = inWater(color, water);
+        expect(alike(seen, water), `${what} in ${of}`).toBeGreaterThan(0.95);
+        expect(strong(seen), `${what} in ${of}`).toBeGreaterThan(strong(water) * 0.7);
+      }
+      // And one still sees that something stands there: a wall in the sun is lighter in the water than the shade under a jetty.
+      expect(light(inWater(dull.sand, water)), of).toBeGreaterThan(light(inWater(dull.planks, water)) * 1.15);
+    }
+  });
+
+  it("lets what has a rich color keep it: a golden star, a red pot, the trees of autumn, and the pink and purple ones", () => {
+    const all = { star: colorOf("#ffcf33"), pot: colorOf("#c4603c"), orange: colorOf("#e8722c"), crimson: colorOf("#b8284a"), pink: colorOf("#e88fb0"), purple: colorOf("#7a4ab0") };
+    for (const { of, water } of WATERS) {
+      for (const [what, color] of Object.entries(all)) expect(alike(inWater(color, water), color), `${what} in ${of}`).toBeGreaterThan(0.6);
     }
   });
 

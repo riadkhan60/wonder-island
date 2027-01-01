@@ -1,10 +1,17 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { LANDING_LEAVES } from "@/game/world/garden/layout";
 import type { World } from "@/game/world/types";
+import { getWorld } from "@/game/world/worlds";
 import { finish } from "../lib/background";
 import { HOVERS } from "../lib/hovers";
+import { putCopies } from "../lib/Instanced";
+import { laidDown } from "../lib/laid";
 import { dress, type Kind } from "../lib/look";
+import { sceneryMaterial } from "../lib/materials";
 import { SURFACES, type Surface } from "../lib/surfaces";
+import { buildLandingLeaf } from "../worlds/garden/landmarks";
+import { placeLandingLeaf } from "../worlds/garden/placing";
 import { bareGround, standingHere } from "./bare";
 import { grassMaterial } from "./blades";
 import { leafMaterial } from "./leafCards";
@@ -118,6 +125,28 @@ describe("where no grass grows", () => {
 
   it("is under a leaf that something was made of: a bed, a roof or a saucer for a drop of dew", () => {
     for (const surface of ["leaf", "petal", "crown", "moss"] as const) expect(laid(marked(box(1, 0.2, 1, 0, 1.1, 0), surface), "prop").at(0, 0), surface).toBe(true);
+  });
+
+  it("is under a broad leaf that was laid down to land on: grass would come up through it", () => {
+    const leaf = () => marked(new THREE.PlaneGeometry(4, 4).rotateX(-Math.PI / 2).translate(0, 1.05, 0), "leaf");
+    expect(laid(leaf(), "scenery").at(0.5, 0.5)).toBe(false);
+    const bare = laid(laidDown(leaf()), "scenery");
+    for (const [x, z] of [[0.5, 0.5], [-1.9, 1.9], [1.9, -1.9], [0, 0]]) expect(bare.at(x, z), `${x} ${z}`).toBe(true);
+    expect(bare.at(2.6, 0)).toBe(false);
+  });
+
+  it("is under all nine leaves that the dragonfly of the garden lands on", () => {
+    const leaves = new THREE.InstancedMesh(buildLandingLeaf(), sceneryMaterial, LANDING_LEAVES.length);
+    putCopies(leaves, LANDING_LEAVES, placeLandingLeaf, LANDING_LEAVES.length, null);
+    const bare = bareWith([leaves], getWorld("garden"));
+    for (const { x, z } of LANDING_LEAVES) {
+      for (const far of [0, 0.8, 1.2, 1.7]) {
+        for (let turn = 0; turn < 12; turn++) {
+          const [px, pz] = [x + far * Math.sin((turn * Math.PI) / 6), z + far * Math.cos((turn * Math.PI) / 6)];
+          expect(bare.at(px, pz), `${px.toFixed(1)} ${pz.toFixed(1)}`).toBe(true);
+        }
+      }
+    }
   });
 
   it("is in water that runs over the land", () => {

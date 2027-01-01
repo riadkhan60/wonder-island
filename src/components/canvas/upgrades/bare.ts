@@ -9,6 +9,7 @@ import { MAT_RADIUS } from "@/game/logic/minigames";
 import { poolAt } from "@/game/world/pools";
 import type { Point2, World } from "@/game/world/types";
 import type { HOVERS } from "../lib/hovers";
+import { isLaidDown } from "../lib/laid";
 import { kindOf } from "../lib/look";
 import { SURFACES, SURFACE_ROOM, type Surface } from "../lib/surfaces";
 
@@ -37,7 +38,7 @@ const [TAKEN, ABOVE, ROOF, SEEN, OPEN] = [1, 2, 4, 8, 16] as const;
 /** So many metres round the middle of what is there no grass grows, so that a child sees it from afar. */
 const ROOM = { found: 0.6, friend: 0.7, singing: 0.15, balloon: 1.4, cart: 1.6, mat: 0.15 } as const;
 
-/** What grows among the grass, and is not in its way. A leaf that a bed or a roof was made of is another thing: only the scenery grows. */
+/** What grows among the grass, and is not in its way. A leaf that a bed or a roof was made of is another thing, and so is one that was laid down to land on: only the scenery grows. */
 const PLANTS: readonly Surface[] = ["leaf", "crown", "needle", "petal", "blade", "moss"];
 const isPlant = SURFACES.map((surface) => (PLANTS as readonly string[]).includes(surface));
 
@@ -88,7 +89,7 @@ export function standingHere(scene: THREE.Object3D): number {
 /** The corners of all triangles of a thing that the eye sees and that are not part of a plant. */
 function* solidCorners({ geometry, material }: THREE.Mesh): Generator<void, Uint32Array> {
   const { index, drawRange, attributes } = geometry;
-  const growing = kindOf(material as THREE.Material) === "scenery";
+  const growing = kindOf(material as THREE.Material) === "scenery" && !isLaidDown(geometry);
   const { position, made, traits } = attributes;
   const last = Math.min(drawRange.start + drawRange.count, index ? index.count : position.count);
   const corners = new Uint32Array(Math.max(0, last - drawRange.start));

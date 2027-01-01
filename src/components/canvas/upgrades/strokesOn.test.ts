@@ -93,6 +93,13 @@ describe("the strokes laid on what is built up in rows", () => {
     }
   });
 
+  it("show none on the stones of an arch either, each of which leans another way", () => {
+    for (let lean = 0; lean <= 12; lean++) {
+      const block = paint(at(box(0.34, 0.56, 0.1), { p: [0, 3, 0], r: [0, 0, (lean / 12) * Math.PI] }), COLOURS.stone);
+      expect(new Set(strokes(block).map(({ picture }) => picture)), `leaning ${lean}`).toEqual(new Set(["plaster"]));
+    }
+  });
+
   it("lie on a slope as they do on a wall: tiles are as long as they are, however flat the roof", () => {
     for (const steep of [0.35, 0.7, 1.1]) {
       const roof = paint(at(box(5, 3, 0.15), { r: [-Math.PI / 2 + steep, 0, 0], p: [0, 4, 0] }), COLOURS.tiles);

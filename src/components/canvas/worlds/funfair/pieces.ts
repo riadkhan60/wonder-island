@@ -419,7 +419,7 @@ export function buildTip(): Geo {
 
 /** The sign over a friend's cabin: their own face on a round board with a rim of their own colour, so that they are known from far off. */
 export const BADGE = { radius: 0.66 } as const;
-export function buildBadge(id: RiderId): { solid: Geo; glow: Geo } {
+export function buildBadge(id: RiderId): { solid: Geo; sign: Geo } {
   const model = getFriendModel(getWorld("funfair").npc(id).species);
   const whole = merge([model.body.clone(), model.eyes.clone().translate(...model.rig.eyes)]);
   const eyes = model.rig.eyes[1];
@@ -432,7 +432,7 @@ export function buildBadge(id: RiderId): { solid: Geo; glow: Geo } {
   head.computeVertexNormals();
   return {
     solid: head.translate(0, 0, 0.2),
-    glow: merge([
+    sign: merge([
       part(cylinder(BADGE.radius, BADGE.radius, 0.06, 24), FRIEND_SIGNS[id], { r: [Math.PI / 2, 0, 0], p: [0, 0, -0.04] }),
       part(disc(BADGE.radius * 0.86, 24), CREAM, { r: [Math.PI / 2, 0, 0] }),
     ]),
@@ -594,10 +594,11 @@ export type PieceKind =
   | "half-square"
   | "pointer";
 
-/** What a thing looks like: what is lit by the sun, and what glows by itself. */
+/** What a thing looks like: what is lit by the sun, what glows by itself, and what is always bright but gives no light, for something is to be seen in front of it. */
 export interface Piece {
   solid?: Geo;
   glow?: Geo;
+  sign?: Geo;
 }
 
 /** The rings round a ball are made for where it lies, which is a whole number of tenths of a metre from the middle. */

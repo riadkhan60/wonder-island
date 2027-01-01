@@ -30,7 +30,11 @@ export class Picture {
     gl.getDrawingBufferSize(screen);
     const share = Math.min(SIZE.share, SIZE.most / screen.x);
     const [wide, high] = [Math.max(1, Math.round(screen.x * share)), Math.max(1, Math.round(screen.y * share))];
-    if (this.target.width !== wide || this.target.height !== high) this.target.setSize(wide, high);
+    if (this.target.width !== wide || this.target.height !== high) {
+      this.target.setSize(wide, high);
+      // three lets go of the depths as well, but tells them their new size only when the island is next drawn. Water that asks for them before that would have them made in the old one for good, and nothing could be drawn on such a picture.
+      Object.assign(this.target.depthTexture!.image, { width: wide, height: high });
+    }
 
     camera.updateMatrixWorld();
     const { eye } = this;

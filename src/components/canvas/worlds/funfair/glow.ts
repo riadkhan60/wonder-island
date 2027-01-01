@@ -83,6 +83,13 @@ export function newGlow(name: string, program = "fair-glow-see-through", more?: 
   return material;
 }
 
+/** The board of a sign: as bright as what glows, and it melts away like it, but no light comes from it. That would lie over the face before it and bleach it. */
+export function newBoard(name: string): THREE.MeshBasicMaterial {
+  const material = dress(signMaterial.clone(), "prize", "fair-board-see-through", (shader) => meltAway(shader, GRAIN));
+  material.name = name;
+  return material;
+}
+
 /** What everything that glows and does not change is drawn with. */
 export const glowMaterial = newGlow("glow");
 

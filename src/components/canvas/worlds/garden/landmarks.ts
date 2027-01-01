@@ -12,6 +12,7 @@ import { CABBAGE, CABBAGES, CARROTS, PATCH } from "@/game/world/garden/sites";
 import { terrainHeight } from "@/game/world/garden/terrain";
 import type { BouncerSpec, BridgeSpec, Point3, StepSpec } from "@/game/world/types";
 import { at, ball, capsule, circleShape, cone, cylinder, dome, extrude, faceted, insideOut, merge, paint, paintGradient, part, rod, sheet, skin, softBox, torus, tube, turned, type Vec3 } from "../../lib/geometry";
+import { laidDown } from "../../lib/laid";
 import { blade, dewdrop } from "./models";
 import { APPLE_PAINT, CAN, CHINA, CLOVER, DEW, DOOR, FLOWER, FLUFF, GROUND, LANDING, LEAFY, PAD, POT, POT_TRIMS, SILK, TWIG, VEGETABLES } from "./palette";
 
@@ -230,13 +231,15 @@ export function buildLandingLeaf(): THREE.BufferGeometry {
     return [-1, -0.5, 0, 0.5, 1].map((k): Vec3 => [half * k * size, y, z * size]);
   };
   const ts = [0.0, 0.08, 0.2, 0.38, 0.55, 0.72, 0.87, 1];
-  return merge([
-    paint(sheet(ts.map((t) => row(t, 0.05, 1.05))), LANDING.edge),
-    paint(sheet(ts.map((t) => row(t, 0.075))), LANDING.leaf),
-    part(rod([0, 0.07, -2.9], [0, 0.07, 2.2], 0.045, 5), LANDING.edge),
-    part(torus(1.45, 0.1, 26, 4), LANDING.ring, { p: [0, 0.08, 0], r: [Math.PI / 2, 0, 0], s: [1, 1, 0.45] }),
-    at(wingMark(), { p: [0, 0.12, 0] }),
-  ]);
+  return laidDown(
+    merge([
+      paint(sheet(ts.map((t) => row(t, 0.05, 1.05))), LANDING.edge),
+      paint(sheet(ts.map((t) => row(t, 0.075))), LANDING.leaf),
+      part(rod([0, 0.07, -2.9], [0, 0.07, 2.2], 0.045, 5), LANDING.edge),
+      part(torus(1.45, 0.1, 26, 4), LANDING.ring, { p: [0, 0.08, 0], r: [Math.PI / 2, 0, 0], s: [1, 1, 0.45] }),
+      at(wingMark(), { p: [0, 0.12, 0] }),
+    ]),
+  );
 }
 
 /** A lily pad: a round leaf with a notch, its top at the step's height, on a stalk from the bed of the pond. */

@@ -31,14 +31,25 @@ const BEND = 0.14;
 /** The island is softened over so large a part of the height of the screen, by a quarter of that where it stands in the water and by all of it so many metres behind. */
 const SOFT = { wide: 0.008, foot: 0.25, from: 6 } as const;
 /**
- * What stands on the island is so much richer in the water than it is, a
- * little deeper, and takes on hardly anything of the colour of the water. It
- * is so many times plainer in it than the sky: less where it is of the same
- * colour as the water, and more the further its colour is from that. For half
- * and half two opposite colours make grey, and golden walls over blue water
- * would look like mud.
+ * What stands on the island is so much richer in the water than it is, and a
+ * little deeper. It is so many times plainer in it than the sky: less where it
+ * is of the same colour as the water, and more the further its colour is from
+ * that, for half and half two opposite colours make grey.
  */
 const ISLAND = { rich: 1.45, bright: 0.95, tinted: 0.08, plainer: { same: 1.6, opposite: 3.4 }, most: 0.76 } as const;
+/**
+ * Only what has a rich colour keeps it in the water: a golden star, a red pot,
+ * an orange or a pink tree. A brown bank, sand, a pale wall and grey stone are
+ * seen as light and dark alone, in the colour of the water itself. Brown water
+ * is mud, and a child knows water by its blue. The colour goes by so much at
+ * most; `dull` says from where on, as the least of the three parts of a colour
+ * against the greatest (gold has up to a tenth, the castle's walls a fifth and
+ * more), and `rosy` which pale ones keep theirs, by how far the green is the
+ * least. And nothing makes the water so many times brighter than it is.
+ */
+const DYED = { most: 0.85, dull: [0.1, 0.2], rosy: [0.02, 0.16], brighter: 2.6 } as const;
+/** How light a colour is, by its three parts. */
+const LIGHT = "vec3( 0.3, 0.55, 0.15 )";
 
 const real = (value: number) => value.toFixed(4);
 
@@ -114,12 +125,18 @@ const ISLAND_ON = /* glsl */ `
     if ( uIslandShows > 0.0 ) {
       vec3 into = mix( back, vec3( over.x, -over.y, over.z ), ${real(BEND)} );
       vec4 island = islandAt( ( viewMatrix * vec4( vWorld, 1.0 ) ).xyz, mat3( viewMatrix ) * into ) * uIslandShows;
-      vec3 rich = max( vec3( 0.0 ), mix( vec3( dot( island.rgb, vec3( 0.3, 0.55, 0.15 ) ) ), island.rgb, ${real(ISLAND.rich)} ) );
+      vec3 rich = max( vec3( 0.0 ), mix( vec3( dot( island.rgb, ${LIGHT} ) ), island.rgb, ${real(ISLAND.rich)} ) );
       seen = seen * ( 1.0 - island.a ) + rich * ${real(ISLAND.bright)} * mix( vec3( 1.0 ), uTint, ${real(ISLAND.tinted)} );
       vec3 own = rich - dot( rich, vec3( 1.0 / 3.0 ) );
       vec3 wet = color - dot( color, vec3( 1.0 / 3.0 ) );
       float against = 0.5 - 0.5 * dot( own, wet ) / ( length( own ) * length( wet ) + 0.01 );
-      mirrors = mix( mirrors, min( ${real(ISLAND.most)}, mirrors * mix( ${real(ISLAND.plainer.same)}, ${real(ISLAND.plainer.opposite)}, against ) ), island.a );
+      float most = max( 0.01, max( island.r, max( island.g, island.b ) ) );
+      float dull = min( island.r, min( island.g, island.b ) ) / most;
+      float rosy = ( min( island.r, island.b ) - island.g ) / most;
+      float dyed = ${real(DYED.most)} * smoothstep( 0.3, 0.7, against + 0.5 * dull ) * smoothstep( ${DYED.dull.map(real).join(", ")}, dull ) * ( 1.0 - smoothstep( ${DYED.rosy.map(real).join(", ")}, rosy ) );
+      float bright = min( ${real(DYED.brighter)}, dot( seen, ${LIGHT} ) / max( 0.05, dot( color, ${LIGHT} ) ) );
+      seen = mix( seen, color * bright, island.a * dyed );
+      mirrors = mix( mirrors, min( ${real(ISLAND.most)}, mirrors * mix( ${real(ISLAND.plainer.same)}, ${real(ISLAND.plainer.opposite)}, against * ( 1.0 - dyed ) ) ), island.a );
     }
 `;
 

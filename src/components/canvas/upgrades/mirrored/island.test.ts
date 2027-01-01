@@ -37,7 +37,7 @@ function ground() {
 /** A renderer that only counts what it is asked to draw, and has its programs when `programs` is kept. */
 function renderer(programs: Promise<unknown> = Promise.resolve()) {
   const drawn: THREE.Object3D[] = [];
-  const gl = { compileAsync: () => programs, xr: { enabled: false }, autoClear: true, getDrawingBufferSize: (size: THREE.Vector2) => size.set(640, 360), getRenderTarget: () => null, setRenderTarget: () => undefined, getClearColor: (c: THREE.Color) => c, getClearAlpha: () => 1, setClearColor: () => undefined, render: (scene: THREE.Object3D) => void drawn.push(scene) };
+  const gl = { compileAsync: () => programs, extensions: { has: () => true }, xr: { enabled: false }, autoClear: true, getDrawingBufferSize: (size: THREE.Vector2) => size.set(640, 360), getRenderTarget: () => null, setRenderTarget: () => undefined, getClearColor: (c: THREE.Color) => c, getClearAlpha: () => 1, setClearColor: () => undefined, render: (scene: THREE.Object3D) => void drawn.push(scene) };
   return { gl: gl as unknown as THREE.WebGLRenderer, drawn };
 }
 

@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { dampAngle, expDamp } from "@/game/core/math";
 import { sceneryMaterial } from "../../lib/materials";
 import { HALO, haloPulse } from "../canyon/inPlay";
-import { newGlow } from "./glow";
+import { newBoard, newGlow } from "./glow";
 import { mostOf, pieceOf, type PieceKind } from "./pieces";
 import type { Thing } from "./play";
 
@@ -46,6 +46,7 @@ const tint = new THREE.Color();
 export class PiecesDrawn {
   readonly group = new THREE.Group();
   private readonly glow = newGlow("the glow of the games");
+  private readonly board = newBoard("the signs of the games");
   private readonly kinds = new Map<PieceKind, THREE.InstancedMesh[]>();
   private readonly shown = new Map<string, Shown>();
   private readonly halos: THREE.Sprite[];
@@ -65,9 +66,9 @@ export class PiecesDrawn {
   private meshesOf(kind: PieceKind): THREE.InstancedMesh[] {
     let meshes = this.kinds.get(kind);
     if (meshes) return meshes;
-    const { solid, glow } = pieceOf(kind);
+    const { solid, glow, sign } = pieceOf(kind);
     meshes = [];
-    for (const [geometry, material, name] of [[solid, sceneryMaterial, "lit by the sun"], [glow, this.glow, "that glows"]] as const) {
+    for (const [geometry, material, name] of [[solid, sceneryMaterial, "lit by the sun"], [glow, this.glow, "that glows"], [sign, this.board, "always bright"]] as const) {
       if (!geometry) continue;
       const mesh = new THREE.InstancedMesh(geometry, material, mostOf(kind));
       mesh.name = `${kind}, ${name}`;
@@ -170,6 +171,7 @@ export class PiecesDrawn {
     this.kinds.clear();
     this.shown.clear();
     this.glow.dispose();
+    this.board.dispose();
     this.light.dispose();
     this.group.removeFromParent();
   }

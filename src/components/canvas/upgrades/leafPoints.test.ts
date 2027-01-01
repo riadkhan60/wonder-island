@@ -6,6 +6,7 @@ import { at, ball, box, cone, cylinder, madeAt, madeOf, merge, paint, paintGradi
 import { withSimpleShadow } from "../lib/shadows";
 import { SURFACES } from "../lib/surfaces";
 import { LANDMARK_PIECES } from "../worlds/castle/landmarks";
+import { buildTopiary } from "../worlds/castle/parkModels";
 import { withShade } from "../worlds/castle/shade";
 import { buildFrostTree } from "../worlds/snow/models";
 import { NEEDLES } from "./leafPicture";
@@ -68,6 +69,16 @@ describe("the leaves of a tree", () => {
     expect(finish(leavesOf(trunk()))).toBeNull();
     expect(finish(leavesOf(merge([trunk(), crown(at(ball(0.12, 1), { p: [0, 2, 0] }))])))).toBeNull();
     expect(finish(leavesOf(new THREE.BoxGeometry()))).toBeNull();
+  });
+
+  it("are none on a bush that is clipped into a twist: its roll is thinner than they are, and would come apart", () => {
+    expect(cardsOf(grown(buildTopiary(0))).length).toBeGreaterThan(100);
+    const twist = buildTopiary(1);
+    expect(finish(leavesOf(twist))).toBeNull();
+    // It is clipped as close as moss, and painted like it: all of it that is green.
+    const made = Array.from({ length: twist.attributes.position.count }, (_, i) => SURFACES[madeAt(twist, i)]);
+    expect(made).not.toContain("crown");
+    expect(made.filter((surface) => surface === "moss").length / made.length).toBeGreaterThan(0.5);
   });
 
   it("are the same every time", () => {

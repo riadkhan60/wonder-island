@@ -26,8 +26,8 @@ export interface Rule {
 
 /** From this width on, in metres, a face of wood is made of boards; anything narrower is a single one. */
 export const BOARDED = 0.7;
-/** What is no wider and no higher than this is a single stone, such as a tooth on top of a wall: it has no joints. */
-const [ONE_WIDE, ONE_HIGH] = [1, 0.6];
+/** What is no wider and no higher than this is a single stone, such as a tooth on top of a wall, or one of an arch, however it leans: it has no joints. The foot of a tower is only a little higher, and has some. */
+const [ONE_WIDE, ONE_HIGH] = [1, 0.69];
 
 const QUIET: Coat = { picture: "brush", firm: 0.3, own: 0.5 };
 const GRAIN: Coat = { picture: "grain", firm: 0.7, own: 1 };

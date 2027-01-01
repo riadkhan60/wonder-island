@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
+import { kindOf } from "../../lib/look";
+import { glowPatch } from "../../upgrades/glowShader";
 import { mostOf } from "./pieces";
 import type { Thing } from "./play";
 import { PiecesDrawn } from "./shelf";
@@ -47,6 +49,28 @@ describe("the drawing of what the fair's games are played with", () => {
     // What glows by itself has none and shows none.
     const lantern = pieces.group.children.find((child) => child.name === "car, that glows") as THREE.InstancedMesh;
     expect([lantern.castShadow, lantern.receiveShadow]).toEqual([false, false]);
+  });
+
+  it("draws the board behind a friend's face as bright as what glows, and no light comes from it, which would lie over the face and bleach it", () => {
+    const pieces = drawn();
+    run(pieces, [{ key: "a", kind: "badge-vera", x: 0, y: 3, z: 0 }, { key: "b", kind: "car", x: 2, y: 0, z: 0 }], 0.1);
+    const of = (name: string) => (pieces.group.children.find((child) => child.name === name) as THREE.InstancedMesh).material as THREE.Material;
+    /** Whether a material says with the new look that it shines. */
+    const shines = (material: THREE.Material) => {
+      const { vertexShader, fragmentShader } = THREE.ShaderLib.basic;
+      const shader = { uniforms: {}, vertexShader, fragmentShader } as unknown as Parameters<THREE.Material["onBeforeCompile"]>[0];
+      glowPatch.apply(shader, 2, kindOf(material)!);
+      return shader.fragmentShader.includes("gl_FragColor.a *=");
+    };
+    const [board, lantern] = [of("badge-vera, always bright"), of("car, that glows")];
+    for (const material of [board, lantern]) expect(material).toBeInstanceOf(THREE.MeshBasicMaterial);
+    expect([shines(board), shines(lantern)]).toEqual([false, true]);
+    expect(pieces.group.children.some((child) => child.name === "badge-vera, that glows")).toBe(false);
+    // It melts away in front of Milo all the same.
+    const { vertexShader, fragmentShader } = THREE.ShaderLib.basic;
+    const shader = { uniforms: {}, vertexShader, fragmentShader } as unknown as Parameters<THREE.Material["onBeforeCompile"]>[0];
+    board.onBeforeCompile(shader, null as never);
+    expect(shader.fragmentShader).toContain("if ( visible <= grain ) discard;");
   });
 
   it("lets what is new grow where it stands, and glides what is moved from where it was, the same at any number of frames a second", () => {

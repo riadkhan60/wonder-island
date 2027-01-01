@@ -10,6 +10,7 @@ function renderer(wide: number, high: number, render: (scene: THREE.Scene, eye: 
   const now = { target: elsewhere as THREE.WebGLRenderTarget | null, color: new THREE.Color("#123456"), alpha: 0.7, autoClear: true };
   const during: { target: THREE.WebGLRenderTarget | null; color: string; alpha: number; xr: boolean; autoClear: boolean }[] = [];
   const gl = {
+    extensions: { has: () => true },
     xr: { enabled: true },
     get autoClear() { return now.autoClear; },
     set autoClear(clears: boolean) { now.autoClear = clears; },
@@ -78,6 +79,16 @@ describe("the picture in the water", () => {
     expect(during).toEqual([{ target: picture.target, color: "000000", alpha: 0, xr: false, autoClear: true }]);
     expect(now.target).toBe(elsewhere);
     expect([now.color.getHexString(), now.alpha, gl.xr.enabled, now.autoClear]).toEqual(["123456", 0.7, true, false]);
+  });
+
+  it("has depths as large as itself from the moment its size changes, as the water may ask for them before the next time it is drawn", () => {
+    // three gives a texture its room when somebody asks for it first, and never gives it any other: depths of another size than the picture, and nothing can be drawn on it any more.
+    const picture = new Picture();
+    for (const [wide, high] of [[1280, 720], [844, 390], [390, 844], [2560, 1440]] as const) {
+      picture.aim(renderer(wide, high).gl, camera());
+      const { target } = picture;
+      expect([target.depthTexture!.image.width, target.depthTexture!.image.height]).toEqual([target.width, target.height]);
+    }
   });
 
   it("has what it is drawn with made beforehand, for its own sheet, and tells when that is there", async () => {

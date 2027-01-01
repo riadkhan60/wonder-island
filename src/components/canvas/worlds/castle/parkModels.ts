@@ -376,7 +376,9 @@ export function buildTopiary(index: number): Geo {
       const r = 0.34 * (1 - t);
       return { p: [Math.sin(angle) * r, 0.98 + t * 1.72, Math.cos(angle) * r] as Vec3, r: 0.23 * (1 - t * 0.72) };
     });
-    parts.push(paintGradient(tube(joints, 6, 2), LEAF.hedgeDark, LEAF.hedgeTop), part(cone(0.4, 1.7, 9), LEAF.hedgeDark, { p: [0, 1.72, 0] }));
+    const roll = [paintGradient(tube(joints, 6, 2), LEAF.hedgeDark, LEAF.hedgeTop), part(cone(0.4, 1.7, 9), LEAF.hedgeDark, { p: [0, 1.72, 0] })];
+    // Clipped as close as moss: single leaves would stand out of so thin a roll on both sides of it.
+    parts.push(...roll.map((piece) => madeOf(piece, "moss")));
   }
   return whole(parts);
 }

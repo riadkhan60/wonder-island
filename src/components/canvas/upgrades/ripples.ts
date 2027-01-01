@@ -31,7 +31,8 @@ interface Layer {
 
 /** The big swells, the small waves on them, and a third kind in between for a big screen. */
 export const LAYERS: readonly Layer[] = [
-  { size: 17, turned: 0.35, way: 0.6, pace: 0.34 },
+  // Seen from the height of the clouds these come again so often that they lie in rows, like the pattern of a wallpaper.
+  { size: 17, turned: 0.35, way: 0.6, pace: 0.34, fades: { from: 70, to: 170, left: 0.3 } },
   { size: 5.3, turned: 2.2, way: 2.05, pace: 0.42, fades: { from: 12, to: 45, left: 0.15 } },
   { size: 9.1, turned: 4.1, way: 4.4, pace: 0.38, fades: { from: 20, to: 80, left: 0.4 } },
 ];
