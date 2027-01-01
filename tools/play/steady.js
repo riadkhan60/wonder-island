@@ -94,10 +94,18 @@ module.exports = async (page, world, settings, url = page.url()) => {
       await settled();
     }
   };
+  // A card that is closed by a key tells the game so at the next real frame of the browser, and that one goes by no clock of
+  // ours: it is waited for here. Somebody who watches what is on the screen is told only in such a frame.
+  const shown = () => W(() => new Promise((done) => {
+    const watcher = new IntersectionObserver(() => { watcher.disconnect(); done(); });
+    watcher.observe(document.documentElement);
+  }));
   const keys = async (next) => {
     for (const key of held) if (!next.includes(key)) await own.keyboard.up(key);
     for (const key of next) if (!held.includes(key)) await own.keyboard.down(key);
     held = [...next];
+    await shown();
+    await settled();
   };
   const kept = () => W(() => {
     const { runtime, game, progress, camera } = window.__WONDER__;
