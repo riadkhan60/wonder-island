@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_UPGRADES, STRENGTHS, type Strengths } from "@/game/config/graphics";
 import { runtime } from "@/game/state/runtime";
 import type { WorldId } from "@/game/world/types";
+import { PictureOnTheChip } from "@/test/chip";
 import { LIES_LOW, TRIANGLES, bladeUniforms } from "./blades";
 import { Grass } from "./Grass";
 import type { Meadow } from "./meadow";
@@ -15,7 +16,7 @@ import { roomFor } from "./room";
 const set = vi.hoisted(() => ({
   strengths: null as unknown as Strengths,
   world: "forest" as WorldId,
-  frame: null as null | ((state: { camera: THREE.Camera; scene: THREE.Scene }, delta: number) => void),
+  frame: null as null | ((state: { gl: { domElement: EventTarget }; camera: THREE.Camera; scene: THREE.Scene }, delta: number) => void),
   cleanUps: [] as (() => void)[],
   game: { minigame: null as unknown, activity: null as unknown },
   waiting: [] as { all: () => void; stopped: boolean; upkeep: boolean }[],
@@ -116,7 +117,9 @@ function show(strengths: Strengths, world: WorldId = "forest") {
   renderToStaticMarkup(createElement(Grass));
   return set.frame;
 }
-const picture = (seconds = 0.02) => set.frame!({ camera, scene }, seconds);
+/** What it is drawn on. */
+const canvas = new EventTarget();
+const picture = (seconds = 0.02) => set.frame!({ gl: { domElement: canvas }, camera, scene }, seconds);
 /** Lets the work that waits be done, unless it was stopped. */
 const work = () => {
   for (const { all, stopped } of set.waiting.splice(0)) if (!stopped) all();
@@ -270,6 +273,35 @@ describe("the grass of an island", () => {
       for (let i = 0; i < 100; i++) picture();
       expect(bladeUniforms.uStands.value).toBeCloseTo(1, 2);
     }
+  });
+
+  it("is all there again after a phone has taken the graphics away while he walked, and not only what was sown meanwhile", () => {
+    show(STRENGTHS.high);
+    picture();
+    work();
+    const chip = new PictureOnTheChip(meadows[0].picture);
+    const sown = meadows[0].picture.image.data as unknown as Uint32Array;
+    /** How many numbers the chip has otherwise than they are. */
+    const wrong = () => sown.reduce((sum, value, i) => sum + (chip.numbers[i] === value ? 0 : 1), 0);
+    for (let i = 0; i < 400; i++) picture();
+    chip.draw();
+    expect(sown.some((value) => value > 0)).toBe(true);
+    expect(wrong()).toBe(0);
+    // He walks on, and nothing is drawn of that.
+    for (let i = 0; i < 20; i++) {
+      runtime.view.x += 0.3;
+      picture();
+    }
+    chip.lose(canvas);
+    runtime.view.x += 3;
+    picture();
+    chip.draw();
+    expect(wrong()).toBe(0);
+    // Once it has left nobody listens any more.
+    const { version } = meadows[0].picture;
+    leave();
+    canvas.dispatchEvent(new Event("webglcontextrestored"));
+    expect(meadows[0].picture.version).toBe(version);
   });
 
   it("is not made where no ground is green", () => {

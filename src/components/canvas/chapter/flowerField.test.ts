@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { afterEach, describe, expect, it } from "vitest";
 import { Meadow } from "@/game/chapter/flowers";
 import { FIELD_START } from "@/game/chapter/fieldPlaces";
+import { PictureOnTheChip } from "@/test/chip";
 import { carpetMaterial, carpetUniforms, flowersInCarpet, groundMaterial } from "./fieldFlowers";
 import { FlowerField } from "./flowerField";
 import { fieldUniforms } from "./flowerSheets";
@@ -52,6 +53,29 @@ describe("the flowers of Friendship Field from picture to picture", () => {
     expect(closing).toBe(255);
     for (let i = 1; i <= 12; i++) flowers.draw({ ...NOW, meadow, nth: 1, now: 10.2 + i / 10 });
     expect(openAt(meadow.cellAt(0, 0))).toBe(0);
+  });
+
+  it("are in the colours of their picture again when a phone has taken the graphics away while it was being painted", () => {
+    const meadow = trodden();
+    const canvas = new EventTarget();
+    flowers = new FlowerField(meadow, 0, "medium", { domElement: canvas as HTMLCanvasElement });
+    const picture = fieldUniforms.uPicture.value as THREE.DataTexture;
+    const chip = new PictureOnTheChip(picture);
+    flowers.draw({ ...NOW, meadow });
+    chip.draw();
+    let sent = 0;
+    for (let i = 1; i <= 30; i++) {
+      flowers.draw({ ...NOW, meadow, nth: 1, now: 10 + i / 10 });
+      // In the middle of the work the chip forgets all it had.
+      if (sent > 0 && chip.numbers.length > 0 && i < 12) chip.lose(canvas);
+      else sent += chip.draw();
+    }
+    expect(Buffer.compare(Buffer.from(chip.numbers), Buffer.from(picture.image.data as Uint8Array))).toBe(0);
+    flowers.dispose();
+    flowers = null;
+    const { version } = picture;
+    canvas.dispatchEvent(new Event("webglcontextrestored"));
+    expect(picture.version).toBe(version);
   });
 
   it("have the rainbow round them as soon as all of them are open", () => {

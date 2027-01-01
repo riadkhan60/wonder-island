@@ -103,6 +103,28 @@ describe("work done a step at a time", () => {
     expect(hasWorked(3000)).toBe(true);
   });
 
+  it("lets it be known when something goes wrong in the work, as it is where there is no scheduler, and says nothing of work that was only stopped", async () => {
+    const heard = vi.fn();
+    vi.stubGlobal("reportError", heard);
+    // As the browser does it: whatever a task throws, its promise is turned away with that.
+    vi.stubGlobal("scheduler", {
+      postTask: async (task: () => void, { signal }: { signal: AbortSignal }) => {
+        await Promise.resolve();
+        signal.throwIfAborted();
+        task();
+      },
+    });
+    const wrong = new TypeError("an odd model");
+    const done = vi.fn();
+    inBackground(() => {
+      throw wrong;
+    }, done);
+    inBackground(() => false)();
+    await new Promise((later) => setTimeout(later, 5));
+    expect(heard.mock.calls).toEqual([[wrong]]);
+    expect(done).not.toHaveBeenCalled();
+  });
+
   it("stops a task the browser has already been given from doing anything", async () => {
     const tasks: (() => void)[] = [];
     vi.stubGlobal("scheduler", {

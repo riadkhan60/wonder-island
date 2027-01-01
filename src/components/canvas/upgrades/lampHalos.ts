@@ -8,6 +8,7 @@
  * haze.
  */
 import * as THREE from "three";
+import { copiesOf, lastPut, standOf, tintOf } from "../lib/copies";
 import { kindOf } from "../lib/look";
 import { DEEP } from "./glowShader";
 import { GRAIN } from "./hazeShader";
@@ -131,8 +132,6 @@ interface Holder {
   moved: number;
 }
 
-const copiesOf = (mesh: THREE.Mesh): number => (mesh instanceof THREE.InstancedMesh ? mesh.count : 1);
-const versionOf = (mesh: THREE.Mesh): number => (mesh instanceof THREE.InstancedMesh ? mesh.instanceMatrix.version : 0);
 const isSprite = (object: THREE.Object3D) => object instanceof THREE.Sprite;
 
 /**
@@ -156,7 +155,7 @@ function isShown(mesh: THREE.Object3D, scene: THREE.Object3D): boolean {
   return at === scene;
 }
 
-const [place, own] = [new THREE.Matrix4(), new THREE.Matrix4()];
+const place = new THREE.Matrix4();
 const [at, way] = [new THREE.Vector3(), new THREE.Vector3()];
 const [tone, tint] = [new THREE.Color(), new THREE.Color()];
 
@@ -226,17 +225,19 @@ export class LampHalos {
     this.mesh.renderOrder = 3;
   }
 
-  /** Looks through the scene for whatever has lamps, a step at a time: some of it comes and some goes. */
+  /**
+   * Looks through the scene for whatever has lamps, a step at a time: some of
+   * it comes and some goes, and a house takes on another shape when Milo walks
+   * up to it or away, even while the others are being looked through.
+   */
   *search(scene: THREE.Object3D): Generator<void, void, undefined> {
     const found: Pick<Holder, "mesh" | "all">[] = [];
     scene.traverse((object) => {
       const where = object instanceof THREE.Mesh ? lampsOf(object, scene) : null;
       if (where) found.push({ mesh: object as THREE.Mesh, all: where === "all" });
     });
-    for (const { mesh, all } of found) {
-      yield;
-      yield* findLamps(mesh.geometry, all);
-    }
+    const isNew = ({ mesh, all }: Pick<Holder, "mesh" | "all">) => !knownLamps(mesh.geometry, all);
+    for (let next = found.find(isNew); next; next = found.find(isNew)) yield* findLamps(next.mesh.geometry, next.all);
     this.arrange(found.filter(({ mesh, all }) => knownLamps(mesh.geometry, all)!.length > 0));
   }
 
@@ -282,16 +283,11 @@ export class LampHalos {
     const ground = holder.moved++ < SETTLED ? this.ground : undefined;
     const { lamp, facing, tone: tones, build } = this.mesh.geometry.attributes;
     holder.where.copy(mesh.matrixWorld);
-    holder.version = versionOf(mesh);
+    holder.version = lastPut(mesh);
     let i = first;
     for (let copy = 0; copy < copies; copy++) {
-      place.copy(mesh.matrixWorld);
-      tint.setRGB(1, 1, 1);
-      if (mesh instanceof THREE.InstancedMesh) {
-        mesh.getMatrixAt(copy, own);
-        place.multiply(own);
-        if (mesh.instanceColor) mesh.getColorAt(copy, tint);
-      }
+      standOf(mesh, copy, place);
+      tintOf(mesh, copy, tint);
       const larger = place.getMaxScaleOnAxis();
       for (const spot of spots) {
         const flatness = Math.min(spot.facing.length(), 1);
@@ -318,7 +314,7 @@ export class LampHalos {
     for (const holder of this.holders) {
       const { mesh } = holder;
       const shown = isShown(mesh, scene);
-      if (shown === holder.shown && (!shown || (holder.version === versionOf(mesh) && holder.where.equals(mesh.matrixWorld)))) continue;
+      if (shown === holder.shown && (!shown || (holder.version === lastPut(mesh) && holder.where.equals(mesh.matrixWorld)))) continue;
       if (shown && !holder.shown) holder.since = this.now.value;
       holder.shown = shown;
       this.put(holder);

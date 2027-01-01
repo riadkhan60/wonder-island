@@ -10,6 +10,7 @@ import type { Meadow } from "@/game/chapter/flowers";
 import type { QualityTier } from "@/game/config/quality";
 import { clamp } from "@/game/core/math";
 import type { Point2, Point3 } from "@/game/world/types";
+import { wholeAfterLoss } from "../lib/sendPart";
 import { CARPET, buildCarpet, carpetMaterial, carpetUniforms, flowersInCarpet, groundTexture, middleOfCarpet } from "./fieldFlowers";
 import { FlowerSheets, fieldUniforms } from "./flowerSheets";
 
@@ -31,11 +32,13 @@ export class FlowerField {
   private readonly sheets: FlowerSheets;
   private readonly carpet: THREE.Mesh<THREE.InstancedBufferGeometry>;
   private readonly heights = groundTexture();
+  private readonly stop: (() => void) | undefined;
   private at: number | null = null;
 
-  /** The field as it was left, with the how-manieth picture in it. */
-  constructor(meadow: Meadow, nth: number, tier: QualityTier) {
+  /** The field as it was left, with the how-manieth picture in it. `gl` is what it is drawn with. */
+  constructor(meadow: Meadow, nth: number, tier: QualityTier, gl?: Pick<THREE.WebGLRenderer, "domElement">) {
     this.sheets = new FlowerSheets(meadow, nth);
+    this.stop = gl && wholeAfterLoss(gl, this.sheets.picture);
     this.carpet = new THREE.Mesh(buildCarpet(flowersInCarpet(tier)), carpetMaterial);
     this.carpet.name = "the flowers round Milo";
     // Where each of them stands is worked out on the graphics card.
@@ -63,6 +66,7 @@ export class FlowerField {
       fieldUniforms.uBloom.value = fieldUniforms.uPicture.value = carpetUniforms.uHeights.value = null;
       fieldUniforms.uRainbow.value = 0;
     }
+    this.stop?.();
     this.sheets.dispose();
     this.heights.dispose();
     this.carpet.geometry.dispose();

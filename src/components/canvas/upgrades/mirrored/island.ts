@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { smoothstep } from "@/game/core/math";
 import type { HeightGrid } from "@/game/world/heights";
 import { workFor } from "../../lib/background";
-import { asPut } from "../../lib/nearShade";
+import { copiesOf, lastPut, standOf, tintOf } from "../../lib/copies";
 import { simplifierReady } from "../../lib/simplify";
 import type { WorldLook } from "../../worlds/types";
 import { afterArrival } from "../afterArrival";
@@ -84,22 +84,6 @@ interface Source {
   shown: boolean;
   /** Which look round the scene found it last. */
   found: number;
-}
-
-const copiesOf = (mesh: THREE.Mesh): number => ((mesh as THREE.InstancedMesh).isInstancedMesh ? (mesh as THREE.InstancedMesh).count : 1);
-const versionOf = (mesh: THREE.Mesh): number => ((mesh as THREE.InstancedMesh).isInstancedMesh ? (mesh as THREE.InstancedMesh).instanceMatrix.version : 0);
-
-/** Where one of the copies of a mesh stands in the world. Which of a crowd it is does not change when they are drawn in another order. */
-function standOf(mesh: THREE.Mesh, copy: number, stand: THREE.Matrix4): THREE.Matrix4 {
-  if (!(mesh as THREE.InstancedMesh).isInstancedMesh) return stand.copy(mesh.matrixWorld);
-  stand.fromArray(asPut(mesh)?.places ?? (mesh as THREE.InstancedMesh).instanceMatrix.array, copy * 16);
-  return stand.premultiply(mesh.matrixWorld);
-}
-
-/** The colour of its own that one of the copies of a mesh has, or white. */
-function tintOf(mesh: THREE.Mesh, copy: number, tint: THREE.Color): THREE.Color {
-  const colours = asPut(mesh)?.colours ?? (mesh as THREE.InstancedMesh).instanceColor?.array;
-  return colours ? tint.setRGB(colours[copy * 3], colours[copy * 3 + 1], colours[copy * 3 + 2]) : tint.set(0xffffff);
 }
 
 /** Whether a mesh is drawn, as far as its own switch and those of all it hangs on say so. */
@@ -221,7 +205,7 @@ export class IslandInWater {
     if (!source) {
       if (isLand(mesh)) this.ground = mesh;
       if (!canBeSeen(mesh)) return;
-      source = { mesh, shape: mesh.geometry, copies: 0, parts: [], light: NOTHING, waiting: true, nothing: false, stood: mesh.matrixWorld.clone(), version: versionOf(mesh), moves: false, shown: true, found: 0 };
+      source = { mesh, shape: mesh.geometry, copies: 0, parts: [], light: NOTHING, waiting: true, nothing: false, stood: mesh.matrixWorld.clone(), version: lastPut(mesh), moves: false, shown: true, found: 0 };
       this.sources.set(mesh, source);
     }
     source.found = this.looks;
@@ -237,10 +221,10 @@ export class IslandInWater {
   private hasMoved(source: Source): boolean {
     const { mesh, stood } = source;
     const [is, was] = [mesh.matrixWorld.elements, stood.elements];
-    const moved = versionOf(mesh) !== source.version || Math.abs(is[12] - was[12]) + Math.abs(is[13] - was[13]) + Math.abs(is[14] - was[14]) > STILL;
+    const moved = lastPut(mesh) !== source.version || Math.abs(is[12] - was[12]) + Math.abs(is[13] - was[13]) + Math.abs(is[14] - was[14]) > STILL;
     if (moved) {
       stood.copy(mesh.matrixWorld);
-      source.version = versionOf(mesh);
+      source.version = lastPut(mesh);
     }
     return moved || source.moves;
   }
@@ -273,7 +257,6 @@ export class IslandInWater {
       this.stop = this.background(
         () => workFor(work, TURN),
         () => {
-          this.busy = false;
           this.ready = true;
         },
         { upkeep: this.ready },
@@ -293,8 +276,13 @@ export class IslandInWater {
         yield;
       }
     }
-    for (const source of [...this.sources.values()]) if (source.waiting && this.isHere(source)) yield* this.copy(source);
-    yield* this.choose(first);
+    try {
+      for (const source of [...this.sources.values()]) if (source.waiting && this.isHere(source)) yield* this.copy(source);
+      yield* this.choose(first);
+    } finally {
+      // Also if something went wrong with one of them: that one waits no longer, and the others get their turn.
+      this.busy = false;
+    }
   }
 
   /** Makes the light copies of one mesh, wherever it stands near the water. */
@@ -396,10 +384,10 @@ export class IslandInWater {
       source.shown = shown;
       this.stirred = true;
     }
-    const moved = !stood.equals(mesh.matrixWorld) || versionOf(mesh) !== source.version;
+    const moved = !stood.equals(mesh.matrixWorld) || lastPut(mesh) !== source.version;
     if (moved) {
       stood.copy(mesh.matrixWorld);
-      source.version = versionOf(mesh);
+      source.version = lastPut(mesh);
     }
     const copies = copiesOf(mesh);
     for (let i = 0; i < parts.length; i++) {

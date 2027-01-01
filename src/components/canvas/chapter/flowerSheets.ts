@@ -13,6 +13,7 @@ import * as THREE from "three";
 import { smoothstep } from "@/game/core/math";
 import { MEADOW, type Meadow } from "@/game/chapter/flowers";
 import { BANDS, paintPicture, pictureOf } from "@/game/chapter/flowerPictures";
+import { sendRow } from "../lib/sendPart";
 
 export const SHEET = {
   /** So many pixels the picture is wide: each covers a little over half a metre. */
@@ -131,8 +132,7 @@ export class FlowerSheets {
     const to = Math.min(SHEET.pixels, this.far + rows);
     paintPicture(pictureOf(this.nth), SHEET.pixels, this.painted, this.far, to);
     const row = SHEET.pixels * 4;
-    for (let i = this.far; i < to; i++) this.picture.addUpdateRange(i * row, row);
-    this.picture.needsUpdate = true;
+    for (let i = this.far; i < to; i++) sendRow(this.picture, i * row, row);
     this.far = to;
   }
 

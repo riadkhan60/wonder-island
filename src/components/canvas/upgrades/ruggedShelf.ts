@@ -102,21 +102,37 @@ function* shared(asked: readonly Asked[]): Generator<void, number[]> {
   return thick.map((one) => (enough < FINEST.length ? finestFor(FINEST[enough], one) : Infinity));
 }
 
+/** The same, unless all of them have gone before it is done. */
+function* sharedWhileAsked(asked: readonly Asked[]): Generator<void, number[] | null> {
+  const sums = shared(asked);
+  while (asked.some(({ gone }) => !gone)) {
+    const { done, value } = sums.next();
+    if (done) return value;
+    yield;
+  }
+  return null;
+}
+
 function* serve(): Generator<void, void> {
-  while (waiting.length) {
-    // Everybody who has asked by now: an island asks all at once.
-    const asked = waiting.splice(0).filter(({ gone }) => !gone);
-    if (!asked.length) continue;
-    const finest = yield* shared(asked);
-    for (const [i, one] of asked.entries()) {
-      if (one.gone) continue;
-      const rugged = yield* roughened(one.geometry, { ...one, finest: finest[i], rounds: CUTS[one.strength].rounds });
-      if (one.gone) continue;
-      one.made = rugged;
-      added += one.cost;
-      one.take(rugged);
-      yield;
+  try {
+    while (waiting.length) {
+      // Everybody who has asked by now: an island asks all at once.
+      const asked = waiting.splice(0);
+      const finest = yield* sharedWhileAsked(asked.filter(({ gone }) => !gone));
+      if (!finest) continue;
+      for (const [i, one] of asked.entries()) {
+        if (one.gone) continue;
+        const rugged = yield* roughened(one.geometry, { ...one, finest: finest[i], rounds: CUTS[one.strength].rounds });
+        if (one.gone) continue;
+        one.made = rugged;
+        added += one.cost;
+        one.take(rugged);
+        yield;
+      }
     }
+  } finally {
+    // Also if something went wrong with one of them: whoever asks next is served all the same.
+    working = false;
   }
 }
 
@@ -127,12 +143,7 @@ export function ask(wish: Wish): () => void {
   if (!working) {
     working = true;
     const work = serve();
-    afterArrival(
-      () => workFor(work, TURN),
-      () => {
-        working = false;
-      },
-    );
+    afterArrival(() => workFor(work, TURN));
   }
   return () => {
     if (asked.gone) return;

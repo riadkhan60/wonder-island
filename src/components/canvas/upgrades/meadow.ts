@@ -8,7 +8,7 @@
  */
 import * as THREE from "three";
 import { clamp } from "@/game/core/math";
-import { sendPart } from "../lib/sendPart";
+import { sendPart, sendRow } from "../lib/sendPart";
 import { chance, newPlace, type Turf } from "./turf";
 
 /** How long and wide a square is, in metres. */
@@ -187,8 +187,7 @@ export class Meadow {
     this.levels[row * 2] = low;
     this.levels[row * 2 + 1] = high;
     this.age[row] = this.season;
-    this.picture.addUpdateRange(start, TUFTS * 4);
-    this.picture.needsUpdate = true;
+    sendRow(this.picture, start, TUFTS * 4);
   }
 
   /** How many bunches of a square stand, as far away as it is, if there is room for so much of the grass. */

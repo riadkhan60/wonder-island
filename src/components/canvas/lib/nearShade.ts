@@ -41,9 +41,12 @@ function elsewhere(before: THREE.Matrix4, now: THREE.Matrix4): boolean {
 export interface AsPut {
   readonly places: ArrayLike<number>;
   readonly colours?: ArrayLike<number>;
+  /** Another number each time a crowd is put there: below nought, and so none of those by which three counts. */
+  readonly times: number;
 }
 
 const crowds = new WeakMap<THREE.Object3D, AsPut>();
+let times = 0;
 
 /**
  * A crowd that is drawn in another order as Milo walks, in the order in which
@@ -57,7 +60,7 @@ export function shadeNearOnly(mesh: THREE.InstancedMesh, cut?: Cut): void {
   const all = mesh.count;
   const matrices = mesh.instanceMatrix.array.slice();
   const colours = mesh.instanceColor?.array.slice();
-  crowds.set(mesh, { places: matrices, colours });
+  crowds.set(mesh, { places: matrices, colours, times: --times });
   if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
   const rounds = Array.from({ length: all }, (_, i) => {
     const round = mesh.geometry.boundingSphere!.clone().applyMatrix4(seen.fromArray(matrices, i * 16));

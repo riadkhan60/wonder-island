@@ -25,7 +25,31 @@ async function all(...wishes: Partial<Wish>[]): Promise<THREE.BufferGeometry[]> 
   return given;
 }
 beforeAll(() => useGameStore.setState({ worldReady: true }));
-afterEach(() => back.splice(0).forEach((give) => give()));
+afterEach(() => {
+  back.splice(0).forEach((give) => give());
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+/** From now on the work is done by hand, one step of it at a time: `step` does one and says whether there was any left. */
+function byHand(): { step: () => boolean } {
+  const tasks: (() => void)[] = [];
+  vi.stubGlobal("scheduler", {
+    postTask: (task: () => void) => {
+      tasks.push(task);
+      return Promise.resolve();
+    },
+  });
+  let clock = performance.now();
+  vi.spyOn(performance, "now").mockImplementation(() => (clock += 100));
+  return {
+    step: () => {
+      const task = tasks.shift();
+      task?.();
+      return task !== undefined;
+    },
+  };
+}
 
 describe("asking for rugged rock", () => {
   it("makes it later, a new one, and leaves the one it came from alone", async () => {
@@ -98,6 +122,43 @@ describe("giving it back", () => {
     expect(gone).toHaveBeenCalledTimes(1);
     const [third] = await all({ copies: 25 });
     expect(triangles(third)).toBe(triangles(rugged));
+  });
+
+  it("drops the sums for an island that has been left, so that the next one does not wait for them", () => {
+    const { step } = byHand();
+    /** How many steps it takes until the forest has its rock. */
+    const steps = () => {
+      const take = vi.fn();
+      const give = ask({ geometry: loose(), world: "forest", strength: 2, copies: 12, shaded: 4, take });
+      let count = 0;
+      while (take.mock.calls.length === 0) {
+        expect(step()).toBe(true);
+        count++;
+      }
+      give();
+      while (step());
+      return count;
+    };
+    const alone = steps();
+    expect(alone).toBeGreaterThan(5);
+    const cliffs = Array.from({ length: 6 }, () => ask({ geometry: cliff(), world: "canyon", strength: 2, copies: 4, shaded: 2, take: () => undefined }));
+    for (let i = 0; i < 4; i++) step();
+    cliffs.forEach((leave) => leave());
+    expect(steps()).toBeLessThanOrEqual(alone + 2);
+  });
+
+  it("serves those who ask later even if something went wrong with a model before", () => {
+    const { step } = byHand();
+    const odd = loose();
+    odd.deleteAttribute("position");
+    ask({ geometry: odd, world: "forest", strength: 2, copies: 1, shaded: 0, take: () => undefined });
+    expect(() => {
+      while (step());
+    }).toThrow();
+    const take = vi.fn();
+    back.push(ask({ geometry: loose(), world: "forest", strength: 2, copies: 1, shaded: 0, take }));
+    while (step());
+    expect(take).toHaveBeenCalledTimes(1);
   });
 
   it("makes nothing for whoever is gone before their turn", async () => {

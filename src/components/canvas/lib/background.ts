@@ -55,8 +55,10 @@ export function inBackground(turn: () => boolean, done?: () => void, { upkeep = 
   const scheduler = (globalThis as { scheduler?: Partial<Scheduler> }).scheduler;
   const next = () => {
     if (scheduler?.postTask) {
-      // A task stopped before it ran is turned away by the browser: nothing to be done about that.
-      scheduler.postTask(take, { priority: "user-visible", signal }).catch(() => undefined);
+      // A task stopped before it ran is turned away by the browser: nothing to be done about that. Whatever else goes wrong is told as it is without a scheduler.
+      scheduler.postTask(take, { priority: "user-visible", signal }).catch((reason) => {
+        if (!signal.aborted) reportError(reason);
+      });
     } else {
       setTimeout(take, 0);
     }

@@ -4,11 +4,13 @@ import { given, worksOut } from "@/test/glsl";
 import { finish } from "../lib/background";
 import { ball, madeOf, merge, paint, part } from "../lib/geometry";
 import { propMaterial, sceneryMaterial } from "../lib/materials";
+import { shadeNearOnly } from "../lib/nearShade";
 import { sparkGeometry, sparkMaterial } from "../effects/sparks";
 import { newGlow } from "../worlds/funfair/glow";
 import { DEEP } from "./glowShader";
 import { airUniforms } from "./hazeShader";
 import { COVERS, HALO, LampHalos } from "./lampHalos";
+import { knownLamps } from "./lampSpots";
 
 const globe = (x = 0, y = 0, z = 0, size = 0.2) => madeOf(part(ball(size, 2), "#ffe9a0", { p: [x, y, z] }), "lamp");
 /** A lit pane in a wall, that looks along z. */
@@ -168,6 +170,35 @@ describe("the halos of an island", () => {
     expect(asked - first).toBeLessThan(10);
   });
 
+  it("stay as they are, each in its own colour and lying on the ground, when a crowd is drawn in another order, as it is while Milo walks: nobody has moved", () => {
+    const crystals = new THREE.InstancedMesh(madeOf(part(ball(0.4, 2), "#ffffff", { p: [0, 2, 0] }), "crystal"), sceneryMaterial, 6);
+    for (let i = 0; i < 6; i++) {
+      crystals.setMatrixAt(i, new THREE.Matrix4().makeTranslation(i * 10, 0, 0));
+      crystals.setColorAt(i, new THREE.Color(0.2 + i / 10, 0.3, 1 - i / 10));
+    }
+    shadeNearOnly(crystals);
+    const { go, search, lamp, tone, build, written } = overGround(() => 0.5, crystals);
+    const all = () => Array.from({ length: 6 }, (_, i) => [lamp(i), tone(i), build(i)]);
+    const before = all();
+    expect(before.map(([at]) => at[0])).toEqual([0, 10, 20, 30, 40, 50]);
+    expect(before.every(([, , [, over]]) => over === 1.5)).toBe(true);
+    const sent = written();
+    for (const x of [50, 20, 0, 40, 10, 30, 0, 50]) {
+      const sun = new THREE.OrthographicCamera(-12, 12, 12, -12, 1, 60);
+      sun.position.set(x, 30, 0);
+      sun.lookAt(x, 0, 0);
+      sun.updateMatrixWorld(true);
+      const told = [null, crystals, sun, sun, crystals.geometry, sceneryMaterial, null] as unknown as Parameters<THREE.Object3D["onBeforeShadow"]>;
+      crystals.onBeforeShadow(...told);
+      crystals.onAfterShadow(...told);
+      go(0.016);
+    }
+    expect(written()).toBe(sent);
+    // Somebody lights a lamp, and all are put anew.
+    search();
+    expect(all()).toEqual(before);
+  });
+
   it("go out with their lamps, whether those are hidden or gone", () => {
     const [house, cart] = [new THREE.Group(), new THREE.Mesh(globe(2), propMaterial)];
     house.add(new THREE.Mesh(globe(1), propMaterial));
@@ -206,6 +237,24 @@ describe("the halos of an island", () => {
     let steps = 0;
     while (!work.next().done) steps++;
     expect(steps).toBeGreaterThanOrEqual(12);
+  });
+
+  it("are those of the shape a house has when the looking is over, if it has taken on a plainer one meanwhile because Milo walks away from it", () => {
+    const [house, post] = [new THREE.Mesh(merge([globe(0, 2), globe(2, 2)]), propMaterial), new THREE.Mesh(globe(0, 3), propMaterial)];
+    const scene = new THREE.Scene().add(house, post);
+    const halos = new LampHalos(1);
+    const search = halos.search(scene);
+    // It has been looked through when it changes, and what comes after it has not.
+    while (!knownLamps(house.geometry)) expect(search.next().done).toBe(false);
+    expect(knownLamps(post.geometry)).toBeUndefined();
+    house.geometry = globe(1, 2);
+    finish(search);
+    scene.updateMatrixWorld();
+    halos.follow(scene, 0);
+    const { lamp } = halos.mesh.geometry.attributes;
+    expect(halos.mesh.geometry.instanceCount).toBe(2);
+    expect(lamp.getX(0)).toBeCloseTo(1, 2);
+    expect(lamp.getX(1)).toBeCloseTo(0, 2);
   });
 
   it("give back what they have", () => {

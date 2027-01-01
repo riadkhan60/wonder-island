@@ -356,6 +356,36 @@ describe("the island in the water", () => {
     }
   });
 
+  it("does not look again and again at a crowd too far from the water because it is drawn in another order", async () => {
+    const trees = new THREE.InstancedMesh(box(1.5, 5, "#ffffff"), painted, 20);
+    for (let i = 0; i < 20; i++) trees.setMatrixAt(i, new THREE.Matrix4().makeTranslation(-52, 1, i * 4 - 40));
+    shadeNearOnly(trees);
+    let works = 0;
+    const counted: typeof afterArrival = (turn, done, how) => {
+      works++;
+      return atOnce(turn, done, how);
+    };
+    const { goOn, shown } = start(new THREE.Scene().add(ground(), trees), 20_000, counted);
+    await goOn(2);
+    expect(shown().filter((place) => place !== "0 0")).toEqual([]);
+    const before = works;
+    const { boundingBox } = trees.geometry;
+    const copied = vi.spyOn(THREE.Box3.prototype, "copy");
+    for (const z of [30, -30, 0]) {
+      const sun = new THREE.OrthographicCamera(-9, 9, 9, -9, 1, 60);
+      sun.position.set(-52, 30, z);
+      sun.lookAt(-52, 0, z);
+      sun.updateMatrixWorld(true);
+      const told = [null, trees, sun, sun, trees.geometry, painted, null] as unknown as Parameters<THREE.Object3D["onBeforeShadow"]>;
+      trees.onBeforeShadow(...told);
+      trees.onAfterShadow(...told);
+      await goOn(1.5);
+    }
+    expect(copied.mock.calls.filter(([from]) => from === boundingBox)).toHaveLength(0);
+    copied.mockRestore();
+    expect(works).toBe(before);
+  });
+
   it("never draws more than there is room for, and Milo is in it all the same", async () => {
     const milo = thing(-2, 0, box(1, 1.7), body);
     const crowd = Array.from({ length: 60 }, (_, i) => thing(-3 - (i % 5), i - 30, box(1.5, 3 + (i % 7))));
@@ -501,6 +531,36 @@ describe("the island in the water", () => {
     expect(background).not.toHaveBeenCalled();
     expect(drawn).toEqual([]);
     expect(islandUniforms.uIslandShows.value).toBe(0);
+  });
+
+  it("goes on with everything else when something goes wrong with one model, and does not come back to that one", async () => {
+    const odd = thing(-3, -6, box(2, 3));
+    let asked = 0;
+    Object.defineProperty(odd.geometry, "index", {
+      get: () => {
+        asked++;
+        throw new TypeError("an odd model");
+      },
+    });
+    const scene = new THREE.Scene().add(ground(), odd, thing(-3, 0));
+    let wrong = 0;
+    /** As the browser does it: a task in which something goes wrong is over, and everything else goes on. */
+    const tasks: typeof afterArrival = (turn, done) => {
+      try {
+        while (!turn());
+        done?.();
+      } catch {
+        wrong++;
+      }
+      return () => undefined;
+    };
+    const { goOn, shown } = start(scene, 20_000, tasks);
+    await goOn(2);
+    expect(shown()).toContain("-3 0");
+    scene.add(thing(-4, 8));
+    await goOn(2);
+    expect(shown()).toContain("-4 8");
+    expect([wrong, asked]).toEqual([1, 1]);
   });
 
   it("stops its work and gives everything back when it goes", async () => {

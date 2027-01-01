@@ -7,6 +7,7 @@ import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
 import { workFor } from "../lib/background";
 import { useSceneWorld, useWorldLook } from "../lib/sceneWorld";
+import { wholeAfterLoss } from "../lib/sendPart";
 import { useUpgrades } from "../lib/useUpgrades";
 import { afterArrival } from "./afterArrival";
 import { bareGround, standingHere, type Bare } from "./bare";
@@ -76,10 +77,15 @@ function Grown({ strength, most }: { strength: 1 | 2; most: number }) {
               const mesh = newGrass(meadow);
               const own = { meadow, mesh, shown: false, forget: () => {} };
               grown.current = own;
-              own.forget = onceMade(gl, mesh, camera, scene, () => {
+              const whole = wholeAfterLoss(gl, meadow.picture);
+              const wait = onceMade(gl, mesh, camera, scene, () => {
                 own.shown = true;
                 invalidate();
               });
+              own.forget = () => {
+                whole();
+                wait();
+              };
               bladeUniforms.uMeadow.value = meadow.picture;
               holder.current?.add(mesh);
             }

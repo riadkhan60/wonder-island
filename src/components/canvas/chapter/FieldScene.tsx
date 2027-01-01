@@ -123,10 +123,11 @@ function Running({ stock }: { stock: ChapterStock }) {
 /** All the flowers: how far they are open, and the little ones that stand round Milo. */
 function Flowers() {
   const { tier } = useQuality();
+  const gl = useThree((state) => state.gl);
   return (
     <Drawn
       key={tier}
-      make={() => new FlowerField(runtime.field!.meadow, fieldNow()?.picture ?? 0, tier)}
+      make={() => new FlowerField(runtime.field!.meadow, fieldNow()?.picture ?? 0, tier, gl)}
       draw={(flowers, { camera }) => {
         const field = fieldNow();
         if (field && runtime.field) flowers.draw({ meadow: runtime.field.meadow, nth: field.picture, milo: runtime.view, camera: camera.position, yaw: runtime.camera.yaw, now: runtime.time });
