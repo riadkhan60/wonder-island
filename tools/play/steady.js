@@ -18,9 +18,10 @@ module.exports = async (page, world, settings, url = page.url()) => {
   const wrong = [];
   own.on('pageerror', (e) => wrong.push(e.message));
   own.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text()); });
-  // What the page is still waiting for from the server.
+  // What the page is still waiting for from the server. Of what the page before it had asked for nothing is heard any more.
   const coming = new Set();
   own.on('request', (request) => coming.add(request));
+  own.on('framenavigated', (frame) => { if (frame === own.mainFrame()) for (const request of coming) if (!request.isNavigationRequest()) coming.delete(request); });
   for (const over of ['requestfinished', 'requestfailed']) own.on(over, (request) => coming.delete(request));
   // And what the browser is still making ready beside the page: the physics and the simplifier are such modules.
   await own.addInitScript(() => {
@@ -46,16 +47,30 @@ module.exports = async (page, world, settings, url = page.url()) => {
     const body = text.replace(/\b(0xffffffff|4294967295)\*Math\.random\(\)/g, (_, most) => { named++; return `${most}*window.__name()`; });
     await route.fulfill({ response, body });
   });
-  // Nothing is heard here, and three hundred files of sound take their time on a busy machine: each of them is the shortest.
-  await own.route(/\/audio\/.*\.mp3(\?|$)/, (route) => route.fulfill({ status: 200, contentType: 'audio/mpeg', body: TAP }));
+  // Nothing is heard here, and three hundred files of sound take their time on a busy machine: each of them is the shortest,
+  // and is there already. What a page has still asked for when it is loaded anew never comes, and was waited for in vain.
+  await own.addInitScript((tap) => {
+    const sound = Uint8Array.from(atob(tap), (letter) => letter.charCodeAt(0));
+    const real = window.fetch;
+    window.fetch = (what, how) => {
+      if (!/\/audio\/.*\.mp3(\?|$)/.test(String(what))) return real.call(window, what, how);
+      window.__making++;
+      const answer = new Response(sound.slice(), { headers: { 'content-type': 'audio/mpeg' } });
+      const read = answer.arrayBuffer.bind(answer);
+      answer.arrayBuffer = () => read().finally(() => { window.__making--; });
+      return Promise.resolve(answer);
+    };
+  }, TAP.toString('base64'));
   /** Waits until everything is there that has been asked for, and the page has nothing left to do. */
   const quiet = async () => {
-    const since = Date.now();
+    let since = Date.now();
+    let before = -1;
     for (let still = 0; still < 3;) {
       const making = await W(() => new Promise((done) => scheduler.postTask(() => done(window.__making), { priority: 'background' })));
       await own.waitForTimeout(20);
       still = coming.size > 0 || making > 0 ? 0 : still + 1;
-      if (Date.now() - since > 180000) throw new Error(`three minutes have gone by, and still to come are ${making} modules and ${[...coming].map((request) => request.url()).join(', ') || 'no files'}`);
+      if (coming.size + making !== before) [since, before] = [Date.now(), coming.size + making];
+      if (Date.now() - since > 180000) throw new Error(`three minutes have gone by in which nothing came, and still to come are ${making} modules and ${[...coming].map((request) => request.url()).join(', ') || 'no files'}`);
     }
   };
   await own.clock.install({ time: 0 });
