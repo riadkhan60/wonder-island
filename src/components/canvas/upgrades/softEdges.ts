@@ -11,7 +11,7 @@
  */
 export type Places = readonly (readonly [x: number, y: number])[];
 
-/** So few that a phone has the time for them. */
+/** So few that they cost little, for an edge that is seen on leaves only. */
 export const FEW: Places = [
   [-0.736, 0.272], [0.763, 0.208], [0.466, -0.64], [0.001, 0.794], [-0.483, -0.632],
 ];
@@ -41,6 +41,35 @@ export const WIDE: Places = [
  */
 export const sunLook = (at: string): string =>
   typeof navigator !== "undefined" && navigator.userAgent.includes("Windows") ? `textureGrad( shadowMap, ${at}, vec2( 0.0 ), vec2( 0.0 ) )` : `texture( shadowMap, ${at} )`;
+
+/**
+ * For a phone four looks have to do. The picture shows an edge as a flight of
+ * steps, each as large as one of its dots, and a few places that are the same
+ * for every spot let the steps show through as teeth and bands. So these four
+ * lie where the spot has them between its dots: the graphics chip mixes the
+ * answers of the four dots round a place by how near they are, and with a
+ * weight for each look every dot counts by how much of it lies under a square
+ * round the spot that is three dots wide. A straight edge comes out straight
+ * then, whichever way it runs.
+ *
+ * Each way two looks cover the square, `before` the spot and `past` it, both
+ * in dots, and `low` and `high` say how much they count. `at` is the spot.
+ */
+export const SQUARE = /* glsl */ `vec2 among = fract( at.xy * shadowMapSize - 0.5 );
+	vec2 low = 2.0 - among;
+	vec2 high = 1.0 + among;
+	vec2 before = 1.0 / low - 1.0 - among;
+	vec2 past = among / high + 1.0 - among;`;
+
+/** How far one of the four lies from the spot at most, in dots. */
+export const SQUARE_REACHES = Math.SQRT2;
+
+/** How sunny a spot is by these four, for a shader that has worked out where they lie. `right` and `up` lead as far as a dot is wide. */
+export const asksSquare = (from: string, right: string, up: string): string => {
+  const look = (x: string, y: string) => sunLook(`${from} + ${x}.x * ${right} + ${y}.y * ${up}`);
+  const row = (y: string) => `( low.x * ${look("before", y)} + high.x * ${look("past", y)} )`;
+  return `( low.y * ${row("before")} + high.y * ${row("past")} ) / 9.0`;
+};
 
 /**
  * The question, in a shader: how many of these places are in the sun. All

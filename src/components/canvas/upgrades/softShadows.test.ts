@@ -4,10 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { QUALITY_PRESETS } from "@/game/config/quality";
 import { CASTLE } from "@/game/world/castle/sites";
 import { SUN } from "@/game/world/light";
+import { fourLooks, ONE_OF_FOUR } from "@/test/fourLooks";
 import { given, worksOut } from "@/test/glsl";
 import type { Kind, Shader } from "../lib/look";
 import { SHADOW_DEPTH, shadowDot, SUN_SHADOW } from "../world/sunShadow";
 import { patches } from "./patches";
+import { asksSquare, SQUARE } from "./softEdges";
 import { SHADE, softShadows } from "./softShadows";
 
 const LAMBERT = THREE.ShaderLib.lambert;
@@ -29,13 +31,24 @@ const question = (kind: Kind, strength: 1 | 2): string => {
 const asked = (text: string) => text.split("texture( shadowMap,").length - 1;
 /** One look at the picture: from where, and how far along which two ways. */
 const LOOK = /texture\( shadowMap, (\w+) \+ ([-\d.]+) \* (\w+) \+ ([-\d.]+) \* (\w+) \)/g;
-/** Every look a shader may take, with what it is asked from: how many dots its place may be away, in the shader's own words, and how many meters deeper than the spot it is asked from there. */
-const looks = (text: string) =>
-  Array.from(text.matchAll(LOOK), ([, from, x, right, y, up]) => {
+/** How many meters deeper than the spot a look is asked from there. */
+const deeperBy = (text: string, from: string): number =>
+  from === "at" ? 0 : worksOut(/vec3\( 0\.0, 0\.0, (.*?) \)$/.exec(given(text, from))![1], "shadowBias")(SUN_SHADOW.bias) * SHADOW_DEPTH;
+/** How many dots one of the two ways leads, in the shader's own words. */
+const leads = (text: string, right: string): string => /\* ([\w.]+) \+ aside, /.exec(given(text, right))![1];
+/** Every look a shader may take, with what it is asked from: how many dots its place may be away, and how many meters deeper it is asked from. The four of a phone lie elsewhere for every spot: here they are for spots all over a dot. */
+const looks = (text: string) => [
+  ...Array.from(text.matchAll(LOOK), ([, from, x, right, y, up]) => {
     expect(right.replace("Right", "").replace("right", ""), `${right} and ${up}`).toBe(up.replace("Up", "").replace("up", ""));
-    const by = from === "at" ? "0.0" : /vec3\( 0\.0, 0\.0, (.*?) \)$/.exec(given(text, from))![1];
-    return { from, x: Number(x), y: Number(y), dots: /\* ([\w.]+) \+ aside, /.exec(given(text, right))![1], deeper: worksOut(by, "shadowBias")(SUN_SHADOW.bias) * SHADOW_DEPTH };
-  });
+    return { from, x: Number(x), y: Number(y), dots: leads(text, right), deeper: deeperBy(text, from) };
+  }),
+  ...Array.from(text.matchAll(ONE_OF_FOUR)).flatMap(([, from, column, row]) =>
+    [0, 0.3, 0.5, 0.7, 0.99].flatMap((x) => [0, 0.3, 0.5, 0.7, 0.99].map((y) => {
+      const four = fourLooks(300.5 + x, 500.5 + y);
+      return { from, x: four[column as "before" | "past"].x, y: four[row as "before" | "past"].y, dots: leads(text, "right"), deeper: deeperBy(text, from) };
+    })),
+  ),
+];
 
 afterEach(() => {
   THREE.ShaderChunk.shadowmap_vertex = VERTEX;
@@ -156,19 +169,27 @@ describe("where a shade begins", () => {
 });
 
 describe("the edge of a shade on Medium", () => {
-  it("is asked for at as many places as before, as a phone has little time, and once more only in the very edge", () => {
+  it("is asked for at four places, one fewer than three asks at, as a phone has little time, and once more only in the very edge", () => {
     for (const kind of KINDS) {
       const text = question(kind, 1);
-      const again = /if \( lit > 0\.0 && lit < 1\.0 \) \{[\s\S]*?\n\t\}/.exec(text)![0];
-      expect(asked(text.replace(again, "")), kind).toBe(5);
-      expect(asked(again), kind).toBe(5);
+      const [again, sunny] = /if \( lit > 0\.0 && lit < ([\d.]+) \) \{[\s\S]*?\n\t\}/.exec(text)!;
+      // A graphics chip keeps seven digits of a number, so the weights of the four may come to a little less than one.
+      expect(Number(sunny)).toBeGreaterThan(0.99);
+      expect(Number(sunny)).toBeLessThan(0.99999);
+      expect(asked(text.replace(again, "")), kind).toBe(4);
+      expect(asked(again), kind).toBe(4);
       expect(text).not.toContain("uTops");
     }
   });
 
-  it("is as wide on the ground as it was", () => {
-    expect(SHADE.finest).toBeGreaterThanOrEqual(2);
-    expect(SHADE.finest).toBeLessThanOrEqual(SUN_SHADOW.radius);
+  it("is asked for by the four looks that let it run straight, which lie so many dots from the spot as they say", () => {
+    for (const kind of KINDS) {
+      const text = question(kind, 1);
+      expect(text.match(ONE_OF_FOUR), kind).toHaveLength(8);
+      expect(text.indexOf(SQUARE), kind).toBeGreaterThan(text.indexOf("at.z +="));
+      expect(Number(leads(text, "right")), kind).toBe(1);
+      expect(text).toContain(`float lit = ${asksSquare("at", "right", "up")};`);
+    }
   });
 });
 
@@ -180,6 +201,7 @@ describe("the edge of a shade on High", () => {
   const wide = (metres: number) => radius(metres / SHADOW_DEPTH) * dot;
 
   it("is fine at the foot of a thing and softer the higher up the thing is, up to that of a tall tree", () => {
+    expect(SHADE.finest).toBeLessThanOrEqual(SUN_SHADOW.radius);
     expect(wide(0) / dot).toBeCloseTo(2.2, 5);
     expect(wide(10) / dot).toBeGreaterThan(9);
     expect(wide(10) / dot).toBeLessThan(10);
@@ -318,18 +340,21 @@ describe("in the shade of a wall with teeth", () => {
   function reader(strength: 1 | 2, kind: Kind = "ground", mixed = false) {
     const text = question(kind, strength);
     const asks = looks(text);
+    const wide = strength === 1 ? Number(leads(text, "right")) : 0;
     const body = text
       .slice(text.indexOf("float lit ="), text.lastIndexOf("}"))
       .replace(LOOK, () => {
         const { x, y, dots, deeper } = asks.shift()!;
         return `sunny( ${x} * ${dots}, ${y} * ${dots}, ${deeper} )`;
       })
+      .replace(ONE_OF_FOUR, (_, from, x, y) => `sunny( ${x}.x * ${wide}, ${y}.y * ${wide}, ${deeperBy(text, from)} )`)
       .replace(/\bvec[23] .*;/g, "")
       .replace(/float above = .*?;/, "")
       .replace(/top\.g/g, "1.0")
       .replace(/\bfloat /g, "let ");
     expect(body).not.toMatch(/texture|vec\d/);
-    const says = new Function("above", "sunny", "strong", "min", "max", "mix", "smoothstep", body) as (above: number, sunny: Sunny, strong: number, ...sums: unknown[]) => number;
+    const names = ["before", "past", "low", "high"] as const;
+    const says = new Function("above", "sunny", "strong", "min", "max", "mix", "smoothstep", ...names, body) as (above: number, sunny: Sunny, strong: number, ...sums: unknown[]) => number;
     const dot = shadowDot(DOTS[strength]);
     const [from, at] = [new THREE.Vector3(), new THREE.Vector3()];
     // The land asks from as deep as it lies at each place, and from a little under that. All else asks from a little over its surface, and from a little nearer to the sun.
@@ -347,7 +372,8 @@ describe("in the shade of a wall with teeth", () => {
         return dots.reduce((sum, [a, b, share]) => sum + share * sunny(left + a - across, low + b - along, deeper + y * slope), 0);
       };
       const mix = (a: number, b: number, share: number) => a + (b - a) * share;
-      return says(above / SHADOW_DEPTH, mixed ? ofFour : one, 1, Math.min, Math.max, mix, (low: number, high: number, x: number) => THREE.MathUtils.smoothstep(x, low, high));
+      const four = fourLooks(across + 0.5, along + 0.5);
+      return says(above / SHADOW_DEPTH, mixed ? ofFour : one, 1, Math.min, Math.max, mix, (low: number, high: number, x: number) => THREE.MathUtils.smoothstep(x, low, high), ...names.map((name) => four[name]));
     };
   }
 

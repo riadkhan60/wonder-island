@@ -4,9 +4,9 @@
  * of a trunk's shade is fine, that of its crown is wide. And it begins where
  * the thing stands, so that nobody floats.
  *
- * On a phone every edge is equally soft and is asked for as often as it was
- * before. What is new there is that the places asked lie still (see
- * `softEdges.ts`), and where the shade begins.
+ * On a phone every edge is equally soft and is asked for at four places, one
+ * fewer than three asks at. What is new there is that an edge runs straight
+ * and lies still (see `softEdges.ts`), and where the shade begins.
  */
 import * as THREE from "three";
 import type { Kind, Patch, Shader } from "../lib/look";
@@ -14,12 +14,12 @@ import { SHADOW_DEPTH, shadowDot } from "../world/sunShadow";
 import { after } from "./marks";
 import { lightInShade, taken } from "./shadeLight";
 import { topsUniforms } from "./shadeTops";
-import { asks, CLOSE, FEW, WIDE, type Places } from "./softEdges";
+import { asks, asksSquare, CLOSE, SQUARE, SQUARE_REACHES, WIDE } from "./softEdges";
 import { withSunHere } from "./sunHere";
 
 /** What the shades look like. */
 export const SHADE = {
-  /** The finest edge, in dots of the sun's picture. */
+  /** The finest edge on High, in dots of the sun's picture. */
   finest: 2.2,
   /** For every metre that a thing is over the ground, in the direction of the sun, the edge of its shade is so many metres wider on either side. */
   widens: 0.035,
@@ -92,11 +92,11 @@ const FINEST = real(SHADE.finest);
 
 /**
  * How far behind the spot that asks the thing itself lies at least, in dots of
- * the picture, where it is asked at these places: a flat sheet, however it
- * leans, of which the spot is `away` and the places reach half a dot farther
- * than they lie, as neighbouring dots are mixed.
+ * the picture, where the places it is asked at are so far from it: a flat
+ * sheet, however it leans, of which the spot is `away` and the places reach
+ * half a dot farther than they lie, as neighbouring dots are mixed.
  */
-const behind = (places: Places) => Math.sqrt(SHADE.away ** 2 - (SHADE.finest * Math.max(...places.map(([x, y]) => Math.hypot(x, y))) + 0.5) ** 2);
+const behind = (reaches: number) => Math.sqrt(SHADE.away ** 2 - (reaches + 0.5) ** 2);
 
 /**
  * From how much deeper on something keeps the sun off a spot that is in the
@@ -107,7 +107,7 @@ const behind = (places: Places) => Math.sqrt(SHADE.away ** 2 - (SHADE.finest * M
  * everything else that has a surface of its own in the picture, it is as deep
  * as that allows.
  */
-const under = (kind: Kind, places: Places, dots: number) => (lies(kind) ? depth(SHADE.sunk) : `${depth(behind(places) * shadowDot(dots))} - shadowBias`);
+const under = (kind: Kind, reaches: number, dots: number) => (lies(kind) ? depth(SHADE.sunk) : `${depth(behind(reaches) * shadowDot(dots))} - shadowBias`);
 
 /**
  * How far the second answer gives way to the full sun again, by how sunny the
@@ -118,15 +118,20 @@ const under = (kind: Kind, places: Places, dots: number) => (lies(kind) ? depth(
  */
 const OPEN = "smoothstep( 0.6, 1.0, lit )";
 
+/** In the full sun the weights of the four looks make up all of it but for what the graphics chip loses in the sum, and no spot there is to ask once more for that. */
 const onMedium = (kind: Kind) => /* glsl */ `${begins(kind)}
-	${ways(FINEST, "right", "up")}
-	float lit = ( ${asks(FEW, "at", "right", "up")} ) * ${real(1 / FEW.length)};
-	if ( lit > 0.0 && lit < 1.0 ) {
-		${moved("deep", under(kind, FEW, PICTURE[1]))}
-		lit = mix( ( ${asks(FEW, "deep", "right", "up")} ) * ${real(1 / FEW.length)}, 1.0, ${OPEN} );
+	${SQUARE}
+	${ways("1.0", "right", "up")}
+	float lit = ${asksSquare("at", "right", "up")};
+	if ( lit > 0.0 && lit < 0.999 ) {
+		${moved("deep", under(kind, SQUARE_REACHES, PICTURE[1]))}
+		lit = mix( ${asksSquare("deep", "right", "up")}, 1.0, ${OPEN} );
 	}
 	return mix( 1.0, lit, strong );
 }`;
+
+/** So many dots the places of the finest edge on High lie from the spot at most. */
+const CLOSE_REACHES = SHADE.finest * Math.max(...CLOSE.map(([x, y]) => Math.hypot(x, y)));
 
 /**
  * Two rounds of questions, each of them only as long as there is something to
@@ -139,7 +144,7 @@ const onHigh = (kind: Kind) => /* glsl */ `
 uniform sampler2D uTops;
 uniform vec4 uTopsAt;${begins(kind)}
 	${ways(FINEST, "right", "up")}
-	${moved("deep", under(kind, CLOSE, PICTURE[2]))}
+	${moved("deep", under(kind, CLOSE_REACHES, PICTURE[2]))}
 	float lit = ( ${asks(CLOSE.slice(0, 4), "at", "right", "up")} ) * 0.25, open = ${OPEN}, deeper = 0.0;
 	if ( lit > 0.0 && lit < 1.0 ) {
 		deeper = ${asks(CLOSE.slice(0, 4), "deep", "right", "up")};

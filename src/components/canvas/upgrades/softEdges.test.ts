@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { asks, CLOSE, FEW, WIDE, type Places } from "./softEdges";
+import { fourLooks, ONE_OF_FOUR } from "@/test/fourLooks";
+import { worksOut } from "@/test/glsl";
+import { asks, asksSquare, CLOSE, FEW, SQUARE_REACHES, WIDE, type Places } from "./softEdges";
 
 /** How much of the light the graphics chip lets through for one place that lies so many dots outside an edge of shade: it smooths over the dots next to it by itself. */
 const smoothed = (out: number) => {
@@ -27,7 +29,7 @@ function unevenness(places: Places, dots: number): number {
 
 describe("the places round a spot at which the shade is asked for", () => {
   it.each<[string, Places, number, number]>([
-    ["the few of a phone", FEW, 2.2, 0.09],
+    ["the few", FEW, 2.2, 0.09],
     ["those of a fine edge", CLOSE, 2.2, 0.025],
     ["the first half of the wide ones, for an edge that is not so wide", WIDE.slice(0, 16), 5, 0.055],
     ["all the wide ones", WIDE, 11, 0.045],
@@ -51,6 +53,71 @@ describe("the places round a spot at which the shade is asked for", () => {
       const edge = Math.max(...first.map(along)) + 1 / dots;
       expect(all.reduce((sum, place) => sum + 1 - smoothed((edge - along(place)) * dots), 0) / all.length).toBeLessThan(most);
     }
+  });
+});
+
+describe("the four looks of a phone", () => {
+  /** Whether a dot of the picture is in the sun, by its column and its row. */
+  type Sunny = (column: number, row: number) => number;
+  /** What the graphics chip says of a place between four dots: it mixes their answers, by how near they are. */
+  const mixed = (x: number, y: number, sunny: Sunny) => {
+    const [column, row] = [Math.floor(x - 0.5), Math.floor(y - 0.5)];
+    const [u, v] = [x - 0.5 - column, y - 0.5 - row];
+    return (1 - v) * ((1 - u) * sunny(column, row) + u * sunny(column + 1, row)) + v * ((1 - u) * sunny(column, row + 1) + u * sunny(column + 1, row + 1));
+  };
+  const words = asksSquare("at", "right", "up");
+  const places = Array.from(words.matchAll(ONE_OF_FOUR), ([, , x, y]) => [x, y] as ["before" | "past", "before" | "past"]);
+  let names = 0;
+  const sums = worksOut(words.replace(ONE_OF_FOUR, () => `said[ ${names++} ]`), "low", "high", "said");
+
+  /** How sunny a spot of the picture is, worked out from the shader's own words. */
+  function says(x: number, y: number, sunny: Sunny): number {
+    const looks = fourLooks(x, y);
+    return sums(looks.low, looks.high, places.map(([column, row]) => mixed(x + looks[column].x, y + looks[row].y, sunny)));
+  }
+
+  it("count every dot of the picture by how much of it lies under a square round the spot that is three dots wide", () => {
+    const under = (dot: number, middle: number) => Math.max(0, Math.min(dot + 1, middle + 1.5) - Math.max(dot, middle - 1.5));
+    for (const [x, y] of [[20, 30], [20.5, 30.5], [20.13, 30.77], [20.5, 30.01], [20.92, 30.49], [20.501, 30.499]]) {
+      for (let column = 17; column <= 23; column++) for (let row = 27; row <= 33; row++) {
+        const only = says(x, y, (i, j) => (i === column && j === row ? 1 : 0));
+        expect(only, `dot ${column}, ${row} for a spot at ${x}, ${y}`).toBeCloseTo((under(column, x) * under(row, y)) / 9, 6);
+      }
+    }
+    expect(places).toHaveLength(4);
+  });
+
+  it("let a straight edge come out straight, whichever way it runs, though the picture shows it as a flight of steps", () => {
+    let [worst, squares, count] = [0, 0, 0];
+    for (let turn = 2; turn < 90; turn += 7) {
+      const [x, y] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+      const edge: Sunny = (column, row) => ((column + 0.5) * x + (row + 0.5) * y < 200 ? 0 : 1);
+      for (const off of [-1.5, -0.8, 0, 0.6, 1.3]) {
+        let last = NaN;
+        for (let along = 0; along < 24; along += 0.1) {
+          const now = says((200 + off) * x - along * y, (200 + off) * y + along * x, edge);
+          if (!Number.isNaN(last)) {
+            const change = Math.abs(now - last) / 0.1;
+            worst = Math.max(worst, change);
+            squares += change * change;
+            count++;
+          }
+          last = now;
+        }
+      }
+    }
+    // By how much the light changes from one dot to the next along the edge, where it should not change at all. Five places that are always the same let it change by a third at the worst, and by twice as much as these on average.
+    expect(worst).toBeLessThan(0.17);
+    expect(Math.sqrt(squares / count)).toBeLessThan(0.045);
+  });
+
+  it("lie no farther from the spot than they say, as what has a surface of its own must not find itself there", () => {
+    let farthest = 0;
+    for (let share = 0; share < 1; share += 0.01) {
+      const looks = fourLooks(300 + share, 500);
+      for (const place of [looks.before, looks.past]) farthest = Math.max(farthest, Math.abs(place.x));
+    }
+    expect(farthest * Math.SQRT2).toBeCloseTo(SQUARE_REACHES, 6);
   });
 });
 
