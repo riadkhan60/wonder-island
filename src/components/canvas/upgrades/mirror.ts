@@ -29,7 +29,7 @@ const FURTHEST = 12;
 /** Where a ripple leans, the island is looked for so large a part of the way to where it would really be mirrored. All of the way would tear it to shreds. */
 const BEND = 0.14;
 /** The island is softened over so large a part of the height of the screen, by a quarter of that where it stands in the water and by all of it so many metres behind. */
-const SOFT = { wide: 0.008, foot: 0.25, from: 6 } as const;
+const SOFT = { wide: 0.0065, foot: 0.25, from: 6 } as const;
 /**
  * What stands on the island is so much richer in the water than it is, and a
  * little deeper. It is so many times plainer in it than the sky: less where it
@@ -103,8 +103,10 @@ export const ISLAND_SUMS = /* glsl */ `
     vec2 at = onScreen( here + into * behind );
     // From four places round it, further apart up and down: ripples draw a picture out like this.
     vec2 off = vec2( 0.45, 1.0 ) * ${real(SOFT.wide)} * ( ${real(SOFT.foot)} + ${real(1 - SOFT.foot)} * smoothstep( 0.0, ${real(SOFT.from)}, behind ) );
-    return ( texture2D( uIsland, at + off * vec2( -1.0, -0.4 ) ) + texture2D( uIsland, at + off * vec2( 0.4, -1.0 ) )
-      + texture2D( uIsland, at + off * vec2( 1.0, 0.4 ) ) + texture2D( uIsland, at + off * vec2( -0.4, 1.0 ) ) ) * 0.25;
+    // Each time from a copy of it that is so small that the four places meet: from the picture itself, which is finer, one would see the edge of everything four times.
+    float copy = log2( max( 1.0, off.y * float( textureSize( uIsland, 0 ).y ) ) );
+    return ( textureLod( uIsland, at + off * vec2( -1.0, -0.4 ), copy ) + textureLod( uIsland, at + off * vec2( 0.4, -1.0 ), copy )
+      + textureLod( uIsland, at + off * vec2( 1.0, 0.4 ), copy ) + textureLod( uIsland, at + off * vec2( -0.4, 1.0 ), copy ) ) * 0.25;
   }
 `;
 

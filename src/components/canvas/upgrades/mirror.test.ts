@@ -131,6 +131,48 @@ describe("the island in the water", () => {
     expect(ISLAND_SUMS).toMatch(/\) \* 0\.25;/);
   });
 
+  it("has one soft edge and not four hard ones behind one another, on every screen", () => {
+    const wide = worksOut(/vec2 off = vec2\( 0\.45, 1\.0 \) \* ([^;]+);/.exec(ISLAND_SUMS)![1], "behind");
+    const places = Array.from(ISLAND_SUMS.matchAll(/off \* vec2\( (-?[\d.]+), (-?[\d.]+) \)/g), ([, x, y]) => [Number(x), Number(y)]);
+    const copy = worksOut(given(ISLAND_SUMS, "copy"), "log2", "float", "textureSize", "uIsland", "off");
+    expect(ISLAND_SUMS.match(/textureLod\( uIsland, at \+ off \* vec2\( [^)]+ \), copy \)/g)).toHaveLength(4);
+    /**
+     * A picture so many dots across, of which the first ones up to an edge show something and the others nothing, as the
+     * graphics chip reads it at a place from 0 to 1: from a copy of it that is so many times halved, or from the two next to
+     * that, each time mixed from the two dots on both sides.
+     */
+    const read = (dots: number, edge: number, at: number, halved: number) => {
+      const from = (times: number) => {
+        const size = 2 ** times;
+        const dot = (i: number) => Math.min(size, Math.max(0, edge - i * size)) / size;
+        const x = (at * dots) / size - 0.5;
+        return dot(Math.floor(x)) * (1 - (x - Math.floor(x))) + dot(Math.floor(x) + 1) * (x - Math.floor(x));
+      };
+      const low = Math.floor(halved);
+      return from(low) * (1 - (halved - low)) + from(low + 1) * (halved - low);
+    };
+    for (const [across, down] of [[640, 360], [960, 540], [1280, 720]]) {
+      for (const behind of [1, 3, 6, 12]) {
+        const off = wide(behind);
+        const halved = copy(Math.log2 as never, ((x: number) => x) as never, (() => ({ x: across, y: down })) as never, 0, { x: 0.45 * off, y: off });
+        for (const [axis, dots] of [[0, across], [1, down]] as const) {
+          for (let edge = 160; edge < 168; edge++) {
+            // From one dot of the screen to the next, which is twice as fine as the picture.
+            const seen = Array.from({ length: 160 }, (_, i) => places.reduce((sum, at) => sum + read(dots, edge, (edge - 40 + i / 2 + 0.25) / dots + at[axis] * off * [0.45, 1][axis], halved), 0) / 4);
+            expect(seen[0]).toBeCloseTo(1, 9);
+            expect(seen[159]).toBeCloseTo(0, 9);
+            const falls = seen.slice(1).map((now, i) => seen[i] - now);
+            const on = falls.filter((_, i) => seen[i] < 0.95 && seen[i + 1] > 0.05);
+            const evenly = on.reduce((sum, fall) => sum + fall, 0) / on.length;
+            const where = `${across} × ${down}, ${behind} m behind, along ${"xy"[axis]}`;
+            expect(Math.min(...on), where).toBeGreaterThan(evenly * 0.3);
+            expect(Math.max(...on), where).toBeLessThan(evenly * 1.7);
+          }
+        }
+      }
+    }
+  });
+
   const dot = (a: readonly number[], b: readonly number[]) => a.reduce((sum, part, i) => sum + part * b[i], 0);
   const grey = (color: readonly number[]) => (color[0] + color[1] + color[2]) / 3;
   /** How far the color of a thing is from that of the water, from 0 to 1. */

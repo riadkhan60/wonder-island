@@ -49,6 +49,13 @@ describe("the picture in the water", () => {
     expect(size(390, 844)).toEqual([195, 422]);
   });
 
+  it("has smaller copies of itself made each time it is drawn, for the water reads what is soft from those", () => {
+    const { texture } = new Picture().target;
+    expect(texture.generateMipmaps).toBe(true);
+    expect(texture.minFilter).toBe(THREE.LinearMipmapLinearFilter);
+    expect(texture.magFilter).toBe(THREE.LinearFilter);
+  });
+
   it("is taken from where the camera is, and shows everything in the same place of the screen", () => {
     const picture = new Picture();
     const real = camera();

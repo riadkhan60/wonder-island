@@ -12,7 +12,13 @@ const screen = new THREE.Vector2();
 const color = new THREE.Color();
 
 export class Picture {
-  readonly target = new THREE.WebGLRenderTarget(2, 2, { depthTexture: new THREE.DepthTexture(2, 2), generateMipmaps: false, colorSpace: THREE.SRGBColorSpace });
+  /** With ever smaller copies of itself: the water reads what is soft from those. */
+  readonly target = new THREE.WebGLRenderTarget(2, 2, {
+    depthTexture: new THREE.DepthTexture(2, 2),
+    generateMipmaps: true,
+    minFilter: THREE.LinearMipmapLinearFilter,
+    colorSpace: THREE.SRGBColorSpace,
+  });
   /** The very camera of the game, only that it sees no further than there is something to be seen in the water. */
   readonly eye = new THREE.PerspectiveCamera();
   /** The nearest and the furthest it sees, for telling from the depths of the picture how far off things are. */
