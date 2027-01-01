@@ -9,6 +9,7 @@ import { putCopies } from "../lib/Instanced";
 import { laidDown } from "../lib/laid";
 import { dress, type Kind } from "../lib/look";
 import { sceneryMaterial } from "../lib/materials";
+import { shadeNearOnly } from "../lib/nearShade";
 import { SURFACES, type Surface } from "../lib/surfaces";
 import { buildLandingLeaf } from "../worlds/garden/landmarks";
 import { placeLandingLeaf } from "../worlds/garden/placing";
@@ -95,6 +96,33 @@ describe("where no grass grows", () => {
     expect(bare.at(3.6, 3.6)).toBe(false);
     // One more than are drawn.
     expect(bare.at(8, 8)).toBe(false);
+  });
+
+  it("is under each of a crowd that is put in another order while it is looked over, as it is when Milo walks", () => {
+    const stones = new THREE.InstancedMesh(box(0.5, 0.5, 0.5, 0, 0, 0), of("scenery"), 60);
+    for (let i = 0; i < 60; i++) stones.setMatrixAt(i, new THREE.Matrix4().makeTranslation((i % 2) * 2 - 1, 1, i * 0.6 - 18));
+    shadeNearOnly(stones);
+    const scene = new THREE.Scene().add(stones);
+    scene.updateMatrixWorld(true);
+    const work = bareGround(island(), scene);
+    let orders = 0;
+    for (let turn = work.next(), i = 0; ; turn = work.next(), i++) {
+      if (turn.done) {
+        for (let k = 0; k < 60; k++) expect(turn.value.at((k % 2) * 2 - 1, k * 0.6 - 18), `stone ${k}`).toBe(true);
+        break;
+      }
+      // The sun looks at one stretch of the row after another, and puts those who stand there first.
+      const sun = new THREE.OrthographicCamera(-4, 4, 4, -4, 1, 60);
+      sun.position.set(0, 30, ((i * 7) % 30) - 15);
+      sun.lookAt(0, 0, sun.position.z);
+      sun.updateMatrixWorld(true);
+      const told = [null, stones, sun, sun, stones.geometry, stones.material, null] as unknown as Parameters<THREE.Object3D["onBeforeShadow"]>;
+      const before = stones.instanceMatrix.version;
+      stones.onBeforeShadow(...told);
+      stones.onAfterShadow(...told);
+      if (stones.instanceMatrix.version !== before) orders++;
+    }
+    expect(orders).toBeGreaterThan(5);
   });
 
   it("is where a thing stands that was put there, not where it was built", () => {

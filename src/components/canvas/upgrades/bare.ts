@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { MAT_RADIUS } from "@/game/logic/minigames";
 import { poolAt } from "@/game/world/pools";
 import type { Point2, World } from "@/game/world/types";
+import { copiesOf, standOf } from "../lib/copies";
 import type { HOVERS } from "../lib/hovers";
 import { isLaidDown } from "../lib/laid";
 import { kindOf } from "../lib/look";
@@ -159,20 +160,15 @@ export function* bareGround(world: World, scene: THREE.Object3D): Generator<void
   scene.traverse((thing) => {
     if (isBuilt(thing)) things.push(thing);
   });
-  const [stands, copy] = [new THREE.Matrix4(), new THREE.Matrix4()];
+  const stands = new THREE.Matrix4();
   const [p, q, r] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   for (const thing of things) {
     const corners = yield* solidCorners(thing);
     yield;
     if (corners.length === 0) continue;
     const { position } = thing.geometry.attributes;
-    const copies = thing instanceof THREE.InstancedMesh ? thing.count : 1;
-    for (let i = 0; i < copies; i++) {
-      stands.copy(thing.matrixWorld);
-      if (thing instanceof THREE.InstancedMesh) {
-        thing.getMatrixAt(i, copy);
-        stands.multiply(copy);
-      }
+    for (let i = copiesOf(thing) - 1; i >= 0; i--) {
+      standOf(thing, i, stands);
       for (let k = 0; k < corners.length; k += 3) {
         p.fromBufferAttribute(position, corners[k]).applyMatrix4(stands);
         q.fromBufferAttribute(position, corners[k + 1]).applyMatrix4(stands);
