@@ -105,6 +105,25 @@ describe("the island in the water", () => {
     expect(triangles()).toBeGreaterThan(24);
   });
 
+  it("has nothing new to send to the graphics card while nobody moves, although where something stands comes out a hair different now and then", async () => {
+    const bridge = thing(-3, 0);
+    bridge.rotation.y = Math.PI;
+    const { goOn, shown, batch } = start(new THREE.Scene().add(ground(), bridge, thing(-4, 6)));
+    await goOn(2);
+    expect(shown()).toContain("-3 0");
+    const places = () => (batch() as unknown as { _matricesTexture: THREE.Texture })._matricesTexture.version;
+    const before = places();
+    const real = bridge.updateMatrixWorld.bind(bridge);
+    let times = 0;
+    bridge.updateMatrixWorld = (force) => {
+      real(force);
+      bridge.matrixWorld.elements[2] += ++times % 2 ? 1e-16 : -1e-16;
+    };
+    await goOn(2);
+    expect(times).toBeGreaterThan(10);
+    expect(places()).toBe(before);
+  });
+
   it("is not drawn before the graphics card has what it is drawn with", async () => {
     let keep = () => {};
     const { goOn, drawn } = start(new THREE.Scene().add(ground(), thing(-3, 0)), 20_000, atOnce, new Promise<void>((resolve) => (keep = resolve)));

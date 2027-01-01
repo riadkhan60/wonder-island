@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { smoothstep } from "@/game/core/math";
 import type { HeightGrid } from "@/game/world/heights";
 import { workFor } from "../../lib/background";
-import { copiesOf, lastPut, standOf, tintOf } from "../../lib/copies";
+import { copiesOf, hasMoved, lastPut, standOf, tintOf } from "../../lib/copies";
 import { simplifierReady } from "../../lib/simplify";
 import type { WorldLook } from "../../worlds/types";
 import { afterArrival } from "../afterArrival";
@@ -384,7 +384,7 @@ export class IslandInWater {
       source.shown = shown;
       this.stirred = true;
     }
-    const moved = !stood.equals(mesh.matrixWorld) || lastPut(mesh) !== source.version;
+    const moved = hasMoved(mesh, stood) || lastPut(mesh) !== source.version;
     if (moved) {
       stood.copy(mesh.matrixWorld);
       source.version = lastPut(mesh);

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { copiesOf, lastPut, standOf, tintOf } from "./copies";
+import { copiesOf, hasMoved, lastPut, standOf, tintOf } from "./copies";
 import { shadeNearOnly } from "./nearShade";
 
 const geometry = new THREE.BoxGeometry(1, 1, 1);
@@ -75,6 +75,27 @@ describe("the copies of a mesh", () => {
     shadeNearOnly(trees);
     expect(lastPut(trees)).not.toBe(then);
     expect(Math.max(then, lastPut(trees))).toBeLessThan(0);
+  });
+
+  it("have not moved when only the place of the mesh was worked out anew and came out a hair different, as it does now and then, but have however slowly they go", () => {
+    const bridge = new THREE.Mesh(geometry, material);
+    bridge.position.set(3, 1, 21.5);
+    bridge.rotation.y = Math.PI;
+    bridge.updateMatrixWorld();
+    const stood = bridge.matrixWorld.clone();
+    expect(hasMoved(bridge, stood)).toBe(false);
+    const hair = bridge.matrixWorld.elements;
+    hair[2] += 1e-16;
+    hair[12] *= 1 + Number.EPSILON;
+    expect(stood.equals(bridge.matrixWorld)).toBe(false);
+    expect(hasMoved(bridge, stood)).toBe(false);
+    for (const go of [() => (bridge.position.x += 0.0001), () => (bridge.rotation.y += 0.0001), () => bridge.scale.multiplyScalar(1.0001)]) {
+      bridge.updateMatrixWorld();
+      const before = bridge.matrixWorld.clone();
+      go();
+      bridge.updateMatrixWorld();
+      expect(hasMoved(bridge, before)).toBe(true);
+    }
   });
 
   it("are one of what is no crowd: itself, in white", () => {

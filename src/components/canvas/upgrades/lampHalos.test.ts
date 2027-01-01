@@ -199,6 +199,30 @@ describe("the halos of an island", () => {
     expect(all()).toEqual(before);
   });
 
+  it("lie on the ground for as long as their lamps stand still, however often the places of those are worked out anew and other lamps come and go", () => {
+    const post = new THREE.Mesh(globe(0, 2, 0), propMaterial);
+    post.rotation.y = Math.PI;
+    const { scene, halos, go, search, build, written } = overGround(() => 0.5, post);
+    expect(build(0)[1]).toBe(1.5);
+    const sent = written();
+    for (let n = 1; n <= 12; n++) {
+      // Now and then the last digit of it is another one.
+      scene.updateMatrixWorld();
+      post.matrixWorld.elements[2] += n % 2 ? 2e-17 : -2e-17;
+      halos.follow(scene, 0.016);
+    }
+    expect(written()).toBe(sent);
+    for (let n = 0; n < 12; n++) {
+      const another = new THREE.Mesh(globe(5, 2, n), propMaterial);
+      scene.add(another);
+      search();
+      another.removeFromParent();
+      search();
+    }
+    go(0.016);
+    expect(build(0)[1]).toBe(1.5);
+  });
+
   it("go out with their lamps, whether those are hidden or gone", () => {
     const [house, cart] = [new THREE.Group(), new THREE.Mesh(globe(2), propMaterial)];
     house.add(new THREE.Mesh(globe(1), propMaterial));
@@ -213,6 +237,23 @@ describe("the halos of an island", () => {
     expect([lamp(0)[3] > 0.1, lamp(1)[3]]).toEqual([true, 0]);
     search();
     expect(count()).toBe(1);
+  });
+
+  it("of what goes about while it is hidden are not written, and are in the right place as soon as it is there again", () => {
+    const boat = new THREE.Mesh(globe(0, 1, 0), propMaterial);
+    const { go, lamp, written } = over(boat);
+    boat.visible = false;
+    go(0.016);
+    const before = written();
+    for (let n = 1; n <= 9; n++) {
+      boat.position.x = n;
+      go(0.016);
+    }
+    expect(written()).toBe(before);
+    boat.visible = true;
+    go(0.016);
+    expect(lamp(0)[0]).toBe(9);
+    expect(lamp(0)[3]).toBeGreaterThan(0);
   });
 
   it("come up slowly round what is new, while the others stay as they are", () => {

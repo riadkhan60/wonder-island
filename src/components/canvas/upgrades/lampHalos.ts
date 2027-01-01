@@ -8,7 +8,7 @@
  * haze.
  */
 import * as THREE from "three";
-import { copiesOf, lastPut, standOf, tintOf } from "../lib/copies";
+import { copiesOf, hasMoved, lastPut, standOf, tintOf } from "../lib/copies";
 import { kindOf } from "../lib/look";
 import { DEEP } from "./glowShader";
 import { GRAIN } from "./hazeShader";
@@ -180,7 +180,7 @@ const CARD_INDEX = [0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4];
 const TOLD = { lamp: 4, facing: 4, tone: 3, build: 2 } as const;
 /** So high over the ground is a lamp under which there is none to know of. */
 const NO_GROUND = 1000;
-/** After so many times of being put somewhere else, a thing is one that keeps moving. */
+/** After so many times of being somewhere else, a thing is one that keeps moving. */
 const SETTLED = 4;
 
 export class LampHalos {
@@ -280,7 +280,7 @@ export class LampHalos {
   private put(holder: Holder): void {
     const { mesh, all, spots, first, copies } = holder;
     // What keeps moving does without the ground: it is looked up for each lamp, and that takes its time.
-    const ground = holder.moved++ < SETTLED ? this.ground : undefined;
+    const ground = holder.moved < SETTLED ? this.ground : undefined;
     const { lamp, facing, tone: tones, build } = this.mesh.geometry.attributes;
     holder.where.copy(mesh.matrixWorld);
     holder.version = lastPut(mesh);
@@ -314,7 +314,9 @@ export class LampHalos {
     for (const holder of this.holders) {
       const { mesh } = holder;
       const shown = isShown(mesh, scene);
-      if (shown === holder.shown && (!shown || (holder.version === lastPut(mesh) && holder.where.equals(mesh.matrixWorld)))) continue;
+      const moved = holder.version !== lastPut(mesh) || hasMoved(mesh, holder.where);
+      if (shown === holder.shown && !(shown && moved)) continue;
+      if (moved) holder.moved++;
       if (shown && !holder.shown) holder.since = this.now.value;
       holder.shown = shown;
       this.put(holder);

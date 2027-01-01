@@ -12,8 +12,19 @@ const isCrowd = (mesh: THREE.Mesh): mesh is THREE.InstancedMesh => (mesh as THRE
 /** How many there are: one, of what is no crowd. */
 export const copiesOf = (mesh: THREE.Mesh): number => (isCrowd(mesh) ? mesh.count : 1);
 
-/** Another number as soon as any of them may have been put somewhere else. Where the mesh itself is tells its own matrix. */
+/** Another number as soon as any of them may have been put somewhere else. Whether the mesh itself has been tells `hasMoved`. */
 export const lastPut = (mesh: THREE.Mesh): number => (isCrowd(mesh) ? (asPut(mesh)?.times ?? mesh.instanceMatrix.version) : 0);
+
+/** Where a thing stands is worked out anew for each picture, and comes out a hair different now and then. So little is no movement. */
+const HAIR = 1e-7;
+
+/** Whether a mesh is somewhere else than it stood, or turned, or of another size. */
+export function hasMoved(mesh: THREE.Mesh, stood: THREE.Matrix4): boolean {
+  const is = mesh.matrixWorld.elements;
+  const was = stood.elements;
+  for (let i = 0; i < 16; i++) if (Math.abs(is[i] - was[i]) > HAIR) return true;
+  return false;
+}
 
 /** Where one of them stands in the world. */
 export function standOf(mesh: THREE.Mesh, copy: number, stand: THREE.Matrix4): THREE.Matrix4 {
