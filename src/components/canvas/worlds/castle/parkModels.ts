@@ -305,7 +305,7 @@ function ribbon(top: number, deep: number): Geo[] {
     [w, y, z],
   ];
   const rows = [row(top, deep - 0.3), row(top - 0.02, deep + 0.12), row(top - 0.3, deep + 0.22), row(top - 0.85, deep + 0.2)];
-  return quiet([paint(skin(rows, true), CLOTH.coral), paint(skin(rows), CLOTH.coral)]);
+  return quiet([skin(rows, true), skin(rows)].map((side) => madeOf(paint(side, CLOTH.coral), "cloth")));
 }
 
 // ---------------------------------------------------------------------------
@@ -500,7 +500,7 @@ export function buildArch(arch: Pick<CourseArch, "word">): Geo {
         const g = new THREE.BufferGeometry();
         g.setAttribute("position", new THREE.Float32BufferAttribute([-0.24 * flip, 0, 0, 0, -0.62, 0, 0.24 * flip, 0, 0], 3));
         g.computeVertexNormals();
-        parts.push(at(paint(g, flags[(i + (side > 0 ? 2 : 0)) % 5]), { p: [x, drop, 0] }));
+        parts.push(at(madeOf(paint(g, flags[(i + (side > 0 ? 2 : 0)) % 5]), "cloth"), { p: [x, drop, 0] }));
       }
     }
   }

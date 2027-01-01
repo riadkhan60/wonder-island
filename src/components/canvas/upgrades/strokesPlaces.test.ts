@@ -41,6 +41,11 @@ describe("the strokes on what the islands have built", () => {
     for (const [surface, { all }] of Object.entries(areas)) expect(all, surface).toBeGreaterThan(100);
   });
 
+  it("are those of cloth on a cushion, a sack or a book as well, which are made of it on the outside", () => {
+    expect(RULES.cover!.runs).toBe(RULES.cloth!.runs);
+    for (const end of [true, false]) expect(RULES.cover!.coat(1, 1, end)).toBe(RULES.cloth!.coat(1, 1, end));
+  });
+
   it("are neither drawn out nor squeezed", () => {
     // Bark is, high up where a trunk grows thin: all of its ridges go on up there, closer together.
     const share: Partial<Record<Surface, number>> = { bark: 0.16, straw: 0.05, cloth: 0.05 };

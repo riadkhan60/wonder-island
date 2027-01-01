@@ -10,7 +10,7 @@ import type { Point3 } from "@/game/world/types";
 import { at, ball, cone, cylinder, merge, paint, paintFaces, part, rod, torus, tube, turned, type Vec3 } from "../../lib/geometry";
 import { bulbs, built, ring, ringOf, roundWall, sliceOf, star, tentRoof, valance, type Built } from "./kit";
 import { WHEELWORK } from "./landmarks";
-import { CLOTH, CREAM, GOLD, LAMP, PAINT, WOOD } from "./palette";
+import { CLOTH, CREAM, GOLD, LAMP, LINED, PAINT, WOOD } from "./palette";
 
 const TURN = Math.PI * 2;
 const EYE = "#3a2a4a";
@@ -102,7 +102,7 @@ export function buildCabin(): Built {
   const tinted = (geometry: THREE.BufferGeometry, colour: string) => paint(geometry, colour, 1);
   const solid = [
     tinted(turned([[radius * 0.62, floor - 0.12], [radius * 0.86, floor + 0.02], [radius, floor + 0.26], [radius, rim]], 12), "#ffffff"),
-    part(turned([[radius - 0.05, rim], [radius - 0.06, floor + 0.24], [radius * 0.6, floor], [0, floor]], 12), CLOTH.inside),
+    part(turned([[radius - 0.05, rim], [radius - 0.06, floor + 0.24], [radius * 0.6, floor], [0, floor]], 12), LINED),
     part(ring(radius - 0.07, radius + 0.05, 0.08, 12), CREAM, { p: [0, rim + 0.03, 0] }),
     part(ring(radius * 0.99, radius + 0.025, 0.1, 12), CREAM, { p: [0, floor + 0.32, 0] }),
     part(cylinder(0.1, 0.32, 0.1, 10), WOOD.deep, { p: [0, floor - 0.13, 0] }),

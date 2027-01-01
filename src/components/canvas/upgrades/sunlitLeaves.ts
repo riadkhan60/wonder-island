@@ -1,16 +1,17 @@
 /**
- * Sunlit leaves. What is thin lets the sun through: a leaf, a petal, a sail
- * or a paper lantern that has the sun behind it glows from inside, in a
- * warmer and deeper version of its own colour. The glow grows as one turns
- * towards the sun and is gone when one has it at one's back, where everything
- * looks as it always did.
+ * Sunlit leaves. What is thin lets the sun through: a leaf, a petal or a
+ * sail that has the sun behind it glows from inside, in a warmer and deeper
+ * version of its own colour. The glow grows as one turns towards the sun and
+ * is gone when one has it at one's back, where everything looks as it always
+ * did.
  *
  * Three groups let it through in three ways. A crown is a lump of many
  * leaves: at its rim the way through is short and the light comes out bright,
  * in its middle it is long and what comes out is dark and deep. The leaves
  * that stand on a crown one by one glow with it, a little brighter. A leaf or
- * a petal of its own glows as a whole. A sheet of cloth or paper glows on the
- * side that is turned away from the sun.
+ * a petal of its own glows as a whole. A sheet of cloth glows on the side that
+ * is turned away from the sun; what is stuffed, bound or wrapped in cloth or
+ * paper is solid and does not.
  *
  * What stands in the shade of something else does not glow. The picture of
  * the shadows is asked for that a second time, because the first answer says
@@ -26,7 +27,7 @@ import { asks, FEW, sunLook } from "./softEdges";
 /** What is thin, by what it is made of. */
 const LUMP: readonly Surface[] = ["crown", "needle"];
 const LEAF: readonly Surface[] = ["leaf", "petal", "blade"];
-const SHEET: readonly Surface[] = ["cloth", "paper"];
+const SHEET: readonly Surface[] = ["cloth"];
 
 /**
  * How much of what comes through goes to the eye, by how far that looks

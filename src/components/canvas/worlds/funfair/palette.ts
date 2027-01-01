@@ -88,6 +88,8 @@ export const PEG_COLOURS = [PAINT.rose, PAINT.teal, PAINT.orange, PAINT.violet] 
 export const TILE_COLOURS: Readonly<Record<TileKind, string>> = { two: PAINT.teal, three: PAINT.sun, four: PAINT.rose, corner: PAINT.violet, half: PAINT.orange };
 /** Cloth: the inside of a tent roof, in its own shade but never dark. */
 export const CLOTH = { inside: "#f3cfa0", insideCool: "#cdb8ef" } as const;
+/** The same inside a basket and behind a railing, where there is no cloth: in capitals it stands for nothing (see below). */
+export const LINED = "#F3CFA0";
 /** What is lit from inside. These are always as bright as this, by the sun or in the shade: a pale middle and a deeper rim. */
 export const LAMP = {
   gold: ["#fff6cf", "#ffc845"],

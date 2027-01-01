@@ -7,7 +7,7 @@
  */
 import * as THREE from "three";
 import { createRng, randRange } from "@/game/core/rng";
-import { at, ball, box, cylinder, disc, paint, paintGradient, part, rod, starShape, twoSided, type Triangle, type Vec3 } from "../../lib/geometry";
+import { at, ball, box, cylinder, disc, madeOf, paint, paintGradient, part, rod, starShape, twoSided, type Triangle, type Vec3 } from "../../lib/geometry";
 import { CLOTH, LEAF, ROOF, STONE, TIMBER, WINDOW } from "./palette";
 import { quiet } from "./shade";
 
@@ -252,10 +252,13 @@ export function hanging(wide: number, long: number, cloth: string, edge: string,
       [[h, top, 0], [0, tip, 0], [h, side, 0]],
     ];
   };
-  return quiet([
+  const sewn = [
     paint(twoSided(leaf(half, 0), "each"), edge),
     ...[1, -1].map((side) => paint(at(twoSided(leaf(half - 0.1, 0.1), "each"), { p: [0, 0, side * 0.012] }), cloth)),
     ...(picture ? put(emblem(picture, wide * 0.29, ink), 0, -long * 0.4, 0.026) : []),
+  ];
+  return quiet([
+    ...sewn.map((part) => madeOf(part, "cloth")),
     part(rod([-half - 0.12, 0, 0], [half + 0.12, 0, 0], 0.05, 5), TIMBER.dark),
   ]);
 }
@@ -266,16 +269,19 @@ export function pennant(tall: number, long: number, colour: string): Geo[] {
   return [
     part(cylinder(0.035, 0.045, tall, 6, true), TIMBER.pale, { p: [0, tall / 2, 0] }),
     ...quiet([part(ball(0.08, 0), ROOF.gold, { p: [0, tall + 0.04, 0] })]),
-    paint(
-      twoSided(
-        [
-          [[0.03, y, 0], [0.03, y - long * 0.5, 0], [long * 0.5, y - long * 0.2, 0.1]],
-          [[0.03, y, 0], [long * 0.5, y - long * 0.2, 0.1], [long * 0.5, y - long * 0.08, 0.1]],
-          [[long * 0.5, y - long * 0.08, 0.1], [long * 0.5, y - long * 0.2, 0.1], [long, y - long * 0.24, -0.04]],
-        ],
-        "each",
+    madeOf(
+      paint(
+        twoSided(
+          [
+            [[0.03, y, 0], [0.03, y - long * 0.5, 0], [long * 0.5, y - long * 0.2, 0.1]],
+            [[0.03, y, 0], [long * 0.5, y - long * 0.2, 0.1], [long * 0.5, y - long * 0.08, 0.1]],
+            [[long * 0.5, y - long * 0.08, 0.1], [long * 0.5, y - long * 0.2, 0.1], [long, y - long * 0.24, -0.04]],
+          ],
+          "each",
+        ),
+        colour,
       ),
-      colour,
+      "cloth",
     ),
   ];
 }

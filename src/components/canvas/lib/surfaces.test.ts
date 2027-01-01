@@ -66,6 +66,22 @@ describe("what things are made of", () => {
     expect(borrowed).toEqual([]);
   });
 
+  it("does not let the sun through a thing that all islands share, nor have it shine, only because an island has a thin or a shining thing in that colour", async () => {
+    vi.resetModules();
+    const [alone] = await Promise.all([import("./surfaces"), import("./palette")]);
+    const seen: Surface[] = ["lamp", "crystal", "cloth", "leaf", "petal", "blade", "crown", "needle"];
+    const borrowed: string[] = [];
+    const walk = (value: unknown, path: string) => {
+      if (typeof value === "string") {
+        const here = SURFACES[surfaceOf(value)];
+        if (here !== SURFACES[alone.surfaceOf(value)] && seen.includes(here as Surface)) borrowed.push(`${path} ${value}: ${here}`);
+      } else if (value && typeof value === "object") for (const [name, each] of Object.entries(value)) walk(each, path ? `${path}.${name}` : name);
+    };
+    // Whoever has fur or feathers is built without being asked what they are made of.
+    walk({ ...shared, FRIENDS: {} }, "");
+    expect(borrowed).toEqual([]);
+  });
+
   it("does not know a colour written in capitals, which is how a palette says that this one stands for nothing", () => {
     surfaces({ lamp: "#01020f" });
     expect(surfaceOf("#01020f")).toBe(idOf("lamp"));

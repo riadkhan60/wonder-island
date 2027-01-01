@@ -1480,7 +1480,7 @@ export const FRIENDS = {
     earInside: "#ffb3c2",
     tail: "#ffa9b6",
     nose: "#ff8199",
-    scarf: "#ff6fae",
+    scarf: "#FF6FAE",
     cheek: "#ffb0bd",
     mouth: "#75607d",
   },
@@ -1904,13 +1904,13 @@ export const GAME_NUMBERS: Record<string, string> = {
 export const GAME_SHELLS: Record<ShellKind, { main: string; shade: string; light: string }> = {
   fan: { main: "#ff8fb3", shade: "#f06a97", light: "#ffd0df" },
   starfish: { main: "#ff9d57", shade: "#f27f35", light: "#ffd2a8" },
-  snail: { main: "#4dabf7", shade: "#2f8fe0", light: "#bfe3ff" },
+  snail: { main: "#4dabf7", shade: "#2f8fe0", light: "#BFE3FF" },
   cone: { main: "#b197fc", shade: "#9175ea", light: "#e2d8ff" },
 };
 
 /** Stella's eggshells: the shell, the shade of its sides, and the colour its pattern is painted in. */
 export const GAME_EGGS: Record<EggColor, { shell: string; shade: string; mark: string }> = {
-  pink: { shell: "#ff9ec4", shade: "#f27aa8", mark: "#c2255c" },
+  pink: { shell: "#FF9EC4", shade: "#f27aa8", mark: "#c2255c" },
   blue: { shell: "#7cc4f5", shade: "#4fa6e6", mark: "#1c4f9c" },
   yellow: { shell: "#ffe066", shade: "#f5c211", mark: "#e8590c" },
 };
@@ -2007,7 +2007,7 @@ export const GAME_TOYS = {
 /** The eleven things of Sadie's letter game, one for the first letter of each. */
 export const GAME_THINGS = {
   apple: { skin: "#ee4b46", shade: "#cf3838", shine: "#ffb3ad", stalk: "#7a5a3a", leaf: "#57b85a" },
-  bell: { metal: "#ffd24a", shade: "#e6a82a", light: "#fff0b0", clapper: "#c98a1f", ribbon: "#ff5d7a", ribbonDark: "#e0446a" },
+  bell: { metal: "#ffd24a", shade: "#e6a82a", light: "#FFF0B0", clapper: "#c98a1f", ribbon: "#ff5d7a", ribbonDark: "#e0446a" },
   carrot: { root: "#ff9438", shade: "#f07a22", line: "#e06a18", top: "#57b85a", topLight: "#7bd070" },
   // A brown hen's egg: a white one would be lost on the pale cards.
   egg: { shell: "#f0c9a0", shade: "#dba878", speckle: "#c08a5a", shine: "#fff1df" },
@@ -2099,7 +2099,7 @@ export const GAME_JUNGLE = {
     star: "#fff9db",
     warm: "#ffe8dc",
     mug: "#ff6b6b",
-    heart: "#fff5f5",
+    heart: "#FFF5F5",
     steam: "#fa8a8a",
     icy: "#cfe8ff",
     snow: "#ffffff",
@@ -2240,7 +2240,7 @@ export const GAME_MOON = {
   },
   /** Dusty's cards with a capital letter on each, and his round tokens with the small letters, each on its line. */
   letters: {
-    card: "#ff8787",
+    card: "#FF8787",
     token: "#ffd43b",
     face: "#fffaf0",
     line: "#8ec5f7",
@@ -2263,7 +2263,7 @@ export const GAME_REEF = {
     waterTop: "#8fd6fa",
     ripple: "#cdeffd",
     foam: "#ffffff",
-    sand: "#ffe08a",
+    sand: "#FFE08A",
     sandShade: "#e6bd5c",
     sandMark: "#f0c96a",
     pebble: "#b7a58f",
@@ -2274,7 +2274,7 @@ export const GAME_REEF = {
       rock: { stone: "#9aa3b5", shade: "#6f7890", speck: "#c3cad8" },
       anchor: { iron: "#56627d", shade: "#3d4861", ring: "#7c88a3" },
       key: { gold: "#f7b731", shade: "#d18f12", shine: "#ffe08f" },
-      coin: { gold: "#ffcf4d", shade: "#e0a52c", rim: "#f2b63a", star: "#fff0b0" },
+      coin: { gold: "#ffcf4d", shade: "#e0a52c", rim: "#f2b63a", star: "#FFF0B0" },
     },
   },
   /** Opal's trays, lined with dark velvet so the pearls shine, and her number tiles, all of one colour. */
@@ -2328,8 +2328,15 @@ export const BALLOON = {
   sandbag: "#f6e6c8",
 } as const;
 
-/** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
+/**
+ * What these colours stand for, for the new look (see `lib/surfaces.ts`).
+ * Those above that are written in capitals are an island's colours too, where
+ * they stand for something the sun shines through or that shines itself.
+ */
 surfaces({
   wood: [WOOD.plank, WOOD.plankDark],
   bark: [WOOD.trunk, WOOD.trunkDark],
+  cloth: GAME_MOON.arrows.flag,
+  leaf: [GAME_TOYS.pumpkinLeaf, GAME_THINGS.pumpkin.leaf],
+  lamp: GAME_MOON.phases.lit,
 });

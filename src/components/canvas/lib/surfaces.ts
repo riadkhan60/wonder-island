@@ -27,7 +27,7 @@ export const SURFACES = [
   "straw",
   /** Smooth painted walls. */
   "plaster",
-  /** Sails, tents, flags, blankets. */
+  /** Cloth that hangs or is stretched, and has the light at its back: sails, tents, flags, banners. */
   "cloth",
   "metal",
   /** A leaf with a shape of its own: fronds, ferns, lily pads, stalks. */
@@ -49,6 +49,8 @@ export const SURFACES = [
   "lamp",
   /** What glitters from inside. */
   "crystal",
+  /** Cloth round something solid: cushions, sacks, the covers of books. */
+  "cover",
 ] as const;
 
 /** The number a corner carries for its surface may hold something else as well, in steps of this. */

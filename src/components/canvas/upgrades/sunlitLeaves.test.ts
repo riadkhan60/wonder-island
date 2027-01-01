@@ -264,11 +264,11 @@ describe("what stands in the shade", () => {
 });
 
 describe("the upgrade", () => {
-  it("is for what grows and for what is made of cloth or paper, and for nothing else", () => {
+  it("is for what grows and for cloth that hangs, and for nothing else: a parcel is wrapped in paper and a cushion covered in cloth, and both are solid", () => {
     expect(vertexShader).toContain("vMade = mod( made.x");
     for (const [text, made] of [[fragmentShader, "vMade"], [vertexShader, "mod\\( made\\.x, 32\\.0 \\)"]]) {
       const thin = SURFACES.filter((_, i) => new RegExp(`${made} - ${i}\\.0 `).test(text));
-      expect([...thin].sort()).toEqual((["crown", "needle", "leaf", "petal", "blade", "cloth", "paper"] satisfies Surface[]).sort());
+      expect([...thin].sort()).toEqual((["crown", "needle", "leaf", "petal", "blade", "cloth"] satisfies Surface[]).sort());
     }
   });
 

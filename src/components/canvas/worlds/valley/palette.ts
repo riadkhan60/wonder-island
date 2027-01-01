@@ -111,7 +111,7 @@ export const EGG_HOUSE = {
   shell: "#fff6e0",
   shellShade: "#eedbb8",
   inside: "#7a5f48",
-  spots: ["#ff9ec4", "#7cc4f5", "#ffd95a", "#9fe58c"],
+  spots: ["#FF9EC4", "#7cc4f5", "#ffd95a", "#9fe58c"],
   door: "#4fb3ad",
   doorDark: "#3a9892",
   frame: "#ffffff",

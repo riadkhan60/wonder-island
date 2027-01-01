@@ -197,7 +197,7 @@ surfaces({
   brick: [BRICK.light, BRICK.dark],
   tiles: [SLATE.light, SLATE.dark],
   plaster: [PAINT.cream, PAINT.white],
-  cloth: [LUGGAGE.bag, LUGGAGE.bagDark],
+  cover: [LUGGAGE.bag, LUGGAGE.bagDark],
   metal: [
     IRON.light, TRACK.rail, TRACK.railSide, CARRIAGE.roof, CHURN.body, CHURN.band, CHURN.lid, ENGINE_PARTS.boiler, ENGINE_PARTS.tyre,
     ENGINE_PARTS.rod, ENGINE_PARTS.funnel, PAINT.brass, PAINT.brassDark,

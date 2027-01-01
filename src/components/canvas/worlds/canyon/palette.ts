@@ -331,7 +331,7 @@ surfaces({
   rock: [STRATA.rock, STRATA.rockDark, STRATA.pale],
   straw: [TRACK.straw, TRACK.strawDark, KART_BASKET.wicker, KART_BASKET.weave],
   plaster: [ADOBE.wall, ADOBE.base, ADOBE.terrace, WORKSHOP.wall],
-  cloth: KART_BASKET.blanket,
+  cover: KART_BASKET.blanket,
   metal: [WORKSHOP.roof, WORKSHOP.shutter, TRACK.metal, TRACK.metalDark, TRACK.silver, KART_TRIM.metal],
   leaf: [PALM.leaf, PALM.leafShade],
   sand: [DEN.sand, DEN.mound],

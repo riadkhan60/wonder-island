@@ -54,4 +54,5 @@ export const RULES: Readonly<Partial<Record<Surface, Rule>>> = {
   straw: { runs: "up", coat: () => STRAW },
   plaster: { runs: "up", coat: () => PLASTER },
   cloth: { runs: "up", coat: () => CLOTH },
+  cover: { runs: "up", coat: () => CLOTH },
 };

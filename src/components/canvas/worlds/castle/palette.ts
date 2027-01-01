@@ -148,7 +148,8 @@ surfaces({
   stone: [STONE.pale, STONE.light, STONE.mid, STONE.dark, STONE.deep, GREY.light, GREY.mid, GREY.dark, PAVING.stones],
   tiles: [ROOF.plum, ROOF.moss],
   straw: [THATCH.light, THATCH.dark, HAY.light, HAY.mid, HAY.dark],
-  cloth: [CLOTH.plum, CLOTH.rose, CLOTH.gold, CLOTH.moss, CLOTH.sky, CLOTH.coral, CLOTH.cream, PAVING.rug],
+  // Most of what has these colours is solid. What hangs says so where it is made.
+  cover: [CLOTH.plum, CLOTH.rose, CLOTH.gold, CLOTH.moss, CLOTH.sky, CLOTH.coral, CLOTH.cream, PAVING.rug],
   metal: [METAL.silver, METAL.silverDark, METAL.iron, METAL.gold, ROOF.goldDark],
   leaf: [LEAF.ivy, LEAF.ivyDark],
   crown: [LEAF.hedge, LEAF.hedgeTop, LEAF.hedgeDark],

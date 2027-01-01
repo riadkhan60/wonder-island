@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { activityPony, type ActivityGame } from "@/game/logic/activities";
 import { MAZE_GATE, MAZE_HEDGE, supportHeight } from "@/game/world/castle/layout";
-import { at, merge, paint, sheet, twoSided, type Vec3 } from "../../lib/geometry";
+import { at, madeOf, merge, paint, sheet, twoSided, type Vec3 } from "../../lib/geometry";
 import { CLOTH } from "./palette";
 
 /** In metres: how high it is tied and how far it dips in the middle, how wide the ribbon is, and the flags on it. */
@@ -41,7 +41,7 @@ export function buildGateRibbon(): THREE.BufferGeometry {
   }
   // The bows, one on either side of each hedge's end.
   for (const x of [-open, open]) for (const z of [-0.05, 0.05]) parts.push(at(bow(), { p: [x, heightAt(x), z] }));
-  return merge(parts);
+  return madeOf(merge(parts), "cloth");
 }
 
 /** A bow in gold: two loops and two tails, from a knot at the origin. */

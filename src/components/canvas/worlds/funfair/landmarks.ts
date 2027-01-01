@@ -15,7 +15,7 @@ import { terrainHeight } from "@/game/world/funfair/terrain";
 import type { BouncerSpec, BridgeSpec, Point3, StepSpec } from "@/game/world/types";
 import { at, ball, box, cone, cylinder, disc, dome, extrude, madeOf, merge, paint, paintFaces, paintGradient, part, rod, skin, softBox, starShape, torus, tube, turned, twoSided, type Vec3 } from "../../lib/geometry";
 import { archShape, bulbs, built, door, lantern, moved, ring, ringOf, roundWall, roundWindow, sliceOf, star, steps, stood, stripedPole, STRIPES, tentRoof, together, valance, type Built } from "./kit";
-import { CLOTH, CREAM, GOLD, GREEN, INSIDE, PAINT, ROPE, STAGE, WOOD } from "./palette";
+import { CLOTH, CREAM, GOLD, GREEN, INSIDE, LINED, PAINT, ROPE, STAGE, WOOD } from "./palette";
 import { buildHoop, buildPegs, HOOP } from "./pieces";
 
 const TURN = Math.PI * 2;
@@ -67,7 +67,7 @@ export function buildHelter(): Built {
     part(cylinder(1.62, 1.7, floor + 0.3, 18), WOOD.light, { p: [0, (floor - 0.3) / 2, 0] }),
     ...roundWall(radius, floor, deck, panels, (i) => (shut(i) ? (i % 2 ? PAINT.teal : CREAM) : null), INSIDE, open / 2),
     // The wall of the lookout at the top, open where the slide begins.
-    ...roundWall(radius + 0.04, deck, deck + 0.7, panels, (i) => (shut(i) ? (i % 2 ? CREAM : PAINT.teal) : null), CLOTH.inside, open / 2),
+    ...roundWall(radius + 0.04, deck, deck + 0.7, panels, (i) => (shut(i) ? (i % 2 ? CREAM : PAINT.teal) : null), LINED, open / 2),
     ...buildSlide(),
   ];
   // The posts at either side of the open front go all the way up, and four more carry the roof.

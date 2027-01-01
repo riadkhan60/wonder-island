@@ -171,7 +171,7 @@ export const BUGGY = {
   lamp: "#ffd43b",
   seat: "#FFFAF0",
   aerial: "#c9cfe6",
-  aerialTip: "#f03e7a",
+  aerialTip: "#F03E7A",
 } as const;
 
 /** The dish that listens to the stars, and the giant spoon beside it. */
