@@ -27,8 +27,8 @@ the settings. The names are those of the list, so that it can be followed:
 
 | # | Name | On screen | Low | Medium | High |
 |---|---|---|---|---|---|
-| 1 | `displacement` | Bumpy rocks | as before | boulders and cliffs with an uneven outline | more corners, and crags, arches and trunks as well |
-| 2 | `scannedTextures` | Painted surfaces | as before | brush strokes on what is built, read once | read from three sides, and strokes in the rock |
+| 1 | `displacement` | Bumpy rocks | as before | boulders, crags and cliffs with an uneven outline | more corners, and so a finer outline |
+| 2 | `scannedTextures` | Painted surfaces | as before | brush strokes on what is built, read once | strokes in rock, moss and treetops too, read from three sides |
 | 3 | `alphaFoliage` | Leafy trees | as before | leaves on the trees nearest to Milo | on more trees, more leaves, leafy shadows |
 | 4 | `instancing` | Grass | as before | some short grass round Milo | thick short grass, further out |
 | 5 | `softShadows` | Soft shadows | as before | a soft shade at everybody's feet, a little light in the shade | and edges that get softer the higher up a thing is |
