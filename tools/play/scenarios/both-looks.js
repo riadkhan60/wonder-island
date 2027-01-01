@@ -22,6 +22,10 @@ const fs = require('fs');
 const steady = require('../steady');
 const UPGRADES = ['displacement', 'scannedTextures', 'alphaFoliage', 'instancing', 'softShadows', 'subsurface', 'planarReflection', 'animatedNormals', 'volumetricFog', 'emissiveBloom'];
 
+/** Holds the camera in one place. Where things are driven, sailed or flown, the island takes it back in every frame: what it says of it is not heard meanwhile. */
+const hold = ([x, y, z, lookX, lookY, lookZ]) => { const shot = { x, y, z, lookX, lookY, lookZ }; Object.defineProperty(window.__WONDER__.runtime, 'shot', { configurable: true, enumerable: true, get: () => shot, set: () => {} }); };
+const letGo = () => { Object.defineProperty(window.__WONDER__.runtime, 'shot', { configurable: true, enumerable: true, writable: true, value: null }); };
+
 module.exports = async (page, h) => {
   const url = page.url();
   const only = process.env.ONLY ? process.env.ONLY.split(',') : UPGRADES;
@@ -48,14 +52,14 @@ module.exports = async (page, h) => {
     for (let n = from; n < to; n++) {
       const { at, shot } = places[n];
       if (at) await one.W(([x, z, yaw]) => window.__WONDER__.teleport({ x, z, yaw: yaw || 0 }), at);
-      await one.W((shot) => { if (shot) { const [x, y, z, lookX, lookY, lookZ] = shot; window.__WONDER__.runtime.shot = { x, y, z, lookX, lookY, lookZ }; } }, shot || null);
+      if (shot) await one.W(hold, shot);
       await one.go(1200);
       if (process.env.WALK) { await one.keys(['ArrowUp']); await one.go(+process.env.WALK); await one.keys([]); await one.go(320); }
       await one.page.setViewportSize(large);
       await one.go(96);
       fs.writeFileSync(name(n, side), await one.page.screenshot({ animations: 'disabled' }));
       costs[n][side] = await one.W(() => { const { drawCalls, triangles } = window.__WONDER__.stats(); return { drawCalls, triangles }; });
-      await one.W(() => { window.__WONDER__.runtime.shot = null; });
+      if (shot) await one.W(letGo);
       if (n + 1 < to) await one.page.setViewportSize(small);
     }
     if (one.wrong.length) { h.log(`errors on the page, ${side} look:`, one.wrong.slice(0, 5).join(' / ').slice(0, 1500)); process.exitCode = 1; }
