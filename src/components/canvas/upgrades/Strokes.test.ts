@@ -2,6 +2,7 @@ import { createElement, type ReactNode } from "react";
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_UPGRADES, type Strengths } from "@/game/config/graphics";
+import { useGameStore } from "@/game/state/gameStore";
 import { stage, type Stage } from "@/test/stage";
 import { box, merge, paint } from "../lib/geometry";
 import { takeLook } from "../lib/look";
@@ -44,7 +45,11 @@ const comesOut = (scene: Stage) =>
     { timeout: 20_000, interval: 1 },
   );
 
-beforeEach(() => strength(1));
+const arrive = (worldReady = true) => useGameStore.setState({ worldReady });
+beforeEach(() => {
+  strength(1);
+  arrive();
+});
 afterEach(async () => {
   await on?.leave();
   on = null;
@@ -80,6 +85,26 @@ describe("the painter of what is built", () => {
     expect(seen.length).toBeGreaterThan(20);
     expect(seen.length).toBeLessThan(60);
     for (let i = 1; i < seen.length; i++) expect(seen[i] - seen[i - 1]).toBeLessThan(0.06);
+  });
+
+  it("waits for the island, and lays them on all that stands by then, before any of them comes out", async () => {
+    arrive(false);
+    const things = [pile(), pile(2), pile(3)];
+    const standing = (many: number) => [...things.slice(0, many).map((geometry) => thing(geometry)), painter()];
+    on = await stage(standing(1));
+    for (let many = 1; many <= 3; many++) {
+      await on.show(standing(many));
+      for (let i = 0; i < 5; i++) await on.picture(0.5);
+      await on.settle();
+    }
+    expect(uStrokes.value).toBeNull();
+    expect(things.map(isLaid)).toEqual([false, false, false]);
+    arrive();
+    while (uStrokesOut.value === 0) {
+      await on.until(() => true);
+      await on.picture(0.001);
+    }
+    expect(things.map(isLaid)).toEqual([true, true, true]);
   });
 
   it("lets them come out by small steps after a long pause too, and asks for a picture where none would be drawn", async () => {
@@ -134,6 +159,21 @@ describe("the painter of what is built", () => {
     await scene.show([thing(pile()), painter()]);
     await comesOut(scene);
     expect(uStrokes.value).not.toBeNull();
+  });
+
+  it("sends the pictures anew when Medium becomes High, which reads more of them, and comes out with them", async () => {
+    const boards = pile();
+    const scene = await shown(thing(boards), painter());
+    const medium = uStrokes.value!;
+    const back = vi.fn();
+    medium.addEventListener("dispose", back);
+    strength(2);
+    await scene.show([thing(boards), painter()]);
+    await comesOut(scene);
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(uStrokes.value).not.toBe(medium);
+    const { data, depth } = uStrokes.value!.image as { data: Uint8Array; depth: number };
+    expect(data.subarray(-data.length / depth).some((dot) => dot > 0)).toBe(true);
   });
 
   it("leaves alone what has no strokes in its shader, such as somebody, or a cart to ride in", async () => {

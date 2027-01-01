@@ -3,9 +3,10 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
-import { inBackground, workFor } from "../lib/background";
+import { workFor } from "../lib/background";
 import type { Vec3 } from "../lib/geometry";
 import { useUpgrades } from "../lib/useUpgrades";
+import { afterArrival } from "./afterArrival";
 import { strokePictures, strokes, strokeUniforms } from "./strokeShader";
 import { laidOn } from "./strokesOn";
 
@@ -65,9 +66,10 @@ function bareIn(scene: THREE.Object3D): Bare[] {
   return [...bare.values()];
 }
 
-function* paintAll(bare: readonly Bare[]): Generator<void, void> {
-  if (!uStrokes.value) uStrokes.value = yield* strokePictures();
-  for (const { geometry, size } of bare) {
+/** Paints the pictures, if there are none yet, and lays the strokes on all that is there by then. */
+function* paintAll(scene: THREE.Object3D, strength: 1 | 2): Generator<void, void> {
+  if (!uStrokes.value) uStrokes.value = yield* strokePictures(strength);
+  for (const { geometry, size } of bareIn(scene)) {
     yield* laidOn(geometry, size);
     laid.add(geometry.attributes.made);
     yield;
@@ -75,7 +77,7 @@ function* paintAll(bare: readonly Bare[]): Generator<void, void> {
 }
 
 /** Paints the pictures of the strokes, lays them on what is built wherever it is new, and lets them come out. */
-function Painter({ place }: { place: string }) {
+function Painter({ place, strength }: { place: string; strength: 1 | 2 }) {
   const invalidate = useThree((state) => state.invalidate);
   const now = useRef({ ready: false, looked: -Infinity, stop: null as (() => void) | null });
 
@@ -102,10 +104,9 @@ function Painter({ place }: { place: string }) {
     const work = now.current;
     if (!work.stop && clock.elapsedTime - work.looked >= LOOKS) {
       work.looked = clock.elapsedTime;
-      const bare = bareIn(scene);
-      if (bare.length || !work.ready) {
-        const painting = paintAll(bare);
-        work.stop = inBackground(
+      if (!work.ready || bareIn(scene).length) {
+        const painting = paintAll(scene, strength);
+        work.stop = afterArrival(
           () => workFor(painting, TURN),
           () => {
             work.stop = null;
@@ -125,5 +126,5 @@ function Painter({ place }: { place: string }) {
 /** "Painted surfaces" (see `strokeShader.ts`). `place` is what is shown just now: on another island the strokes come out anew, once they are laid on all there is. */
 export function Strokes({ place }: { place: string }) {
   const { scannedTextures } = useUpgrades();
-  return scannedTextures ? <Painter place={place} /> : null;
+  return scannedTextures ? <Painter key={scannedTextures} place={place} strength={scannedTextures} /> : null;
 }

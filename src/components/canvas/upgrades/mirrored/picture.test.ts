@@ -80,6 +80,29 @@ describe("the picture in the water", () => {
     expect([now.color.getHexString(), now.alpha, gl.xr.enabled, now.autoClear]).toEqual(["123456", 0.7, true, false]);
   });
 
+  it("has what it is drawn with made beforehand, for its own sheet, and tells when that is there", async () => {
+    const picture = new Picture();
+    const { gl, now, elsewhere } = renderer(1280, 720);
+    const [asked, onto]: unknown[][] = [[], []];
+    let keep = () => {};
+    gl.compileAsync = ((...given: unknown[]) => {
+      asked.push(...given);
+      onto.push(now.target);
+      return new Promise<void>((resolve) => (keep = resolve));
+    }) as never;
+    const scene = new THREE.Scene();
+    for (let i = 0; i < 3; i++) expect(picture.isMade(gl, scene)).toBe(false);
+    expect(onto).toHaveLength(1);
+    expect(onto[0]).toBe(picture.target);
+    expect(now.target).toBe(elsewhere);
+    expect(asked).toHaveLength(3);
+    [scene, picture.eye, scene].forEach((wanted, i) => expect(asked[i]).toBe(wanted));
+    keep();
+    await Promise.resolve();
+    expect(picture.isMade(gl, scene)).toBe(true);
+    expect(onto).toHaveLength(1);
+  });
+
   it("leaves it as it was also when something goes wrong", () => {
     const picture = new Picture();
     const { gl, now, elsewhere } = renderer(1280, 720, () => {

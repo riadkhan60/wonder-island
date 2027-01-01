@@ -151,6 +151,22 @@ describe("the leaves of all trees of an island", () => {
     expect(shadeUniforms.uReach.value.z).toBeCloseTo(dark * leafUniforms.uReach.value.z);
   });
 
+  it("take no more room on the graphics card than what can ever be shown of them", () => {
+    const thick = trees(...Array.from({ length: 60 }, (_, i): [number, number] => [(i % 8) * 4 - 14, Math.floor(i / 8) * 4]));
+    // So large that its cards fill many rows of the picture they are kept in.
+    thick.geometry = madeOf(paint(at(ball(6, 3), { p: [0, 9, 0] }), "#ffffff", 1, 0.045), "crown");
+    const rows = () => (leafUniforms.uCards.value!.image as { height: number }).height;
+    wood(2, thick, 1_000_000);
+    expect(leafUniforms.uReach.value.z).toBe(1);
+    const all = rows();
+    expect(all).toBeGreaterThan(7);
+    wood(2, thick, 60_000);
+    const { z: thin } = leafUniforms.uReach.value;
+    expect(thin).toBeLessThan(0.6);
+    expect(rows()).toBeLessThanOrEqual(Math.ceil(all * thin * 1.2));
+    expect(rows()).toBeGreaterThanOrEqual(Math.floor(all * thin));
+  });
+
   it("never take more than their room", () => {
     const thick = trees(...Array.from({ length: 200 }, (_, i): [number, number] => [(i % 14) * 3 - 20, Math.floor(i / 14) * 3]));
     const grown = wood(2, thick, 6000);

@@ -24,6 +24,9 @@ const set = vi.hoisted(() => ({
   green: true,
   meadows: [] as unknown[],
   asked: 0,
+  /** Whether programs take their time, and those that are being made. */
+  slow: false,
+  programs: [] as { what: unknown; show: () => void; wanted: boolean }[],
 }));
 const meadows = set.meadows as (Meadow & { gone: boolean; anew: number })[];
 
@@ -51,11 +54,23 @@ vi.mock("../lib/background", () => ({
     while (!work.next().done);
     return true;
   },
-  inBackground: (turn: () => boolean, done: () => void, { upkeep = false } = {}) => {
+}));
+vi.mock("./afterArrival", () => ({
+  afterArrival: (turn: () => boolean, done: () => void, { upkeep = false } = {}) => {
     const own = { all: () => void (turn() && done()), stopped: false, upkeep };
     set.waiting.push(own);
     return () => {
       own.stopped = true;
+    };
+  },
+}));
+vi.mock("./programs", () => ({
+  onceMade: (_gl: unknown, what: unknown, _camera: unknown, _scene: unknown, show: () => void) => {
+    const own = { what, show, wanted: true };
+    if (set.slow) set.programs.push(own);
+    else show();
+    return () => {
+      own.wanted = false;
     };
   },
 }));
@@ -112,7 +127,7 @@ const leave = () => {
 
 beforeEach(() => {
   leave();
-  Object.assign(set, { stands: 1, overs: 0, green: true, asked: 0, game: { minigame: null, activity: null } });
+  Object.assign(set, { stands: 1, overs: 0, green: true, asked: 0, slow: false, programs: [], game: { minigame: null, activity: null } });
   meadows.length = 0;
   set.waiting.length = 0;
   Object.assign(runtime.view, { x: 0, y: 1, z: 0 });
@@ -184,6 +199,26 @@ describe("the grass of an island", () => {
     expect(quick.took).toBeLessThan(2.5);
     expect(slow.tufts).toBeGreaterThan(quick.tufts * 2);
     expect(stuck.took).toBeLessThan(6);
+  });
+
+  it("is not shown before the graphics card can draw it", () => {
+    set.slow = true;
+    show(STRENGTHS.high);
+    picture();
+    work();
+    for (let i = 0; i < 20; i++) picture();
+    expect(set.programs).toHaveLength(1);
+    const mesh = set.programs[0].what as THREE.Mesh;
+    expect([meadows[0].count > 0, mesh.visible]).toEqual([true, false]);
+    set.programs[0].show();
+    picture();
+    expect(mesh.visible).toBe(true);
+    // Sown anew it is drawn with what is there already.
+    set.stands = 2;
+    for (let i = 0; i < 100; i++) picture();
+    work();
+    picture();
+    expect([set.overs, set.programs.length, mesh.visible]).toEqual([2, 1, true]);
   });
 
   it("is looked over again when something was built or taken away, and only then", () => {

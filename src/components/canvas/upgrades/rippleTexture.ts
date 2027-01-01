@@ -1,6 +1,7 @@
 /** The map of the ripples as the graphics card reads it, for all the water there is, and how it comes and goes. */
 import * as THREE from "three";
-import { inBackground, workFor } from "../lib/background";
+import { workFor } from "../lib/background";
+import { afterArrival } from "./afterArrival";
 import { rippleSteps, SIZE } from "./rippleMap";
 
 /** Over so many seconds the ripples rise from still water, once their map is there. */
@@ -47,7 +48,7 @@ export function keepRipples(sharp: number): () => void {
     const work = (function* () {
       map = yield* rippleSteps();
     })();
-    stop = inBackground(() => workFor(work, TURN), show);
+    stop = afterArrival(() => workFor(work, TURN), show);
   }
   return () => {
     stop?.();

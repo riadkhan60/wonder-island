@@ -4,11 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SIZE } from "./rippleMap";
 import { keepRipples, raiseRipples, RISES, rippleUniforms } from "./rippleTexture";
 
-/** The turns that wait to be taken in the background. */
+/** The turns that wait to be taken. */
 const waiting = vi.hoisted(() => [] as { turn: () => boolean; done?: () => void; stopped: boolean }[]);
-vi.mock("../lib/background", async (actual) => ({
-  ...(await actual<typeof import("../lib/background")>()),
-  inBackground: (turn: () => boolean, done?: () => void) => {
+vi.mock("./afterArrival", () => ({
+  afterArrival: (turn: () => boolean, done?: () => void) => {
     const work = { turn, done, stopped: false };
     waiting.push(work);
     return () => void (work.stopped = true);
@@ -17,7 +16,7 @@ vi.mock("../lib/background", async (actual) => ({
 
 const { uRipples, uRippling } = rippleUniforms;
 const still = uRipples.value;
-/** Does what waits in the background to its end. */
+/** Does what waits to its end. */
 const finishAll = () => {
   for (const work of waiting.splice(0)) {
     if (work.stopped) continue;

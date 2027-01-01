@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { createRng } from "@/game/core/rng";
 import { finish } from "../lib/background";
-import { groveOf, listed, REACH, roomy, SHADE, shareAt, thinner, TREE_TEXELS, type Grove, type Reach, type Stand } from "./grove";
+import { cutTo, groveOf, listed, REACH, roomy, SHADE, shareAt, thinner, TREE_TEXELS, type Grove, type Reach, type Stand } from "./grove";
 import { RUN, type Leaves } from "./leafPoints";
 
 const REACH_NOW: Reach = { full: 9, last: 40, thin: 1 };
@@ -168,6 +168,38 @@ describe("the list of what is drawn", () => {
     const { count } = listed(runs, grove, camera.position, seenBy(camera), SHADE);
     expect(count).toBeGreaterThanOrEqual(5);
     expect(count).toBeLessThanOrEqual(6);
+  });
+});
+
+describe("what is kept of the cards", () => {
+  /** A grove of which every card can be told from every other. */
+  const mixed = () => {
+    const [round, hedge] = [leaves(300), leaves(200, 90)];
+    [round, hedge].forEach(({ cards }, model) => cards.forEach((_, i) => (cards[i] = (model + 1) * 10_000 + i)));
+    return groveOf([stand(round, [[0, 8], [6, 12]]), stand(hedge, [[-9, 9], [-4, 20], [3, 26]])]);
+  };
+  const shown = (grove: Grove, reach: Reach, camera: THREE.PerspectiveCamera) =>
+    [...listFor(grove, camera, reach).trees].map(([tree, runs]) => [tree, runs.map((card) => Array.from(grove.cards.subarray(card * 16, (card + RUN) * 16)))]);
+
+  it("is what any picture can show where trees have only a share of theirs, and every picture is the same with it", () => {
+    const grove = mixed();
+    const reach = thinner(REACH_NOW, 0.3);
+    const cut = cutTo(grove, reach);
+    expect(cut.cards.length).toBeLessThan(grove.cards.length * 0.45);
+    expect(cut.texels).toBe(grove.texels);
+    let runs = 0;
+    for (let z = -6; z < 30; z += 3) {
+      const camera = cameraAt(0, z, 0);
+      const now = shown(cut, reach, camera);
+      expect(now).toEqual(shown(grove, reach, camera));
+      runs += now.length;
+    }
+    expect(runs).toBeGreaterThan(20);
+  });
+
+  it("is all of them where trees have all of theirs", () => {
+    const grove = mixed();
+    expect(cutTo(grove, REACH_NOW).cards).toEqual(grove.cards);
   });
 });
 

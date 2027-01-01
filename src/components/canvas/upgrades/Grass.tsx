@@ -5,12 +5,14 @@ import { useEffect, useRef } from "react";
 import type * as THREE from "three";
 import { useGameStore } from "@/game/state/gameStore";
 import { runtime } from "@/game/state/runtime";
-import { inBackground, workFor } from "../lib/background";
+import { workFor } from "../lib/background";
 import { useSceneWorld, useWorldLook } from "../lib/sceneWorld";
 import { useUpgrades } from "../lib/useUpgrades";
+import { afterArrival } from "./afterArrival";
 import { bareGround, standingHere, type Bare } from "./bare";
 import { LIES_LOW, TRIANGLES, bladeUniforms, newGrass } from "./blades";
 import { BUNCH, Meadow, REACH } from "./meadow";
+import { onceMade } from "./programs";
 import { roomFor } from "./room";
 import { groundIn, turfOf } from "./turf";
 
@@ -31,7 +33,7 @@ function Grown({ strength, most }: { strength: 1 | 2; most: number }) {
   const { soil } = useWorldLook();
   const invalidate = useThree((state) => state.invalidate);
   const holder = useRef<THREE.Group>(null);
-  const grown = useRef<{ meadow: Meadow; mesh: ReturnType<typeof newGrass> } | null>(null);
+  const grown = useRef<{ meadow: Meadow; mesh: ReturnType<typeof newGrass>; shown: boolean; forget: () => void } | null>(null);
   const work = useRef<{ stands: number; stop: () => void } | null>(null);
   const looksIn = useRef(0);
 
@@ -39,6 +41,7 @@ function Grown({ strength, most }: { strength: 1 | 2; most: number }) {
     () => () => {
       work.current?.stop();
       work.current = null;
+      grown.current?.forget();
       grown.current?.mesh.removeFromParent();
       grown.current?.mesh.geometry.dispose();
       grown.current?.meadow.dispose();
@@ -48,7 +51,7 @@ function Grown({ strength, most }: { strength: 1 | 2; most: number }) {
     [strength, most],
   );
 
-  useFrame(({ camera, scene }, delta) => {
+  useFrame(({ gl, camera, scene }, delta) => {
     const { minigame, activity } = useGameStore.getState();
     const plays = minigame !== null || activity !== null;
     looksIn.current -= delta;
@@ -62,7 +65,7 @@ function Grown({ strength, most }: { strength: 1 | 2; most: number }) {
         const steps = (function* () {
           if (ground) bare = yield* bareGround(world, scene);
         })();
-        const stop = inBackground(
+        const stop = afterArrival(
           () => workFor(steps, TURN),
           () => {
             if (!ground || !bare) return;
@@ -71,7 +74,12 @@ function Grown({ strength, most }: { strength: 1 | 2; most: number }) {
             else {
               const meadow = new Meadow(turf, REACH[strength], Math.floor(most / TRIANGLES));
               const mesh = newGrass(meadow);
-              grown.current = { meadow, mesh };
+              const own = { meadow, mesh, shown: false, forget: () => {} };
+              grown.current = own;
+              own.forget = onceMade(gl, mesh, camera, scene, () => {
+                own.shown = true;
+                invalidate();
+              });
               bladeUniforms.uMeadow.value = meadow.picture;
               holder.current?.add(mesh);
             }
@@ -87,7 +95,7 @@ function Grown({ strength, most }: { strength: 1 | 2; most: number }) {
     const [way, step] = [(plays ? LIES_LOW : 1) - uStands.value, ((1 - LIES_LOW) * delta) / LIES_DOWN];
     uStands.value += Math.min(step, Math.max(-step, way));
     if (!grown.current) return;
-    const { meadow, mesh } = grown.current;
+    const { meadow, mesh, shown } = grown.current;
     const { view } = runtime;
     const until = performance.now() + Math.min(SOWING.most, Math.max(SOWING.least, SOWING.each * delta));
     let more = meadow.sow(view.x, view.z, 1);
@@ -97,7 +105,7 @@ function Grown({ strength, most }: { strength: 1 | 2; most: number }) {
     uEye.value.setFromMatrixPosition(camera.matrixWorld);
     uGrassReach.value.set(meadow.reach.full, meadow.reach.last, meadow.thin);
     mesh.geometry.instanceCount = meadow.count * BUNCH;
-    mesh.visible = meadow.count > 0;
+    mesh.visible = shown && meadow.count > 0;
   });
 
   return <group name="meadow" ref={holder} />;

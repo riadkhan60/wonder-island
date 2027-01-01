@@ -120,11 +120,22 @@ export const strokes: Patch = {
   apply: paintThem,
 };
 
-/** Paints all the pictures and lays them one on another in a texture. */
-export function* strokePictures(): Generator<void, THREE.DataArrayTexture> {
-  const data = new Uint8Array(DOTS * DOTS * PICTURES.length);
-  for (const [i, name] of PICTURES.entries()) data.set(yield* paintedPicture(name), i * DOTS * DOTS);
-  const texture = new THREE.DataArrayTexture(data, DOTS, DOTS, PICTURES.length);
+/** What is only read on High: the clouds, and what is painted from three sides. */
+const ON_HIGH: ReadonlySet<PictureName> = new Set<PictureName>(["wash", ...FROM_THREE_SIDES.map(({ picture }) => picture)]);
+
+/** The dots of all pictures, one picture behind the other, and which of them are painted: they are the same everywhere, so each is painted once and then kept for as long as the page is open. */
+let dots: Uint8Array<ArrayBuffer> | null = null;
+const painted = new Set<PictureName>();
+
+/** Paints the pictures that are read at this strength, as far as nobody has yet, and lays them one on another in a texture. */
+export function* strokePictures(strength: 1 | 2): Generator<void, THREE.DataArrayTexture> {
+  dots ??= new Uint8Array(DOTS * DOTS * PICTURES.length);
+  for (const [i, name] of PICTURES.entries()) {
+    if (painted.has(name) || (strength === 1 && ON_HIGH.has(name))) continue;
+    dots.set(yield* paintedPicture(name), i * DOTS * DOTS);
+    painted.add(name);
+  }
+  const texture = new THREE.DataArrayTexture(dots, DOTS, DOTS, PICTURES.length);
   texture.name = "strokes";
   texture.format = THREE.RedFormat;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;

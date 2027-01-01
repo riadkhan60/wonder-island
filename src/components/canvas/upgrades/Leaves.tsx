@@ -3,13 +3,15 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { inBackground, workFor } from "../lib/background";
+import { workFor } from "../lib/background";
 import { useSceneWorld } from "../lib/sceneWorld";
 import { allStanding, newsOfStanding } from "../lib/standing";
 import { useUpgrades } from "../lib/useUpgrades";
+import { afterArrival } from "./afterArrival";
 import { leafUniforms, pictureTexture } from "./leafCards";
 import { coatUniforms } from "./leafCoat";
 import { leafCards, leafCoat } from "./leafPicture";
+import { onceMade } from "./programs";
 import { roomFor } from "./room";
 import { grownWood, type Wood } from "./wood";
 
@@ -54,7 +56,7 @@ function Grown({ strength, room }: { strength: 1 | 2; room: number }) {
     };
   }, [strength, room]);
 
-  useFrame(({ camera }, delta) => {
+  useFrame(({ gl, camera, scene }, delta) => {
     const news = newsOfStanding();
     if (work.current?.heard !== news) {
       // Trees have come or gone: their leaves are made anew, and until then the old ones stay.
@@ -64,16 +66,29 @@ function Grown({ strength, room }: { strength: 1 | 2; room: number }) {
       const all = (function* () {
         made = yield* steps;
       })();
-      const stop = inBackground(
-        () => workFor(all, TURN),
-        () => {
-          wood.current?.dispose();
-          wood.current = made;
-          if (made && holder.current) holder.current.add(...made.meshes);
-          invalidate();
-        },
-      );
-      work.current = { heard: news, stop };
+      const show = () => {
+        wood.current?.dispose();
+        wood.current = made;
+        if (made) holder.current?.add(...made.meshes);
+        invalidate();
+      };
+      const own = {
+        heard: news,
+        stop: afterArrival(
+          () => workFor(all, TURN),
+          () => {
+            // The old ones are drawn in the same way.
+            if (!made || wood.current) return show();
+            const { meshes, dispose } = made;
+            const forget = onceMade(gl, meshes[0], camera, scene, show);
+            own.stop = () => {
+              forget();
+              if (wood.current !== made) dispose();
+            };
+          },
+        ),
+      };
+      work.current = own;
     }
     if (!wood.current) return;
     leafUniforms.uGrown.value = Math.min(1, leafUniforms.uGrown.value + delta / COMES_OUT);

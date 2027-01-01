@@ -1,8 +1,8 @@
 /**
  * How the cards of leaves are drawn. A card is one triangle that faces the
  * eye and leans with the crown it stands on; it knows its place from the list
- * (see `grove.ts`), sways exactly as its tree does, and is lit as a part of
- * one soft round crown.
+ * (see `grove.ts`), sways exactly as its tree does, and is lit by the way it
+ * leans, as the facets of the crown under it are.
  */
 import * as THREE from "three";
 import { dress, type Shader } from "../lib/look";
@@ -60,7 +60,7 @@ float ends( float away ) { return 1.0 - smoothstep( uReach.y - ${real(LAST)}, uR
 float grownAt( float share, float rank ) { return clamp( ( share * ${real(1 + GROWS)} - rank ) / ${real(GROWS)}, 0.0, 1.0 ); }
 float largerAt( float share ) { return min( ${real(LARGEST)}, pow( max( share, 0.01 ), -0.3 ) ); }`;
 
-/** Finds out all about a card and where this corner of it is: `leafAt` its middle, `leafCorner` the corner, `leafSoft` the way it is lit. */
+/** Finds out all about a card and where this corner of it is: `leafAt` its middle, `leafCorner` the corner. */
 const PLACED = /* glsl */ `
 int card = int( run.y ) + gl_InstanceID % ${RUN};
 int treeNumber = int( run.x );
@@ -79,7 +79,6 @@ float leafSway = cardOwn.y * treePaint.w;
   ${swaying("leafAt", "leafSway", "stands")}
 }
 leafAt = ( stands * vec4( leafAt, 1.0 ) ).xyz;
-vec3 leafSoft = normalize( mat3( stands ) * unfolded( cardWays.zw ) );
 // The way the crown faces here, as the eye sees it.
 vec3 leafWay = normalize( mat3( viewMatrix ) * mat3( stands ) * unfolded( cardWays.xy ) );
 #ifdef SUN_SEES
@@ -133,15 +132,13 @@ function placed(shader: Shader): void {
 }
 
 /** The leaves in the picture. */
-export const leafMaterial = dress(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaTest: CUT, alphaToCoverage: true }), "scenery", "leaf-cards-1", (shader) => {
+export const leafMaterial = dress(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, alphaTest: CUT, alphaToCoverage: true }), "scenery", "leaf-cards-2", (shader) => {
   addSeeThrough(shader);
   placed(shader);
   Object.assign(shader.uniforms, leafUniforms);
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", () => `#include <common>${SOFTENED}`)
     .replace("#include <color_vertex>", () => `${PLACED}\nvec3 paint = cardPaint.rgb * mix( vec3( 1.0 ), treePaint.rgb, cardOwn.x );\nvColor = vec4( paint * softened( cardPaint.w, paint ), 1.0 );`)
-    // As if the crown were one round ball: a card is lit a little more to the side where it leans over.
-    .replace("#include <beginnormal_vertex>", "vec3 objectNormal = normalize( leafSoft + ( leafCorner - leafAt ) * 0.5 );")
     .replace("#include <begin_vertex>", "vec3 transformed = leafCorner;");
   shader.fragmentShader = shader.fragmentShader
     .replace("float depth = vViewPosition.z;", `float depth = vViewPosition.z - ${real(SOONER)};`)

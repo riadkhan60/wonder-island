@@ -1,5 +1,6 @@
 /** The picture of the island in the water: what it is drawn on, from where it is taken, and how it is drawn before each picture of the game without leaving a trace. */
 import * as THREE from "three";
+import { onceMade } from "../programs";
 import { FADES } from "./upsideDown";
 
 /** It is so much smaller than the screen, and never wider than so many dots: the ripples blur it anyway. */
@@ -16,6 +17,8 @@ export class Picture {
   readonly eye = new THREE.PerspectiveCamera();
   /** The nearest and the furthest it sees, for telling from the depths of the picture how far off things are. */
   readonly lens = new THREE.Vector2(NEAR, FADES.to);
+  /** Whether the graphics card has what it is drawn with: nobody has asked yet, it is being made, or it is there. */
+  private programs: "unasked" | "coming" | "there" = "unasked";
 
   constructor() {
     this.target.texture.name = "island in the water";
@@ -37,6 +40,21 @@ export class Picture {
     eye.projectionMatrix.elements[10] = (NEAR + FADES.to) / (NEAR - FADES.to);
     eye.projectionMatrix.elements[14] = (2 * NEAR * FADES.to) / (NEAR - FADES.to);
     eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
+  }
+
+  /** Whether a scene can be drawn on it without the game having to wait for its programs. They begin to be made when this is asked for the first time. */
+  isMade(gl: THREE.WebGLRenderer, scene: THREE.Scene): boolean {
+    if (this.programs === "unasked") {
+      this.programs = "coming";
+      // A program is made for the sheet it is to draw on.
+      const target = gl.getRenderTarget();
+      gl.setRenderTarget(this.target);
+      onceMade(gl, scene, this.eye, scene, () => {
+        this.programs = "there";
+      });
+      gl.setRenderTarget(target);
+    }
+    return this.programs === "there";
   }
 
   /** Draws a scene on it, over nothing at all. */

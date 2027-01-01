@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { sceneryMaterial } from "../lib/materials";
 import { sendPart } from "../lib/sendPart";
-import { groveOf, listed, REACH, roomy, SHADE, thinner, type Grove, type Reach, type Stand } from "./grove";
+import { cutTo, groveOf, listed, REACH, roomy, SHADE, thinner, type Grove, type Reach, type Stand } from "./grove";
 import { cardGeometry, cardsTexture, leafMaterial, leafShadeMaterial, leafUniforms, shadeUniforms, treesTexture } from "./leafCards";
 import { coatUniforms } from "./leafCoat";
 import { leavesOf, RUN, type Leaves } from "./leafPoints";
@@ -82,10 +82,11 @@ export function* grownWood(meshes: readonly THREE.Mesh[], strength: 1 | 2, room:
     if (leaves) stands.push(standOf(mesh, leaves));
   }
   if (stands.length === 0) return null;
-  const grove = groveOf(stands);
+  const all = groveOf(stands);
   yield;
-  const share = yield* roomy(grove, REACH[strength], strength === 2 ? SHADE : null, room);
+  const share = yield* roomy(all, REACH[strength], strength === 2 ? SHADE : null, room);
   const [near, dark] = [thinner(REACH[strength], share), thinner(SHADE, share)];
+  const grove = cutTo(all, near);
   leafUniforms.uReach.value.set(near.full, near.last, near.thin);
   shadeUniforms.uReach.value.set(dark.full, dark.last, dark.thin);
   const [cards, trees] = [cardsTexture(grove), treesTexture(grove)];

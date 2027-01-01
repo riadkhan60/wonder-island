@@ -50,6 +50,14 @@ describe("a card of leaves", () => {
     expect(geometry.attributes.made.getX(2)).toBe(SURFACES.indexOf("leaf"));
   });
 
+  it("is lit by the way it leans, which is that of the crown under it, and says so itself", () => {
+    // three lights anything without normals like that, but nobody reading the shader would know.
+    expect(leafMaterial.flatShading).toBe(true);
+    expect(cardGeometry(new Float32Array(20)).attributes.normal).toBeUndefined();
+    expect(drawn.vertexShader).toContain("#include <beginnormal_vertex>");
+    expect(drawn.vertexShader).toContain("vec3 leafCorner = vec3( spread, - dot( spread, leafWay.xy )");
+  });
+
   it("moves in the wind and parts for Milo by the very same text as its tree", () => {
     expect(shaderOf(sceneryMaterial).vertexShader).toContain(swaying("transformed", "traits.y", "instanceMatrix"));
     for (const { vertexShader } of [drawn, dark]) expect(vertexShader).toContain(swaying("leafAt", "leafSway", "stands"));

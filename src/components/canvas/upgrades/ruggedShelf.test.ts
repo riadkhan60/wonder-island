@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { useGameStore } from "@/game/state/gameStore";
 import { ball, faceted, madeOf, paint } from "../lib/geometry";
 import { roomFor } from "./room";
 import { ask, finestFor, type Wish } from "./ruggedShelf";
@@ -23,6 +24,7 @@ async function all(...wishes: Partial<Wish>[]): Promise<THREE.BufferGeometry[]> 
   await vi.waitFor(() => expect(given.filter(Boolean)).toHaveLength(wishes.length), { timeout: 20_000, interval: 5 });
   return given;
 }
+beforeAll(() => useGameStore.setState({ worldReady: true }));
 afterEach(() => back.splice(0).forEach((give) => give()));
 
 describe("asking for rugged rock", () => {

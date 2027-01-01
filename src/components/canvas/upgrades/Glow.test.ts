@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useGameStore } from "@/game/state/gameStore";
 import type { WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
 import { hasWorked } from "../lib/background";
@@ -20,6 +21,16 @@ const set = vi.hoisted(() => ({
   halos: null as unknown,
   effects: [] as (() => void | (() => void))[],
   frames: [] as ((state: unknown, delta: number) => void)[],
+  /** Called once the graphics card can draw the halos; and whether that takes its time. */
+  show: null as null | (() => void),
+  slow: false,
+}));
+vi.mock("./programs", () => ({
+  onceMade: (_gl: unknown, _what: unknown, _camera: unknown, _scene: unknown, show: () => void) => {
+    set.show = show;
+    if (!set.slow) show();
+    return () => void (set.show = null);
+  },
 }));
 vi.mock("../lib/useUpgrades", () => ({ useUpgrades: () => ({ emissiveBloom: set.strength }) }));
 vi.mock("@react-three/fiber", () => ({
@@ -44,13 +55,16 @@ vi.mock("./lampHalos", async (original) => {
 
 /** Hangs it up as the scene would, and gives back how to take it down. */
 function hang(strength: 0 | 1 | 2, place: WorldId | null = "town") {
-  [set.strength, set.scene, set.effects, set.frames] = [strength, new THREE.Scene(), [], []];
+  [set.strength, set.scene, set.effects, set.frames, set.show] = [strength, new THREE.Scene(), [], [], null];
   const drawn = renderToStaticMarkup(createElement(Glow, { place }));
   const undo = set.effects.map((run) => run());
   return { drawn, down: () => undo.forEach((each) => each?.()) };
 }
 
-beforeEach(() => vi.useFakeTimers());
+beforeEach(() => {
+  vi.useFakeTimers();
+  useGameStore.setState({ worldReady: true });
+});
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -90,6 +104,30 @@ describe("the glow", () => {
     const before = search.mock.calls.length;
     vi.advanceTimersByTime(5000);
     expect(search.mock.calls.length).toBe(before);
+    vi.unstubAllGlobals();
+  });
+
+  it("looks for lamps once the graphics card can draw their halos, so that no picture has to wait for that", () => {
+    vi.stubGlobal("scheduler", undefined);
+    const search = vi.spyOn(LampHalos.prototype, "search");
+    set.slow = true;
+    useGameStore.setState({ worldReady: false });
+    const first = hang(1);
+    vi.advanceTimersByTime(3000);
+    expect(set.show, "nothing of it is made before there is an island").toBeNull();
+    useGameStore.setState({ worldReady: true });
+    vi.advanceTimersByTime(3000);
+    expect(search).not.toHaveBeenCalled();
+    set.show!();
+    vi.advanceTimersByTime(10);
+    expect(search).toHaveBeenCalledTimes(1);
+    first.down();
+
+    const gone = hang(1);
+    vi.advanceTimersByTime(10);
+    gone.down();
+    expect(set.show).toBeNull();
+    set.slow = false;
     vi.unstubAllGlobals();
   });
 

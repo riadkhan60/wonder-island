@@ -9,10 +9,11 @@
 import * as THREE from "three";
 import { smoothstep } from "@/game/core/math";
 import type { HeightGrid } from "@/game/world/heights";
-import { inBackground, workFor } from "../../lib/background";
+import { workFor } from "../../lib/background";
 import { asPut } from "../../lib/nearShade";
 import { simplifierReady } from "../../lib/simplify";
 import type { WorldLook } from "../../worlds/types";
+import { afterArrival } from "../afterArrival";
 import { chosenOf } from "./choice";
 import { lightLand } from "./land";
 import { Picture } from "./picture";
@@ -140,7 +141,7 @@ export class IslandInWater {
     light: WorldLook["light"],
     /** So many triangles may be drawn at the most. */
     private readonly room: number,
-    private readonly background: typeof inBackground = inBackground,
+    private readonly background: typeof afterArrival = afterArrival,
     private readonly able: typeof simplifierReady = simplifierReady,
   ) {
     this.pieces = new Pieces(upsideDownMaterial(light, seaLevel), seaLevel);
@@ -172,7 +173,7 @@ export class IslandInWater {
     this.picture.aim(gl, camera);
     const { eye } = this.picture;
     sees.setFromProjectionMatrix(view.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse));
-    if (!waterShows(this.waters, sees) || this.pieces.show(sees, this.room) === 0) return;
+    if (!waterShows(this.waters, sees) || this.pieces.show(sees, this.room) === 0 || !this.picture.isMade(gl, this.under)) return;
     this.picture.draw(gl, this.under);
     this.shows = Math.min(1, this.shows + seconds / COMES);
     islandUniforms.uIslandShows.value = smoothstep(0, 1, this.shows);

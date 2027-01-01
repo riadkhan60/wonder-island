@@ -96,6 +96,36 @@ const EDGE = 0.4;
 /** So many runs hold the leaves of a tree that have begun to grow, and those that are about to. */
 const runsOf = (count: number, share: number): number => (share > 0 ? Math.ceil((count * Math.min(1, share * (1 + GROWS))) / RUN) : 0);
 
+/**
+ * The same grove with only those cards that are ever on a list, now that it is
+ * known how far its trees have leaves: on a crowded island, and on a phone
+ * most of all, that is a part of them.
+ */
+export function cutTo(grove: Grove, { thin }: Reach): Grove {
+  const trees = grove.trees.slice();
+  /** Where the cards of each part of a model begin from now on, by where they began. */
+  const begins = new Map<number, number>();
+  const kept: Float32Array[] = [];
+  let all = 0;
+  for (let at = 4; at < trees.length; at += TREE) {
+    const first = trees[at];
+    if (!begins.has(first)) {
+      const own = grove.cards.subarray(first * CARD_NUMBERS, (first + runsOf(trees[at + 1], thin) * RUN) * CARD_NUMBERS);
+      begins.set(first, all / CARD_NUMBERS);
+      kept.push(own);
+      all += own.length;
+    }
+    trees[at] = begins.get(first)!;
+  }
+  const cards = new Float32Array(all);
+  let to = 0;
+  for (const own of kept) {
+    cards.set(own, to);
+    to += own.length;
+  }
+  return { ...grove, cards, trees };
+}
+
 /** The runs every tree in the picture would have. */
 function wanted({ count, trees }: Grove, eye: THREE.Vector3, { planes }: THREE.Frustum, reach: Reach, take: (tree: number, first: number, runs: number) => void): void {
   for (let tree = 0; tree < count; tree++) {

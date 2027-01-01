@@ -25,9 +25,20 @@ const set = vi.hoisted(() => ({
   made: [] as unknown[],
   /** The work that waits for its turn. */
   waiting: [] as { all: () => void; stopped: boolean }[],
+  /** Whether programs take their time, and those that are being made. */
+  slow: false,
+  programs: [] as { what: unknown; show: () => void; wanted: boolean }[],
+  cleanUps: [] as (() => void)[],
 }));
 const made = set.made as Made[];
 
+vi.mock("react", async (original) => ({
+  ...(await original<object>()),
+  useEffect: (run: () => (() => void) | void) => {
+    const done = run();
+    if (done) set.cleanUps.push(done);
+  },
+}));
 vi.mock("../lib/useUpgrades", () => ({ useUpgrades: () => set.strengths }));
 vi.mock("../lib/sceneWorld", () => ({ useSceneWorld: () => ({ id: set.world }) }));
 vi.mock("@react-three/fiber", () => ({
@@ -41,11 +52,23 @@ vi.mock("../lib/background", () => ({
     while (!work.next().done);
     return true;
   },
-  inBackground: (turn: () => boolean, done: () => void) => {
+}));
+vi.mock("./afterArrival", () => ({
+  afterArrival: (turn: () => boolean, done: () => void) => {
     const own = { all: () => void (turn() && done()), stopped: false };
     set.waiting.push(own);
     return () => {
       own.stopped = true;
+    };
+  },
+}));
+vi.mock("./programs", () => ({
+  onceMade: (_gl: unknown, what: unknown, _camera: unknown, _scene: unknown, show: () => void) => {
+    const own = { what, show, wanted: true };
+    if (set.slow) set.programs.push(own);
+    else show();
+    return () => {
+      own.wanted = false;
     };
   },
 }));
@@ -59,7 +82,7 @@ vi.mock("./wood", () => ({
   *grownWood(meshes: readonly THREE.Mesh[], strength: number, room: number) {
     const own = { meshes, strength, room, looks: 0, gone: false };
     set.made.push(own);
-    return { meshes: [], look: () => void own.looks++, dispose: () => void (own.gone = true) };
+    return { meshes: [new THREE.Mesh()], look: () => void own.looks++, dispose: () => void (own.gone = true) };
   },
 }));
 
@@ -76,9 +99,16 @@ const work = () => {
   for (const { all, stopped } of set.waiting.splice(0)) if (!stopped) all();
 };
 
+const leave = () => {
+  for (const cleanUp of set.cleanUps.splice(0)) cleanUp();
+};
+
 beforeEach(() => {
+  leave();
   made.length = 0;
   set.waiting.length = 0;
+  set.programs.length = 0;
+  set.slow = false;
   leafUniforms.uGrown.value = 0;
 });
 
@@ -140,6 +170,35 @@ describe("the leaves of an island", () => {
     expect([made[0].looks, made[1].looks]).toEqual([3, 1]);
     gone();
     goneToo();
+  });
+
+  it("do not come out before the graphics card can draw them, and made anew they take the place of the old ones at once", () => {
+    set.slow = true;
+    show(STRENGTHS.high);
+    picture();
+    work();
+    for (let i = 0; i < 5; i++) picture();
+    expect([made.length, made[0].looks, leafUniforms.uGrown.value]).toEqual([1, 0, 0]);
+    expect(set.programs).toHaveLength(1);
+    set.programs[0].show();
+    picture();
+    expect(made[0].looks).toBe(1);
+    expect(leafUniforms.uGrown.value).toBeGreaterThan(0);
+    const gone = standsHere(new THREE.Mesh());
+    picture();
+    expect(made[0].gone).toBe(false);
+    work();
+    expect([made[0].gone, made[1].gone, set.programs.length]).toEqual([true, false, 1]);
+    gone();
+  });
+
+  it("are given back when the island is left while the graphics card still gets ready for them", () => {
+    set.slow = true;
+    show(STRENGTHS.high);
+    picture();
+    work();
+    leave();
+    expect([made[0].gone, set.programs[0].wanted]).toEqual([true, false]);
   });
 
   it("look at the picture after the camera has been moved for it, on every island", () => {

@@ -7,8 +7,9 @@
  */
 import type * as THREE from "three";
 import type { WorldId } from "@/game/world/types";
-import { inBackground, workFor } from "../lib/background";
+import { workFor } from "../lib/background";
 import type { Vec3 } from "../lib/geometry";
+import { afterArrival } from "./afterArrival";
 import { split, takenApart, type Apart } from "./apart";
 import type { Standing } from "./dents";
 import { roomFor } from "./room";
@@ -126,7 +127,7 @@ export function ask(wish: Wish): () => void {
   if (!working) {
     working = true;
     const work = serve();
-    inBackground(
+    afterArrival(
       () => workFor(work, TURN),
       () => {
         working = false;

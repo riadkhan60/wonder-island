@@ -2,11 +2,11 @@
 import * as THREE from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildHeightGrid } from "@/game/world/heights";
-import type { inBackground } from "../../lib/background";
 import { merge, paint } from "../../lib/geometry";
 import { shadeNearOnly } from "../../lib/nearShade";
 import { simplifierReady } from "../../lib/simplify";
 import { FOREST_LOOK } from "../../worlds/forest/look";
+import type { afterArrival } from "../afterArrival";
 import { IslandInWater } from "./island";
 import { islandUniforms } from "./uniforms";
 
@@ -34,10 +34,10 @@ function ground() {
   return new THREE.Mesh(sheet, new THREE.MeshLambertMaterial());
 }
 
-/** A renderer that only counts what it is asked to draw. */
-function renderer() {
+/** A renderer that only counts what it is asked to draw, and has its programs when `programs` is kept. */
+function renderer(programs: Promise<unknown> = Promise.resolve()) {
   const drawn: THREE.Object3D[] = [];
-  const gl = { xr: { enabled: false }, autoClear: true, getDrawingBufferSize: (size: THREE.Vector2) => size.set(640, 360), getRenderTarget: () => null, setRenderTarget: () => undefined, getClearColor: (c: THREE.Color) => c, getClearAlpha: () => 1, setClearColor: () => undefined, render: (scene: THREE.Object3D) => void drawn.push(scene) };
+  const gl = { compileAsync: () => programs, xr: { enabled: false }, autoClear: true, getDrawingBufferSize: (size: THREE.Vector2) => size.set(640, 360), getRenderTarget: () => null, setRenderTarget: () => undefined, getClearColor: (c: THREE.Color) => c, getClearAlpha: () => 1, setClearColor: () => undefined, render: (scene: THREE.Object3D) => void drawn.push(scene) };
   return { gl: gl as unknown as THREE.WebGLRenderer, drawn };
 }
 
@@ -57,15 +57,15 @@ beforeEach(async () => {
 });
 
 /** Work in the background, done at once. */
-const atOnce: typeof inBackground = (turn, done) => {
+const atOnce: typeof afterArrival = (turn, done) => {
   while (!turn());
   done?.();
   return () => undefined;
 };
 
-function start(scene: THREE.Scene, room = 20_000, background: typeof inBackground = atOnce) {
+function start(scene: THREE.Scene, room = 20_000, background: typeof afterArrival = atOnce, programs?: Promise<unknown>) {
   const island = new IslandInWater(grid, 0, FOREST_LOOK.light, room, background);
-  const { gl, drawn } = renderer();
+  const { gl, drawn } = renderer(programs);
   /** The game goes on for so many seconds, ten pictures in each. */
   const goOn = async (seconds: number) => {
     for (let i = 0; i < seconds * 10; i++) {
@@ -98,6 +98,18 @@ describe("the island in the water", () => {
     expect(shown()).toEqual(expect.arrayContaining(["0 0", "-3 0", "-4 6"]));
     expect(shown()).not.toContain("-55 0");
     expect(triangles()).toBeGreaterThan(24);
+  });
+
+  it("is not drawn before the graphics card has what it is drawn with", async () => {
+    let keep = () => {};
+    const { goOn, drawn } = start(new THREE.Scene().add(ground(), thing(-3, 0)), 20_000, atOnce, new Promise<void>((resolve) => (keep = resolve)));
+    await goOn(3);
+    expect([drawn.length, islandUniforms.uIslandShows.value]).toEqual([0, 0]);
+    keep();
+    await goOn(0.3);
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(islandUniforms.uIslandShows.value).toBeGreaterThan(0);
+    expect(islandUniforms.uIslandShows.value).toBeLessThan(0.5);
   });
 
   it("comes up softly when it is ready, and shows nothing before", async () => {

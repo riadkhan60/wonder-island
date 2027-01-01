@@ -9,7 +9,8 @@ import { propMaterial, roadMaterial, rugMaterial, sceneryMaterial, solidMaterial
 import { surfaces } from "../lib/surfaces";
 import { isMade } from "./marks";
 import { DOTS } from "./brush";
-import { PICTURES } from "./strokePictures";
+import { paintedPicture, PICTURES, type PictureName } from "./strokePictures";
+import { RULES } from "./strokeRules";
 import { laidOn, readStroke } from "./strokesOn";
 import { DEEP, OWN, strokePictures, strokes, strokeUniforms, WASH } from "./strokeShader";
 
@@ -152,7 +153,36 @@ describe("the colour of what is painted", () => {
 });
 
 describe("the pictures of the strokes in one texture", () => {
-  const texture = finish(strokePictures());
+  const dotsOf = ({ image }: THREE.DataArrayTexture, name: PictureName) => (image.data as Uint8Array).subarray(PICTURES.indexOf(name) * DOTS * DOTS, (PICTURES.indexOf(name) + 1) * DOTS * DOTS);
+  /** How many turns of work they are, and what comes of it. */
+  const made = (strength: 1 | 2) => {
+    const work = strokePictures(strength);
+    for (let turns = 1; ; turns++) {
+      const step = work.next();
+      if (step.done) return { turns, texture: step.value, blank: PICTURES.filter((name) => dotsOf(step.value, name).every((dot) => dot === 0)) };
+    }
+  };
+  const medium = made(1);
+  const high = made(2);
+  const { texture } = high;
+
+  it("are on Medium only those that are read there, which is all there is on anything built", () => {
+    const laid = new Set<string>();
+    for (const { coat } of Object.values(RULES)) for (const wide of [0.1, 5]) for (const long of [0.1, 5]) for (const end of [true, false]) laid.add(coat(wide, long, end).picture);
+    expect(medium.blank).toEqual(PICTURES.filter((name) => !laid.has(name)));
+    expect(medium.blank.length).toBeGreaterThan(1);
+  });
+
+  it("are all there on High, each as it is painted", () => {
+    expect(high.blank).toEqual([]);
+    for (const name of ["wash", "boards", "dabs"] as const) expect(dotsOf(texture, name)).toEqual(finish(paintedPicture(name)));
+  });
+
+  it("are painted once: on High only what is missing, and nothing at all the next time", () => {
+    expect(medium.turns).toBeGreaterThan(high.turns * 3);
+    expect(high.turns).toBeGreaterThan(10);
+    expect([made(2).turns, made(1).turns]).toEqual([1, 1]);
+  });
 
   it("lie one on another in the order the corners know them by, one number to a dot", () => {
     const { width, height, depth, data } = texture.image;

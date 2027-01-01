@@ -1,7 +1,8 @@
 import { createElement, type ComponentProps } from "react";
 import * as THREE from "three";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { NO_UPGRADES, STRENGTHS, type Strengths } from "@/game/config/graphics";
+import { useGameStore } from "@/game/state/gameStore";
 import { stage } from "@/test/stage";
 import { ball, faceted, madeOf, paint } from "../lib/geometry";
 import { Instanced } from "../lib/Instanced";
@@ -50,6 +51,8 @@ async function rugged(element: Parameters<typeof stage>[0], from: THREE.BufferGe
   await on.until(() => on.mesh().geometry !== from);
   return on;
 }
+
+beforeAll(() => useGameStore.setState({ worldReady: true }));
 
 describe("a thing with rock in it, as it is drawn", () => {
   it("is what it was while the upgrade is off", async () => {

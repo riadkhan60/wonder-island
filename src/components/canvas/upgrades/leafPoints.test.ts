@@ -25,7 +25,6 @@ interface Card {
   at: THREE.Vector3;
   size: number;
   flat: THREE.Vector3;
-  soft: THREE.Vector3;
   color: THREE.Color;
   tone: number;
   tint: number;
@@ -43,7 +42,6 @@ function cardsOf({ cards, parts }: Leaves): Card[] {
         at: new THREE.Vector3(n[0], n[1], n[2]),
         size: n[3],
         flat: new THREE.Vector3(...unfolded(n[4], n[5])),
-        soft: new THREE.Vector3(...unfolded(n[6], n[7])),
         color: new THREE.Color(n[8], n[9], n[10]),
         tone: n[11],
         tint: n[12],
@@ -199,19 +197,14 @@ describe("the leaves of a tree", () => {
     expect(mean(cards)).toBeCloseTo(1, 1);
   });
 
-  it("lie along the crown, and are lit as one soft round shape", () => {
+  it("lie along the lump of the crown they stand on", () => {
     const cards = cardsOf(grown(merge([crown(at(ball(1.3, 2), { p: [0, 3, 0] })), crown(at(ball(0.8, 2), { p: [1.6, 2.6, 0] }))])));
     const small = cards.filter(({ at: { x } }) => x > 1.5);
     expect(small.length).toBeGreaterThan(20);
     for (const card of small) {
       const own = card.at.clone().sub(new THREE.Vector3(1.6, 2.6, 0)).normalize();
       expect(card.flat.dot(own)).toBeGreaterThan(0.95);
-      expect(card.soft.length()).toBeCloseTo(1);
     }
-    // The soft way leans towards the way out of the whole crown.
-    const middle = new THREE.Vector3(0.55, 3, 0);
-    const lean = (way: "flat" | "soft") => small.reduce((sum, card) => sum + card[way].dot(card.at.clone().sub(middle).normalize()), 0);
-    expect(lean("soft")).toBeGreaterThan(lean("flat"));
   });
 
   it("are small on a bush and large on a giant", () => {

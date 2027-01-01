@@ -55,8 +55,6 @@ const SMALL = 0.8;
 const FILLED = 0.433 * 0.55;
 /** A crown longer than this, in metres, is dealt out to parts of about that length. */
 const PART = { round: 8, clipped: 5 } as const;
-/** How far a crown is lit as one round shape, and not each of its lumps by itself. */
-const WHOLE = 0.45;
 
 const number = (surface: Surface) => SURFACES.indexOf(surface);
 const NEEDLE = number("needle");
@@ -370,7 +368,6 @@ export function* leavesOf(geometry: THREE.BufferGeometry): Generator<void, Leave
     for (const own of dealtOut(places, box, clipped ? PART.clipped : PART.round)) {
       const taken = yield* spread(own, Math.min(own.length, Math.max(1, Math.round((own.length * wanted) / many))));
       const first = cards.length / CARD_NUMBERS;
-      const soft = new THREE.Vector3();
       for (let i = 0; i < taken.length; i++) {
         const { at, way, corners, shares, room } = taken[i];
         const mixed = (attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, part: 0 | 1 | 2) =>
@@ -382,18 +379,18 @@ export function* leavesOf(geometry: THREE.BufferGeometry): Generator<void, Leave
         const tone = (1 + 0.1 * above) * (0.95 + 0.1 * rng()) * (1 + 0.2 * clump) * (0.94 + 0.12 * layer);
         // Towards the tip of a pine, where there is less and less of it, its tufts are smaller.
         const slim = needle ? Math.min(1, 0.4 + Math.hypot(at.x - middle.x, at.z - middle.z) / (1.4 * size)) : 1;
-        soft.subVectors(at, middle).divide(half).divide(half).normalize().multiplyScalar(clipped ? 0 : WHOLE).addScaledVector(way, clipped ? 1 : 1 - WHOLE).normalize();
         cards.push(
           ...[at.x + way.x * out, at.y + way.y * out, at.z + way.z * out, size * slim * room * (0.8 + 0.25 * rng())],
           ...folded(way.x, way.y, way.z),
-          ...folded(soft.x, soft.y, soft.z),
+          // Two numbers are left over: they go to the graphics chip by fours.
+          ...[0, 0],
           ...[mixed(color, 0), mixed(color, 1), mixed(color, 2), tone],
           ...[traits ? mixed(traits, 0) : 0, traits ? mixed(traits, 1) : 0, rng() * Math.PI * 2, (needle ? NEEDLES : Math.floor(rng() * NEEDLES)) + (i + 0.5) / taken.length],
         );
         if (i % TURN.cards === TURN.cards - 1) yield;
       }
-      const reach = new THREE.Box3();
-      for (let i = first; i < first + taken.length; i++) reach.expandByPoint(soft.fromArray(cards, i * CARD_NUMBERS));
+      const [reach, place] = [new THREE.Box3(), new THREE.Vector3()];
+      for (let i = first; i < first + taken.length; i++) reach.expandByPoint(place.fromArray(cards, i * CARD_NUMBERS));
       const { x, y, z } = reach.getCenter(new THREE.Vector3());
       let radius = 0;
       for (let i = first * CARD_NUMBERS; i < cards.length; i += CARD_NUMBERS) radius = Math.max(radius, Math.hypot(cards[i] - x, cards[i + 1] - y, cards[i + 2] - z));
