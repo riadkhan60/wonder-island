@@ -518,9 +518,9 @@ In every world:
   until it has been touched.
   A new sticker flies from its card into the sticker book's button, and the card for a new island
   shows that island, with Milo's balloon on its way there.
-- **Menus**: title screen, pause, settings (music, sounds, voice, picture quality, full screen), the
-  storybook, a page for grown-ups and a "start over" that asks first and puts the old adventure
-  aside, so that it can be brought back.
+- **Menus**: title screen, pause, settings (music, sounds, voice, picture quality, the new look, full
+  screen), the storybook, a page for grown-ups and a "start over" that asks first and puts the old
+  adventure aside, so that it can be brought back.
 - **Sound**: soft effects, a quiet music loop for each world, one for the wide sea, one for the
   party and one for Friendship Field, and optional spoken instructions for children who cannot read
   yet. Falling water, brooks, the town's fountain, the city's water wheel and the waves along the
@@ -1871,6 +1871,7 @@ src/
       collectibles/       Stars and gems
       minigames/          The play mat and its pieces
       effects/            Particles, puffs of dust, blob shadows
+      upgrades/           The new look: the ten graphics upgrades and what they share
       lib/                Shared geometries, materials, palette, instancing helper, simpler
                           models for far off, long work done a step at a time
     ui/                   Everything drawn as HTML on top of the picture
@@ -2182,7 +2183,9 @@ A few choices worth knowing about:
    `logic/narration.ts`, its stickers in `logic/progression.ts`.
 3. Scenery: a folder in `components/canvas/worlds` with its trees, decorations and home, its friends
    in `characters/friendParts.ts` or a file of their own beside it, and its game pieces in
-   `minigames/pieces.ts` or its own folder.
+   `minigames/pieces.ts` or its own folder. Its palette says which of its colors are wood, stone,
+   leaves and so on (`surfaces({...})`), for the new look to paint them and light them as such, and
+   `upgrades/room.ts` how much its dearest picture costs without it.
 4. Pictures and sound: stickers and faces in `ui/art`, a music loop in
    `scripts/generate-sounds.mjs`.
 5. The balloon's card (`styles/balloon.css`): a new world gets its place on it by itself, and the
