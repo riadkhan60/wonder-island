@@ -159,7 +159,9 @@ In development (and with `?debug` in the address of a production build) the page
   on; `.project(x, y, z)` says where a point of the world is on the screen; `.camera()` says where
   the camera is and which way it looks.
 - `.stats()` says what the last frame cost to draw (draw calls and triangles); `.breakdown()`
-  lists it by mesh.
+  lists it by mesh. `.busy()` says whether anything is still got ready beside the game, like the
+  leaves and the grass of the new look after a landing: what a picture costs is only told once
+  nothing is (`settled()` in `play/common.js` waits for that).
 - `.runtime`, `.input`, `.settings`, `.world` are the live objects behind the scene.
 
 ## Breaking the code on purpose: `tools/breaks/`

@@ -432,6 +432,33 @@ describe("in the shade of a wall with teeth", () => {
     }
   });
 
+  it.each([1, 2] as const)("on a floor the light goes as evenly round what stands on it or hangs over it, and none comes through under a cabin that hangs a hand's breadth over it: %s", (strength) => {
+    const light = reader(strength, "prop", true);
+    const floor: Box = [[-20, -1, -20], [20, 0, 20]];
+    const dot = shadowDot(DOTS[strength]);
+    for (const [low, high] of [[0, 0.14], [0, 0.5], [-0.15, 0.5], [0.1, 0.5], [0.3, 0.6], [-0.3, 1], [1, 1.1]] as const) {
+      const card: readonly Box[] = [floor, [[-0.5, low, -0.5], [0.5, high, 0.5]]];
+      for (const turn of [0, 0.4, 0.8, 1.57, 2.4, 3.5, 4.5, 5.5]) for (const aside of [-0.3, 0, 0.13]) {
+        let before = NaN;
+        for (let out = 0.45; out < 1.9; out += dot / 10) {
+          const spot: Spot = [Math.cos(turn) * out - Math.sin(turn) * aside, 0, Math.sin(turn) * out + Math.cos(turn) * aside];
+          if (Math.abs(spot[0]) < 0.5 && Math.abs(spot[2]) < 0.5) continue;
+          const now = light(card, spot, high / towards.y);
+          if (!Number.isNaN(before)) expect(Math.abs(now - before), `${low} to ${high} m, ${spot.map((part) => part.toFixed(2))}`).toBeLessThan(0.15);
+          before = now;
+        }
+      }
+    }
+    const roof = 2.6;
+    for (const gap of [0.1, 0.12, 0.15, 0.2, 0.3]) {
+      const cabin: Box = [[-1, gap, -1.5], [1, roof, 1.5]];
+      // Well within its shade.
+      for (let away = 0.02; away < reaches(roof) - 0.4; away += 0.02) for (const along of places(-0.2, 0.6)) {
+        expect(light([floor, cabin], [-1 - away, 0, along - (away * towards.z) / towards.x], roof / towards.y), `${gap} m over it, ${away.toFixed(2)} m behind it`).toBeLessThan(0.01);
+      }
+    }
+  });
+
   it.each([1, 2] as const)("the shade ends about where it should: %s", (strength) => {
     const light = reader(strength);
     // Between two teeth it is the wall itself that shades.

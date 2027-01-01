@@ -16,7 +16,7 @@
 //
 // Ends with an error if a view on High is over what the brief allows.
 module.exports = async (page, h) => {
-  const { W, until } = require('../common')(page, h);
+  const { W, until, settled } = require('../common')(page, h);
   const [part, parts] = (process.env.PART || '1/1').split('/').map(Number);
   const all = process.env.WORLDS?.split(',') || (await W(() => window.__WONDER__.worlds.map((world) => world.id)));
   const worlds = all.filter((_, i) => i % parts === part - 1);
@@ -83,12 +83,14 @@ module.exports = async (page, h) => {
       await W((to) => window.__WONDER__.game.getState().takeOff(to), world);
       await h.wait(300);
       if (!(await until((to) => { const g = window.__WONDER__.game.getState(); return window.__WONDER__.world.id === to && g.flight === null && g.worldReady; }, world, 120000))) throw new Error(`never landed in ${world}`);
-      await h.wait(2500);
+      await h.wait(1000);
     }
+    await settled();
     if (!step) {
       for (const quality of levels(['low', 'medium', 'high'])) {
         await W((quality) => window.__WONDER__.settings.getState().update({ quality }), quality);
-        await h.wait(3000);
+        await h.wait(1500);
+        await settled();
         const { drawCalls, triangles } = await W(() => window.__WONDER__.stats());
         h.log(world, quality, `start: ${drawCalls} calls, ${triangles} triangles`);
         judge(world, quality, drawCalls, triangles);
@@ -100,7 +102,7 @@ module.exports = async (page, h) => {
     await W((id) => window.__WONDER__.progress.getState().apply((p) => ({ ...p, [id]: { ...p[id], stars: window.__WONDER__.world.stars.map((star) => star.id) } })), world);
     for (const quality of levels(['low', 'high'])) {
       await W((quality) => window.__WONDER__.settings.getState().update({ quality }), quality);
-      await h.wait(1500);
+      await settled();
       await allOver(world, quality);
     }
   }

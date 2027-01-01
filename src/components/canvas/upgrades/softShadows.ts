@@ -114,9 +114,11 @@ const under = (kind: Kind, reaches: number, dots: number) => (lies(kind) ? depth
  * first one was. The second takes away more, and sets in with the first place
  * that is in the shade: without this the light would fall by half from one
  * pixel to the next, and the edge would end in teeth as wide as the dots of
- * the picture.
+ * the picture. On a floor or a deck it has to be sunnier for that than on the
+ * land: a spot there asks from a little over its surface, and sees some light
+ * under what hangs a hand's breadth over it, such as a cabin.
  */
-const OPEN = "smoothstep( 0.6, 1.0, lit )";
+const open = (kind: Kind) => `smoothstep( ${lies(kind) ? "0.6" : "0.7"}, 1.0, lit )`;
 
 /** In the full sun the weights of the four looks make up all of it but for what the graphics chip loses in the sum, and no spot there is to ask once more for that. */
 const onMedium = (kind: Kind) => /* glsl */ `${begins(kind)}
@@ -125,7 +127,7 @@ const onMedium = (kind: Kind) => /* glsl */ `${begins(kind)}
 	float lit = ${asksSquare("at", "right", "up")};
 	if ( lit > 0.0 && lit < 0.999 ) {
 		${moved("deep", under(kind, SQUARE_REACHES, PICTURE[1]))}
-		lit = mix( ${asksSquare("deep", "right", "up")}, 1.0, ${OPEN} );
+		lit = mix( ${asksSquare("deep", "right", "up")}, 1.0, ${open(kind)} );
 	}
 	return mix( 1.0, lit, strong );
 }`;
@@ -145,7 +147,7 @@ uniform sampler2D uTops;
 uniform vec4 uTopsAt;${begins(kind)}
 	${ways(FINEST, "right", "up")}
 	${moved("deep", under(kind, CLOSE_REACHES, PICTURE[2]))}
-	float lit = ( ${asks(CLOSE.slice(0, 4), "at", "right", "up")} ) * 0.25, open = ${OPEN}, deeper = 0.0;
+	float lit = ( ${asks(CLOSE.slice(0, 4), "at", "right", "up")} ) * 0.25, open = ${open(kind)}, deeper = 0.0;
 	if ( lit > 0.0 && lit < 1.0 ) {
 		deeper = ${asks(CLOSE.slice(0, 4), "deep", "right", "up")};
 		lit = mix( deeper * 0.25, 1.0, open );

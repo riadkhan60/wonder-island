@@ -9,7 +9,7 @@
 //   TURNS   how often each has its turn: 4 unless said
 const UPGRADES = ['displacement', 'scannedTextures', 'alphaFoliage', 'instancing', 'softShadows', 'subsurface', 'planarReflection', 'animatedNormals', 'volumetricFog', 'emissiveBloom'];
 module.exports = async (page, h) => {
-  const { W, toWorld, teleport } = require('../common')(page, h);
+  const { W, toWorld, teleport, settled } = require('../common')(page, h);
   const only = process.env.ONLY ? process.env.ONLY.split(',') : UPGRADES;
   const looks = [{ newLook: false, off: [] }, { newLook: true, off: UPGRADES.filter((name) => !only.includes(name)) }];
   const levels = (process.env.LEVELS || 'medium,high').split(',');
@@ -19,14 +19,16 @@ module.exports = async (page, h) => {
     if (n) await W(() => window.__WONDER__.game.getState().quitToMenu());
     await toWorld(world);
     if (process.env.AT) await teleport(...process.env.AT.split(',').map(Number));
-    await h.wait(4000);
+    await h.wait(2500);
+    await settled();
     for (const quality of levels) {
       const times = [[], []], costs = [];
       await W((quality) => window.__WONDER__.settings.getState().update({ quality }), quality);
       for (let turn = 0; turn < 2 * +(process.env.TURNS || 4); turn++) {
         const side = turn % 2;
         await W((graphics) => window.__WONDER__.settings.getState().update({ graphics }), looks[side]);
-        await h.wait(turn < 2 ? 3000 : 700);
+        // What a look needs is got ready beside the game the first time, which takes time of its own.
+        await (turn < 2 ? settled() : h.wait(700));
         times[side].push(...await W(() => new Promise((done) => {
           const all = [];
           let last = performance.now();

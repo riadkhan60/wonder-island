@@ -190,6 +190,8 @@ function DebugView() {
         });
         return list.sort((a, b) => b.triangles - a.triangles);
       },
+      // One piece of work follows another: only when none has for three seconds is everything there.
+      busy: () => hasWorked(3000),
     });
     return () => registerDebugView(null);
   }, [camera, gl, scene]);

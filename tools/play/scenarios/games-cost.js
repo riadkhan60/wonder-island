@@ -6,7 +6,7 @@
 // GAMES=steaming,routing measures those games alone. Each figure is the dearest of six looks, half a second apart; in
 // the games played at a wheel or on Shimmer, Milo is going along by then.
 module.exports = async (page, h) => {
-  const { W, toWorld, start, until } = require('../common')(page, h);
+  const { W, toWorld, start, until, settled } = require('../common')(page, h);
   await W(() => window.__WONDER__.settings.getState().update({ voice: false, musicOn: false, soundOn: false }));
   await toWorld(process.env.WORLD || 'railway');
   const { games, host, vehicle } = await W(() => {
@@ -25,9 +25,9 @@ module.exports = async (page, h) => {
   const hopOut = async () => { if (await riding()) { await page.keyboard.press('KeyE', { delay: 80 }); await until(() => { const g = window.__WONDER__.game.getState(); const v = g.shimmer || g.drive; return v.mode === 'parked'; }, null, 25000); await h.wait(500); } };
   for (const quality of (process.env.LEVELS || 'low,high').split(',')) {
     await W((level) => window.__WONDER__.settings.getState().update({ quality: level }), quality);
-    await h.wait(2500);
+    await h.wait(1000);
     await W((to) => window.__WONDER__.teleport({ x: to.x, z: to.z + 2.4, yaw: Math.PI }), host);
-    await h.wait(1500);
+    await settled();
     h.log(quality, `walking near ${host.id}:`, await dearest());
     if (vehicle && !process.env.GAMES) {
       const at = await W(() => { const g = window.__WONDER__.game.getState(); const v = g.shimmer || g.drive.kart; return { x: v.x, z: v.z, yaw: v.yaw }; });

@@ -35,6 +35,8 @@ interface DebugView {
   stats: () => FrameStats;
   /** Every mesh in the scene with its triangles (all copies together) and its number of copies, heaviest first, and how many of them are drawn for the picture and for the sun's shadows. */
   breakdown: () => { name: string; triangles: number; meshes: number; picture: number; shadow: number }[];
+  /** Whether anything has been got ready beside the game just now: leaves and grass after a landing, or the racers of the Cup. */
+  busy: () => boolean;
 }
 
 let view: DebugView | null = null;
@@ -138,6 +140,8 @@ export function installDebugBridge(): () => void {
     /** What the last frame cost to draw. */
     stats: () => view?.stats() ?? null,
     breakdown: () => view?.breakdown() ?? [],
+    /** Whether anything is still got ready beside the game, so that more will be drawn in a while than is now. */
+    busy: () => view?.busy() ?? false,
     /** A compact picture of where things stand, for test scripts. */
     snapshot: () => {
       const game = useGameStore.getState();

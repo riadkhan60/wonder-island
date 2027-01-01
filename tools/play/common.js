@@ -1,11 +1,16 @@
 // Shared by scenarios: fly to a world, start playing, start one of its games, press keys.
 //
-//   const { toWorld, start, state, tap, view, W, until, cards } = require('../common')(page, h);
+//   const { toWorld, start, state, tap, view, W, until, settled, cards } = require('../common')(page, h);
 module.exports = (page, h) => {
   /** Runs a function in the page. */
   const W = (fn, arg) => h.eval(fn, arg);
   /** Waits until a function in the page says yes; false if it never does. */
   const until = async (fn, arg, ms) => { try { await page.waitForFunction(fn, arg, { timeout: ms }); return true; } catch { return false; } };
+  /**
+   * Waits until nothing more is got ready beside the game: after a landing, leaves, grass and brush strokes come one
+   * after another, and what a picture costs is only told once they are all there. False if it takes longer than `ms`.
+   */
+  const settled = async (ms = 120000) => { await h.wait(1500); return until(() => !window.__WONDER__.busy?.(), null, ms); };
   /** Flies to a world by its id (it need not be unlocked), waits for it to be built, and presses Play. */
   const toWorld = async (id) => {
     await W((world) => window.__WONDER__.progress.getState().travel(world), id);
@@ -49,5 +54,5 @@ module.exports = (page, h) => {
     }
     await until(() => !document.querySelector('dialog[open].sheet--party'), null, 4000);
   };
-  return { W, until, toWorld, start, state, tap, view, teleport, cards };
+  return { W, until, settled, toWorld, start, state, tap, view, teleport, cards };
 };

@@ -92,6 +92,7 @@ module.exports = async (page, h) => {
   for (const level of levels) {
     await W((quality) => window.__WONDER__.settings.getState().update({ quality }), level);
     await h.wait(2500);
+    await until(() => !window.__WONDER__.busy?.(), null, 120000);
     if (!(await startCup())) { h.log(level, 'the Cup DID NOT START'); continue; }
     await until(() => window.__WONDER__.game.getState().activity?.game.state.said >= 1, null, 10000);
     await h.wait(400);
