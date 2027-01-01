@@ -80,6 +80,9 @@ aloud and marks each line as it goes.
 Every model, sound and picture is made by code in this repository: there are no downloaded 3D
 models, textures or audio samples.
 
+The pictures in this chapter were taken without the new look. What it changes is shown under [The
+new look](#the-new-look).
+
 ![Title screen: the island turns slowly behind the name of the game](docs/screenshots/title.jpg)
 
 **Rainbow Forest**
@@ -518,9 +521,9 @@ In every world:
   until it has been touched.
   A new sticker flies from its card into the sticker book's button, and the card for a new island
   shows that island, with Milo's balloon on its way there.
-- **Menus**: title screen, pause, settings (music, sounds, voice, picture quality, the new look, full
-  screen), the storybook, a page for grown-ups and a "start over" that asks first and puts the old
-  adventure aside, so that it can be brought back.
+- **Menus**: title screen, pause, settings (music, sounds, voice, picture quality, the new look,
+  full screen), the storybook, a page for grown-ups and a "start over" that asks first and puts the
+  old adventure aside, so that it can be brought back.
 - **Sound**: soft effects, a quiet music loop for each world, one for the wide sea, one for the
   party and one for Friendship Field, and optional spoken instructions for children who cannot read
   yet. Falling water, brooks, the town's fountain, the city's water wheel and the waves along the
@@ -2326,11 +2329,11 @@ The target is a mid-range Android phone.
   On Medium the 111 racers around Milo in the Canyon Cup have soft round shadows too; only his own
   kart casts a real one. On High the twenty nearest the camera cast real ones as well.
 
-  What each world costs to draw, in draw calls / triangles, measured in the production build. The
-  first three columns are the view Milo lands in, at 1280×720. The last two are the most that any
-  view on foot costs: each island was looked at from every place Milo can stand on, 14 meters apart,
-  eight ways from each, 16,240 views in all. Those were drawn at 320×180, which comes to within two
-  percent of 1280×720.
+  What each world costs to draw, in draw calls / triangles, measured in the production build without
+  the new look, whose own table is under [The new look](#the-new-look). The first three columns are
+  the view Milo lands in, at 1280×720. The last two are the most that any view on foot costs: each
+  island was looked at from every place Milo can stand on, 14 meters apart, eight ways from each,
+  16,240 views in all. Those were drawn at 320×180, which comes to within two percent of 1280×720.
 
   | World | Low, as he lands | Medium, as he lands | High, as he lands | Low, at most | High, at most |
   | --- | --- | --- | --- | --- | --- |
@@ -2343,7 +2346,7 @@ The target is a mid-range Android phone.
   | Jungle Falls | 81 / 164,000 | 116 / 227,000 | 116 / 237,000 | 96 / 169,000 | 124 / 244,000 |
   | Stardust Moon | 86 / 93,000 | 118 / 127,000 | 118 / 137,000 | 102 / 99,000 | 125 / 135,000 |
   | Sparkle Reef | 83 / 193,000 | 124 / 240,000 | 124 / 248,000 | 99 / 199,000 | 131 / 258,000 |
-  | Breezy Peaks | 89 / 153,000 | 142 / 227,000 | 142 / 233,000 | 100 / 168,000 | 143 / 241,000 |
+  | Breezy Peaks | 87 / 153,000 | 138 / 224,000 | 138 / 233,000 | 100 / 168,000 | 140 / 241,000 |
   | Turbo Canyon | 82 / 188,000 | 122 / 245,000 | 122 / 250,000 | 94 / 193,000 | 127 / 254,000 |
   | Builder's Town | 81 / 125,000 | 119 / 168,000 | 119 / 173,000 | 102 / 132,000 | 132 / 178,000 |
   | Whistle Junction | 84 / 204,000 | 107 / 263,000 | 107 / 273,000 | 96 / 210,000 | 117 / 270,000 |
@@ -2379,7 +2382,7 @@ The target is a mid-range Android phone.
 
   | World | On Low | On High |
   | --- | --- | --- |
-  | Breezy Peaks | 86 (Snowy Sled Race) / 172,000 (Snowy Sled Race) | 131 (Snowy Sled Race) / 250,000 (Snowy Sled Race) |
+  | Breezy Peaks | 84 (Snowy Sled Race) / 172,000 (Snowy Sled Race) | 128 (Snowy Sled Race) / 246,000 (Snowy Sled Race) |
   | Turbo Canyon | 62 (Parcel Post) / 269,000 (The Canyon Cup) | 155 (The Canyon Cup) / 393,000 (The Canyon Cup) |
   | Builder's Town | 73 (Ramp Roll) / 119,000 (Ramp Roll) | 108 (Weighbridge) / 168,000 (Crane Stack) |
   | Whistle Junction | 95 (Plan the Route) / 215,000 (Loop Line Race) | 123 (Plan the Route) / 297,000 (Loop Line Race) |
@@ -2439,14 +2442,137 @@ The target is a mid-range Android phone.
   seconds in which the racers of the Canyon Cup are got ready do not count, and neither do the
   balloon's flights, when a whole island is put together behind the clouds. While the last chapter
   gets its friends ready in the background it asks for fewer pictures a second.
-- The first visit to the Next.js build downloads about 5.0 MB compressed. The largest part is the
+- The first visit to the Next.js build downloads about 5.2 MB compressed. The largest part is the
   sounds of all nineteen worlds and of the last chapter with the tune of the world Milo is in (about
-  2.3 MB), then Three.js, React, the framework and the game itself (about 1,790 kB, of which the
-  storybook is about 75 kB) and the physics engine (about 830 kB). The tune of another world, 110 to
-  245 kB, follows when Milo first flies there, and so do the three of the last chapter, 260 to 365
-  kB each.
+  2.4 MB), then Three.js, React, the framework and the game itself (about 1,880 kB, of which the
+  storybook is about 75 kB and the new look about 80 kB) and the physics engine (about 830 kB). The
+  tune of another world, 110 to 245 kB, follows when Milo first flies there, and so do the three of
+  the last chapter, 260 to 365 kB each.
 - The plain-files build is about 16.6 MB on disk, 16.3 MB of it the one script, which also holds the
   sounds. Where the host compresses text it travels as about 8.7 MB.
+
+## The new look
+
+Ten graphics upgrades change how the islands are drawn and nothing else. They can be switched off in
+Settings, all at once with **New look** or one by one under it, in the middle of a game too, and the
+picture changes there and then. With all of them off the game draws what it drew before there were
+any, step by step: the same shapes with the same shaders (three steps fewer on Breezy Peaks).
+
+| Upgrade | On Medium | What High adds |
+| --- | --- | --- |
+| Bumpy rocks | boulders, crags and cliffs have an uneven outline | more corners, and so a finer outline |
+| Painted surfaces | brush strokes on wood, walls, roofs, straw and bark | strokes in rock, moss and treetops too |
+| Leafy trees | real leaves on the trees nearest to Milo | on more trees, more of them, with leafy shadows |
+| Grass | some short grass round Milo | thicker, and further out |
+| Soft shadows | a soft shade at everybody's feet, and a little light in the shade | edges that get softer the higher up a thing is |
+| Sunlit leaves | leaves, petals, flags and sails glow with the sun behind them | the same |
+| Mirror water | the sky and the sun in the water | and the island, drawn upside down at half the size |
+| Ripples | small waves in the light on the water | and in the mirror |
+| Soft haze | a thin haze over the ground, further off than what Milo is busy with | it drifts, and is warm towards the sun |
+| Glow | a soft light round stars, lamps and lanterns | light that spills over, worked out from the picture |
+
+On **Low** nothing changes, and that is on purpose: Low is for phones that can only just keep up.
+With picture quality on Auto, a device that shows too few pictures a second gives up the new look
+first, before anything the game had without it. A device that is held at thirty pictures a second,
+as some phones are while they save power, counts as one of those.
+
+The same moment without the new look and with it, on High:
+
+| Without it | With it |
+| --- | --- |
+| ![Rainbow Forest without the new look: Milo stands on the path by his house, under a plain red roof, and the treetops are smooth balls and cones](docs/screenshots/look-forest-without.jpg) | ![The same moment with the new look: the treetops are made of leaves, the roof has rows of tiles, short grass grows beside the path, the shade of the trees has soft edges, and the stars glow](docs/screenshots/look-forest-with.jpg) |
+| ![Puffin Harbour without the new look: Milo walks out on the jetty over smooth, even blue water](docs/screenshots/look-harbour-without.jpg) | ![The same moment with the new look: the boards have a grain, small waves run over the water, the boat, the stars and the lighthouse are in it, and the far shore lies in a thin haze](docs/screenshots/look-harbour-with.jpg) |
+| ![The grid of the Canyon Cup without the new look: Milo sits in his red kart at the back, and everybody else stands in front of him](docs/screenshots/look-canyon-without.jpg) | ![The same moment with the new look: the karts stand in softer shade, and the balloon shines with the sun behind it](docs/screenshots/look-canyon-with.jpg) |
+
+And each of the ten by itself, with the other nine switched off:
+
+| Without it | With it |
+| --- | --- |
+| ![Dino Valley: a gate of big stones, each with straight, even sides](docs/screenshots/look-rocks-without.jpg) | ![Bumpy rocks: the same stones are uneven, with dents and worn corners](docs/screenshots/look-rocks-with.jpg) |
+| ![Puffin Harbour: the boards of the jetty are plain](docs/screenshots/look-strokes-without.jpg) | ![Painted surfaces: every board has a grain of its own](docs/screenshots/look-strokes-with.jpg) |
+| ![Builder's Town: trees with smooth crowns by the pond](docs/screenshots/look-leaves-without.jpg) | ![Leafy trees: the crowns near Milo are full of leaves, with gaps between them at the edge](docs/screenshots/look-leaves-with.jpg) |
+| ![Whistle Junction: the lawn by the pond is painted only](docs/screenshots/look-grass-without.jpg) | ![Grass: short blades stand all round Milo, down to the water](docs/screenshots/look-grass-with.jpg) |
+| ![Storybook Castle: the long shadow of a striped pole has hard, dotted edges all along](docs/screenshots/look-shadows-without.jpg) | ![Soft shadows: the shadow is sharp at the foot of the pole and gets softer and softer towards its top](docs/screenshots/look-shadows-with.jpg) |
+| ![Dewdrop Garden, looking towards the sun: the giant flowers are dark on the side one sees](docs/screenshots/look-sunlit-without.jpg) | ![Sunlit leaves: the sun shines through petals, leaves and stalks](docs/screenshots/look-sunlit-with.jpg) |
+| ![Builder's Town: the pond shows nothing but its own blue](docs/screenshots/look-mirror-without.jpg) | ![Mirror water: the trees behind the pond stand upside down in it, and so does the light of a star](docs/screenshots/look-mirror-with.jpg) |
+| ![Seashell Bay: long straight bands of light lie on the lagoon](docs/screenshots/look-ripples-without.jpg) | ![Ripples: a net of small waves and light moves over the lagoon](docs/screenshots/look-ripples-with.jpg) |
+| ![Storybook Castle: what is far behind the walls is as dark and clear as what is near](docs/screenshots/look-haze-without.jpg) | ![Soft haze: behind the walls everything is a little paler, so one sees how far off it is](docs/screenshots/look-haze-with.jpg) |
+| ![Lantern Fair: the lanterns on the rope and the lamps in the grass are bright, but light nothing](docs/screenshots/look-glow-without.jpg) | ![Glow: a soft light lies round every lantern and lamp](docs/screenshots/look-glow-with.jpg) |
+
+What a picture costs with the new look, in draw calls / triangles, measured like the table under
+Performance and as soon as every leaf and blade of grass was there:
+
+| World | Medium, as he lands | High, as he lands | High, at most |
+| --- | --- | --- | --- |
+| Rainbow Forest | 104 / 229,000 | 109 / 293,000 | 115 / 294,000 |
+| Snowflake Hills | 95 / 177,000 | 99 / 209,000 | 110 / 223,000 |
+| Seashell Bay | 107 / 239,000 | 110 / 261,000 | 123 / 267,000 |
+| Maple Meadow | 112 / 222,000 | 116 / 268,000 | 125 / 275,000 |
+| Dino Valley | 124 / 229,000 | 129 / 277,000 | 133 / 279,000 |
+| Sunny Savanna | 114 / 223,000 | 118 / 281,000 | 130 / 284,000 |
+| Jungle Falls | 119 / 238,000 | 124 / 285,000 | 132 / 298,000 |
+| Stardust Moon | 120 / 131,000 | 123 / 148,000 | 131 / 147,000 |
+| Sparkle Reef | 125 / 242,000 | 128 / 255,000 | 136 / 265,000 |
+| Breezy Peaks | 141 / 231,000 | 146 / 265,000 | 148 / 280,000 |
+| Turbo Canyon | 123 / 249,000 | 127 / 263,000 | 132 / 266,000 |
+| Builder's Town | 123 / 179,000 | 128 / 207,000 | 141 / 223,000 |
+| Whistle Junction | 111 / 272,000 | 115 / 301,000 | 125 / 300,000 |
+| Puffin Harbour | 89 / 268,000 | 93 / 304,000 | 112 / 308,000 |
+| Dewdrop Garden | 120 / 303,000 | 122 / 331,000 | 130 / 336,000 |
+| Cogwheel City | 110 / 277,000 | 114 / 299,000 | 128 / 329,000 |
+| Storybook Castle | 125 / 301,000 | 128 / 346,000 | 143 / 350,000 |
+| Lantern Fair | 119 / 337,000 | 124 / 350,000 | 133 / 375,000 |
+| Skylark Airfield | 108 / 261,000 | 113 / 294,000 | 135 / 324,000 |
+
+No island's games and no walk about it asked for more than 148 draw calls or 376,000 triangles. Of
+the games on the ten newer islands the dearest were the Snowy Sled Race and Level Load with 134 draw
+calls, and those of Lantern Fair with 346,000 triangles. The last chapter took at most 143 draw
+calls and 353,000 triangles, in the first seconds of its party, and Friendship Field 57 and 203,000.
+The one exception is the same as without the new look: in the second in which the racers of the
+Canyon Cup are still being got ready a picture on High takes 155 draw calls and 404,000 triangles
+(155 and 393,000 without it). From the full grid on, the Cup takes at most 109 and 375,000.
+
+How much longer a picture takes to draw was measured in a browser without a graphics card, where the
+processor does all the work, and that makes too much of whatever is done for every single dot. The
+very same picture with the new look on took 17 % longer on Medium in Turbo Canyon, 36 % in Maple
+Meadow and Puffin Harbour, 44 % at Storybook Castle and 45 % among the trees of Rainbow Forest. Nine
+to fourteen of those per cent are that browser's own: it reads the shadow picture of the new look,
+which is half as large in memory, more slowly than the old one. On High it took between 71 % longer,
+at the castle, and 137 % longer, by the pond of Builder's Town. To get a picture ready takes the
+game itself about a millisecond more on Medium and two on High, on the computer this was made on.
+None of this was measured on a real phone.
+
+If the Canyon Cup is started in the very moment Milo lands in the canyon, the friends take about
+three seconds longer to come to the grid than without the new look: to get them ready in the
+background takes about a fifth longer. Once they are ready it makes no difference.
+
+What an upgrade needs is made when it is switched on, or after a landing, beside the game and three
+or four milliseconds at a time, so leaves, grass and brush strokes come out one after another in the
+first seconds on an island.
+
+What is where in `src`:
+
+- `game/config/graphics.ts`: the ten names, their words in Settings, and how strong each of them is
+  on each level: 0 for not there, 1 for the light version and 2 for the full one. What a family
+  chooses is saved with the other settings.
+- `components/canvas/lib/look.ts`: every material gets its shader here. `dress` takes the shader as
+  it always was and adds what the upgrades that are on have for this kind of thing, the ground,
+  scenery, somebody's body, a prize (`upgrades/patches.ts` holds them in order). When something is
+  switched, every material makes its shader anew.
+- `components/canvas/lib/surfaces.ts`: what a thing is made of goes with its corners. Whatever is
+  painted in a color that an island's palette calls a plank, a leaf or a lamp carries that mark, so
+  a shader can give wood its grain and let the sun through a leaf, and no model has to say so.
+  Animals carry none: brown fur is not wood.
+- `components/canvas/upgrades`: the upgrades themselves, one file or a few for each. What one of
+  them has made is given back when it is switched off or Milo flies on.
+- `components/canvas/upgrades/room.ts`: what each island's dearest picture has left of the 150 draw
+  calls and 400,000 triangles a picture may cost, and how that is shared out.
+
+Milo moves as he did and every game plays as it did. The code of the new look reads the state of the
+game and never writes to it, and it never rolls the game's dice. A script checks that
+(`tools/play/scenarios/same-play.js`): it plays the same ten seconds twice, on foot, in a kart and
+swimming, with the same presses, the same dice and a clock that ticks evenly, and compares where
+Milo is and all that the game counts, to the last digit. What was checked is listed under Testing.
 
 ## Accessibility
 
@@ -3264,6 +3390,32 @@ The target is a mid-range Android phone.
   Milo's height, and the pictures were looked at: every gem can be seen from at least one side, and
   the only ones out of sight from the way a child first comes are those behind a house or the
   windmill, as their clues say.
+- The new look has tests of its own, beside each of its files in `components/canvas/upgrades`. Some
+  read a shader and work out what comes of it, without a graphics card: that no stripes run through
+  the haze, that small waves grow calm far off before they would shimmer, and that Milo, the
+  friends, stars, gems and signs lose less than half as much to the haze as what is round them.
+  Others build whole islands and look at what an upgrade has made of them: a boulder with an uneven
+  outline still holds every place it shares with something else, no grass stands on a path, in a
+  house, in the water or round anything that is there to be found, leaves keep clear of fruit and
+  blossom, the halo of a lamp lies on the ground where that would cut it off, and all of it together
+  stays within the draw calls and triangles that an island's dearest picture leaves. A few take the
+  graphics away while Milo walks, as a phone does now and then, or make the pictures slow, and see
+  that everything is there again, and that the new look gives way before anything else does.
+- Five scripts look at it in the production build. `same-play.js` plays the same ten seconds in the
+  game as it was before the new look and as it is with it: on foot in Rainbow Forest, in a kart at
+  the Canyon Cup and swimming in Sparkle Reef. On Medium and High every number of the play is the
+  same to the last digit, and so it is where the graphics are taken away in the middle and given
+  back; on Low every dot of the pictures is the same as well. `look-switches.js` presses every
+  switch off and on again on each of the nineteen islands, and looks whether the renderer then holds
+  a shape or a picture more than before: not one. `look-seen.js` hides one friend, star, gem or sign
+  at a time and measures how plainly each stands out, in both looks, in 76 pictures of all nineteen
+  islands on High. Taken together friends and gems keep 98 parts of a hundred of that, signs 95, and
+  stars stand out a little more than before; what loses more than a tenth is small and far off in
+  the haze, and can still be seen. `both-looks.js` takes the same picture in both looks, and
+  `look-cost.js` measures how long each of them takes to draw. With the new look switched off, one
+  picture of every island on High was compared with the game as it was before, drawing step by
+  drawing step: the same number of steps (three fewer on Breezy Peaks), the same shapes and the same
+  shaders.
 - The plain-files build of the nineteen worlds was tried in a strict frame of another page, where it
   may load nothing but its own files (`plain-build.js` with `frame-host.js`): every world has its
   place on the balloon's card, and Milo flies to each of the four newest, walks about, starts its
@@ -3284,11 +3436,13 @@ The target is a mid-range Android phone.
 
 Not tested yet: real phones and tablets, Safari and Firefox. The automated runs used Chromium with
 software rendering, so they say nothing reliable about frame rates on real hardware, nor about how
-long the Canyon Cup's field takes to be ready there. Nobody has listened to the sounds or the voice
-either: the scripts only confirmed which sounds and spoken lines the game asks the browser to play,
-and that switching them off stops them. Screens smaller than 568×320 held sideways are not promised
-to work well. The other small things that are known and still open are listed at the end of
-[the polish's ledger](docs/superpowers/ledgers/2026-12-26-polish.md) and of
+long the Canyon Cup's field takes to be ready there, nor about what the new look costs them. Nobody
+has listened to the sounds or the voice either: the scripts only confirmed which sounds and spoken
+lines the game asks the browser to play, and that switching them off stops them. Screens smaller
+than 568×320 held sideways are not promised to work well. The other small things that are known and
+still open are listed at the end of
+[the new look's ledger](docs/superpowers/ledgers/2026-12-31-graphics-upgrade.md), of
+[the polish's](docs/superpowers/ledgers/2026-12-26-polish.md) and of
 [the last chapter's](docs/superpowers/ledgers/2026-12-24-last-chapter.md).
 
 Two warnings appear in the browser console when the game starts. Both come from libraries, not from

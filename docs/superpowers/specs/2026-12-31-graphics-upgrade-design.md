@@ -80,9 +80,9 @@ At most 150 draw calls and 400,000 triangles in any picture on High at 1280×720
 held up for more than a few milliseconds by what is got ready. Low draws what it drew, and holds 0.3 to 1.1 MB more in memory on
 an island and 2.7 MB at the last party, where everybody is (the marks of what things are made of). On Medium a picture may take
 up to a third longer than before in the test browser, which has no graphics chip and so overstates everything that is done for
-each pixel; on High up to about twice as long. That browser also reads a shadow picture of 16 bits slowly, which a chip does by
-itself and which costs it about 13 in a hundred on top. If it takes longer, the haze is turned down first, then the mirror, then
-the shadows.
+each pixel; on High about twice as long, and up to two and a half times where much is mirrored. That browser also reads a shadow
+picture of 16 bits slowly, which a chip does by itself and which costs it about 13 in a hundred on top. If it takes longer, the
+haze is turned down first, then the mirror, then the shadows.
 
 The first goal for Medium was a fifth. What was dear was made cheaper until nothing more could be saved without taking something
 out of the picture (the ledger says what), and that left a tenth in Turbo Canyon, a quarter in Maple Meadow and Puffin Harbour,
