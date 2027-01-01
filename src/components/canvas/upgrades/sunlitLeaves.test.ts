@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { NO_UPGRADES } from "@/game/config/graphics";
 import { SUN } from "@/game/world/light";
 import { ALL_WORLDS } from "@/game/world/worlds";
@@ -241,6 +241,14 @@ describe("what stands in the shade", () => {
   it("is asked for once on Medium, and on High often enough for a soft edge", () => {
     expect(asked(lit(1).fragmentShader)).toBe(1);
     expect(asked(fragmentShader)).toBe(5);
+    // Six dots each way, wherever the sun's picture ends.
+    expect(given(fragmentShader, "dots")).toBe("6.0 / directionalLightShadows[ 0 ].shadowMapSize");
+    expect(fragmentShader).toContain("vec3 right = vec3( dots.x, 0.0, 0.0 ), up = vec3( 0.0, dots.y, 0.0 );");
+    expect(fragmentShader).toMatch(/texture\( shadowMap, at \+ -?0\.\d+ \* right \+ -?0\.\d+ \* up \)/);
+    // On Windows in the way that may stay behind a question (see softEdges.ts), as all of it stands behind some.
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" });
+    for (const strength of [1, 2] as const) expect(asked(lit(strength).fragmentShader)).toBe(0);
+    vi.unstubAllGlobals();
   });
 
   it("is only where there is a picture of the shadows: farther off everything counts as lit", () => {

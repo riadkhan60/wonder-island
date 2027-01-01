@@ -31,14 +31,25 @@ export const WIDE: Places = [
 ];
 
 /**
- * The question, in a shader: how many of these places are in the sun, when
- * what lies less deep than `depth` is in its way. `radius` is how far they
- * reach, in dots of the picture. The shader knows the spot as `at`, the size
- * of a dot as `one`, and as `aside` and `down` how much of the picture lies
- * between a pixel of the screen and its neighbours.
+ * One look at the picture of the shadows, which the shader knows as
+ * `shadowMap`. On Windows a browser has its shaders made by Direct3D. That
+ * lets no plain look stay behind a question that some dots answer otherwise
+ * than their neighbours: it does away with the question, and every dot pays
+ * for everything that may be asked. There the look says itself how large the
+ * picture is to be read, of which there is one size only, and it may stay
+ * where it is. Elsewhere the plain one may be the quicker one.
  */
-export const asks = (places: Places, depth: string, radius: string): string =>
+export const sunLook = (at: string): string =>
+  typeof navigator !== "undefined" && navigator.userAgent.includes("Windows") ? `textureGrad( shadowMap, ${at}, vec2( 0.0 ), vec2( 0.0 ) )` : `texture( shadowMap, ${at} )`;
+
+/**
+ * The question, in a shader: how many of these places are in the sun. All
+ * three names stand for a place on the picture and a depth in it: `from` is the
+ * spot itself, and `right` and `up` lead from it to the rim of the circle that
+ * the places lie in. What is less deep than a place is in the way of the sun.
+ */
+export const asks = (places: Places, from: string, right: string, up: string): string =>
   places
     .map((place) => place.map((part) => part.toFixed(3)))
-    .map(([x, y]) => `texture( shadowMap, vec3( at.xy + vec2( ${x}, ${y} ) * ( one * ${radius} ) + ( ${x} * aside + ${y} * down ), ${depth} ) )`)
+    .map(([x, y]) => sunLook(`${from} + ${x} * ${right} + ${y} * ${up}`))
     .join(" + ");

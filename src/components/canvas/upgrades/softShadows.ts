@@ -37,8 +37,8 @@ export const SHADE = {
   fades: 0.45,
   /** So many dots away from its own surface a spot asks for shade... */
   away: 2.7,
-  /** ...but not where nothing is that could shade itself: there it is these few metres along its normal and towards the sun. */
-  still: { away: 0.02, towards: 0.005 },
+  /** ...but not where nothing is that could shade itself: there it asks from so many metres under the surface, and from as much deeper as that falls from one dot to the next. Whatever rests on the land is found then from every dot it covers. */
+  rests: 0.01,
 } as const;
 
 /** The dots of the sun's picture on Medium and High. */
@@ -51,17 +51,42 @@ const lies = (kind: Kind) => kind === "ground" || kind === "paint";
 
 const depth = (metres: number) => real(metres / SHADOW_DEPTH);
 
+/**
+ * `at` is the spot that asks, as a place on the picture and a depth in it, and
+ * `aside` and `down` lead from there towards the next pixels: far off a pixel
+ * takes in many dots, and the places asked lie as far apart as it is wide.
+ * `slope` says how much deeper the land lies from one end of the picture to the
+ * other, so that each place is asked where the land is there. Asked as deep as
+ * the spot itself, the places on one side of it would lie under the land and
+ * those on the other over it, and low things would be found by some of them
+ * and not by others, row by row of the dots.
+ */
 const begins = (kind: Kind) => /* glsl */ `
 float sunShadow( sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, vec4 shadowCoord ) {
 	vec3 at = shadowCoord.xyz / shadowCoord.w;
-	at.z += ${lies(kind) ? `-${depth(SHADE.still.towards)}` : "shadowBias"};
-	// Far off a pixel takes in many dots, and the places asked lie as far apart as it is wide.
-	vec2 aside = dFdx( at.xy ) * 0.35, down = dFdy( at.xy ) * 0.35;
+	vec3 aside = dFdx( at ) * 0.35, down = dFdy( at ) * 0.35;
+	vec2 one = 1.0 / shadowMapSize;${
+    lies(kind)
+      ? `
+	vec3 face = cross( aside, down );
+	vec2 slope = clamp( - face.xy * sign( face.z ) / ( abs( face.z ) + 1e-20 ), -1.5, 1.5 );
+	at.z += dot( abs( slope ), one ) + ${depth(SHADE.rests)};`
+      : `
+	vec2 slope = vec2( 0.0 );
+	aside.z = down.z = 0.0;
+	at.z += shadowBias;`
+  }
 	vec2 off = abs( at.xy - 0.5 );
 	float rim = max( off.x, off.y );
 	if ( rim > 0.5 || at.z > 1.0 ) return 1.0;
-	float strong = shadowIntensity * ( 1.0 - smoothstep( ${real(SHADE.fades)}, 0.5, rim ) );
-	vec2 one = 1.0 / shadowMapSize;`;
+	float strong = shadowIntensity * ( 1.0 - smoothstep( ${real(SHADE.fades)}, 0.5, rim ) );`;
+
+/** The ways from the spot to its places where these reach so many dots: one to the right on the picture, and one up. */
+const ways = (radius: string, right: string, up: string) =>
+  `vec3 ${right} = vec3( one.x, 0.0, slope.x * one.x ) * ${radius} + aside, ${up} = vec3( 0.0, one.y, slope.y * one.y ) * ${radius} + down;`;
+
+/** The spot, so much nearer to the sun or farther from it. */
+const moved = (name: string, by: string) => `vec3 ${name} = at + vec3( 0.0, 0.0, ${by} );`;
 
 const FINEST = real(SHADE.finest);
 
@@ -74,25 +99,34 @@ const FINEST = real(SHADE.finest);
 const behind = (places: Places) => Math.sqrt(SHADE.away ** 2 - (SHADE.finest * Math.max(...places.map(([x, y]) => Math.hypot(x, y))) + 0.5) ** 2);
 
 /**
- * From how deep on something keeps the sun off a spot that is in the edge of a
- * shade. Right behind a wall some of the places asked lie under the wall
- * itself. The picture knows only the far side of things, and that is deep in
- * the ground there: asked from the height of the land they would say that it
- * is sunny, and a seam of light would run along the foot of the wall. On
+ * From how much deeper on something keeps the sun off a spot that is in the
+ * edge of a shade. Right behind a wall some of the places asked lie under the
+ * wall itself. The picture knows only the far side of things, and that is deep
+ * in the ground there: asked from the height of the land they would say that
+ * it is sunny, and a seam of light would run along the foot of the wall. On
  * everything else that has a surface of its own in the picture, it is as deep
  * as that allows.
  */
-const under = (kind: Kind, places: Places, dots: number) => (lies(kind) ? `at.z + ${depth(SHADE.sunk)}` : `at.z - shadowBias + ${depth(behind(places) * shadowDot(dots))}`);
+const under = (kind: Kind, places: Places, dots: number) => (lies(kind) ? depth(SHADE.sunk) : `${depth(behind(places) * shadowDot(dots))} - shadowBias`);
 
-/** Asks once more from there where the places are not of one mind. */
-const again = (places: Places, deep: string, share: string) => `\n\tif ( lit > 0.0 && lit < 1.0 ) lit = ( ${asks(places, deep, FINEST)} ) * ${share};`;
+/**
+ * How far the second answer gives way to the full sun again, by how sunny the
+ * first one was. The second takes away more, and sets in with the first place
+ * that is in the shade: without this the light would fall by half from one
+ * pixel to the next, and the edge would end in teeth as wide as the dots of
+ * the picture.
+ */
+const OPEN = "smoothstep( 0.6, 1.0, lit )";
 
 const onMedium = (kind: Kind) => /* glsl */ `${begins(kind)}
-	float lit = ( ${asks(FEW, "at.z", FINEST)} ) * ${real(1 / FEW.length)};${again(FEW, under(kind, FEW, PICTURE[1]), real(1 / FEW.length))}
+	${ways(FINEST, "right", "up")}
+	float lit = ( ${asks(FEW, "at", "right", "up")} ) * ${real(1 / FEW.length)};
+	if ( lit > 0.0 && lit < 1.0 ) {
+		${moved("deep", under(kind, FEW, PICTURE[1]))}
+		lit = mix( ( ${asks(FEW, "deep", "right", "up")} ) * ${real(1 / FEW.length)}, 1.0, ${OPEN} );
+	}
 	return mix( 1.0, lit, strong );
 }`;
-
-const HIGHER = `at.z - ${depth(SHADE.low / 2)}`;
 
 /**
  * Two rounds of questions, each of them only as long as there is something to
@@ -101,30 +135,40 @@ const HIGHER = `at.z - ${depth(SHADE.low / 2)}`;
  * `shadeTops.ts`). The high ones begin half way up the low ones, so that
  * nothing slips through between the two.
  */
-const onHigh = (kind: Kind, deep = under(kind, CLOSE, PICTURE[2])) => /* glsl */ `
+const onHigh = (kind: Kind) => /* glsl */ `
 uniform sampler2D uTops;
 uniform vec4 uTopsAt;${begins(kind)}
-	float lit = ( ${asks(CLOSE.slice(0, 4), "at.z", FINEST)} ) * 0.25;${again(CLOSE.slice(0, 4), deep, "0.25")}
-	vec2 top = texture2D( uTops, at.xy * uTopsAt.z + uTopsAt.xy ).rg;
+	${ways(FINEST, "right", "up")}
+	${moved("deep", under(kind, CLOSE, PICTURE[2]))}
+	float lit = ( ${asks(CLOSE.slice(0, 4), "at", "right", "up")} ) * 0.25, open = ${OPEN}, deeper = 0.0;
+	if ( lit > 0.0 && lit < 1.0 ) {
+		deeper = ${asks(CLOSE.slice(0, 4), "deep", "right", "up")};
+		lit = mix( deeper * 0.25, 1.0, open );
+	}
+	vec2 top = textureLod( uTops, at.xy * uTopsAt.z + uTopsAt.xy, 0.0 ).rg;
 	// How far over this spot, towards the sun, the highest thing near by is.
 	float above = at.z - uTopsAt.w - 1.0 + top.r / max( top.g, 0.001 );
 	if ( top.g > 0.0 && above > ${depth(SHADE.low)} ) {
 		float radius = min( max( above * ${real((SHADE.widens * SHADOW_DEPTH) / shadowDot(PICTURE[2]))}, ${FINEST} ), ${real(SHADE.widest)} );
-		float far = ${asks(WIDE.slice(0, 8), HIGHER, "radius")};
+		${ways("radius", "farRight", "farUp")}
+		${moved("over", `-${depth(SHADE.low / 2)}`)}
+		float far = ${asks(WIDE.slice(0, 8), "over", "farRight", "farUp")};
 		if ( far == 0.0 ) return 1.0 - strong;
 		if ( far < 8.0 ) {
-			far = ( far + ${asks(WIDE.slice(8, 16), HIGHER, "radius")} ) * 0.0625;
-			if ( radius > ${real(SHADE.half)} && far > 0.0 && far < 1.0 ) far = far * 0.5 + ( ${asks(WIDE.slice(16), HIGHER, "radius")} ) * 0.03125;
+			far = ( far + ${asks(WIDE.slice(8, 16), "over", "farRight", "farUp")} ) * 0.0625;
+			if ( radius > ${real(SHADE.half)} && far > 0.0 && far < 1.0 ) far = far * 0.5 + ( ${asks(WIDE.slice(16), "over", "farRight", "farUp")} ) * 0.03125;
 			if ( lit < 1.0 ) {
 				// A spot in the shade may see something low past the edge of something high: the lower half of a wall past its battlements. No light comes through there.
-				far = mix( ( ${asks(WIDE.slice(0, 16), lies(kind) ? deep : `at.z - ${depth(SHADE.over)}`, "radius")} ) * 0.0625, far, lit );
+				${moved("low", lies(kind) ? depth(SHADE.sunk) : `-${depth(SHADE.over)}`)}
+				far = mix( ( ${asks(WIDE.slice(0, 16), "low", "farRight", "farUp")} ) * 0.0625, far, lit );
 				// And what the low things alone take away is taken away from the soft light of the high ones as well.
-				far = min( far, 1.0 + ( ${asks(CLOSE.slice(4, 8), deep, FINEST)} - ( ${asks(CLOSE.slice(4, 8), `at.z - ${depth(SHADE.low)}`, FINEST)} ) ) * 0.25 );
+				${moved("heads", `-${depth(SHADE.low)}`)}
+				far = min( far, 1.0 + ( ${asks(CLOSE.slice(4, 8), "deep", "right", "up")} - ( ${asks(CLOSE.slice(4, 8), "heads", "right", "up")} ) ) * 0.25 * ( 1.0 - open ) );
 			}
 			return mix( 1.0, far, strong );
 		}
 	}
-	if ( lit > 0.0 && lit < 1.0 ) lit = ( lit * 4.0 + ${asks(CLOSE.slice(4), deep, FINEST)} ) / 12.0;
+	if ( lit > 0.0 && lit < 1.0 ) lit = mix( ( deeper + ${asks(CLOSE.slice(4), "deep", "right", "up")} ) / 12.0, 1.0, open );
 	return mix( 1.0, lit, strong );
 }`;
 
@@ -147,6 +191,6 @@ export const softShadows: Patch = {
     withSunHere(shader, body ? `directLight.visible ? ${OWN} : 1.0` : `( directLight.visible && receiveShadow ) ? ${OWN} : 1.0`, body ? taken : undefined);
     if (body) lightInShade(shader);
     after(shader, "fragmentShader", "#include <shadowmap_pars_fragment>", `#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0${strength === 2 ? onHigh(kind) : onMedium(kind)}\n#endif`);
-    moveAway(shader, lies(kind) ? SHADE.still.away : SHADE.away * shadowDot(PICTURE[strength]));
+    moveAway(shader, lies(kind) ? 0 : SHADE.away * shadowDot(PICTURE[strength]));
   },
 };

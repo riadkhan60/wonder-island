@@ -6,10 +6,10 @@ import { NO_UPGRADES, STRENGTHS, type Strengths } from "@/game/config/graphics";
 import { QUALITY_PRESETS, type QualityPreset } from "@/game/config/quality";
 import { runtime } from "@/game/state/runtime";
 import { SUN_DIRECTION } from "./Sky";
-import { shadowDot, SUN_SHADOW } from "./sunShadow";
+import { SHADOW_DEPTH, shadowDot, SUN_SHADOW } from "./sunShadow";
 
 /** What the component keeps and does, as there is nobody here to draw it: its refs in their order, what it does once, and what it does for each picture. */
-const kept = vi.hoisted(() => ({ refs: [] as { current: unknown }[], effects: [] as (() => void | (() => void))[], frame: null as null | ((state: unknown) => void), quality: null as unknown, strengths: null as unknown, camera: null as unknown }));
+const kept = vi.hoisted(() => ({ refs: [] as { current: unknown }[], effects: [] as (() => void | (() => void))[], watched: [] as unknown[], frame: null as null | ((state: unknown) => void), quality: null as unknown, strengths: null as unknown, camera: null as unknown }));
 vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
   useRef: (current: unknown) => {
@@ -17,7 +17,7 @@ vi.mock("react", async (original) => ({
     kept.refs.push(ref);
     return ref;
   },
-  useEffect: (run: () => void) => void kept.effects.push(run),
+  useEffect: (run: () => void, watched: unknown) => void (kept.effects.push(run), kept.watched.push(watched)),
 }));
 vi.mock("@react-three/fiber", () => ({ useFrame: (run: (state: unknown) => void) => void (kept.frame = run), useThree: (pick: (state: unknown) => unknown) => pick({ camera: kept.camera }) }));
 vi.mock("../lib/useQuality", () => ({ useQuality: () => kept.quality }));
@@ -27,12 +27,11 @@ vi.mock("../lib/sceneWorld", () => ({ useWorldLook: () => ({ light: { sun: "#fff
 const { Lights } = await import("./Lights");
 
 /** The lights with a sun of their own, on some setting. */
-function shining(quality: QualityPreset, strengths: Strengths) {
+function shining(quality: QualityPreset, strengths: Strengths, sun = new THREE.DirectionalLight()) {
   const camera = new THREE.PerspectiveCamera();
   camera.lookAt(1, 0, 0);
-  Object.assign(kept, { refs: [], effects: [], frame: null, quality, strengths, camera });
+  Object.assign(kept, { refs: [], effects: [], watched: [], frame: null, quality, strengths, camera });
   renderToStaticMarkup(createElement(Lights));
-  const sun = new THREE.DirectionalLight();
   kept.refs[0].current = sun;
   const goes = kept.effects.map((run) => run()).filter((undo) => undo !== undefined);
   const drawn: { map: unknown; first: THREE.Vector2 }[] = [];
@@ -61,6 +60,36 @@ describe("the sun", () => {
       }
       expect(sun.target.position.distanceTo(new THREE.Vector3(x + 12, y, z))).toBeLessThan(dot);
       expect(sun.position.clone().sub(sun.target.position).distanceTo(SUN_DIRECTION.clone().multiplyScalar(SUN_SHADOW.distance))).toBeLessThan(1e-6);
+    }
+  });
+
+  it("has a picture of its own for the new soft edges, which every phone can read smoothly, and without them the one three makes, as ever", () => {
+    // Three's is 24 bits deep. An iPhone keeps that as 32, and most of them answer there only with yes or no: an edge of shade would be a stair of a few flat tones.
+    for (const [quality, strengths] of [[QUALITY_PRESETS.medium, STRENGTHS.medium], [QUALITY_PRESETS.high, STRENGTHS.medium], [QUALITY_PRESETS.high, STRENGTHS.high]] as const) {
+      const { map } = shining(quality, strengths).sun.shadow;
+      const depth = map!.depthTexture!;
+      expect([map!.width, map!.height, depth.width, depth.height]).toEqual(Array(4).fill(quality.shadowMapSize));
+      expect(depth.type).toBe(THREE.UnsignedShortType);
+      expect([depth.format, depth.compareFunction, depth.minFilter, depth.magFilter]).toEqual([THREE.DepthFormat, THREE.LessEqualCompare, THREE.LinearFilter, THREE.LinearFilter]);
+      // So deep a step is between two of its answers, in metres: far less than a spot is moved towards the sun before it asks.
+      expect(SHADOW_DEPTH / 2 ** 16).toBeLessThan((-SUN_SHADOW.bias * SHADOW_DEPTH) / 10);
+    }
+    for (const quality of [QUALITY_PRESETS.medium, QUALITY_PRESETS.high]) expect(shining(quality, { ...STRENGTHS.high, softShadows: 0 }).sun.shadow.map).toBeNull();
+  });
+
+  it("gives its picture back when it needs another one", () => {
+    const sun = new THREE.DirectionalLight();
+    const gone: unknown[] = [];
+    let seen: unknown;
+    for (const [quality, strengths] of [[QUALITY_PRESETS.medium, STRENGTHS.medium], [QUALITY_PRESETS.high, STRENGTHS.high], [QUALITY_PRESETS.high, NO_UPGRADES], [QUALITY_PRESETS.high, STRENGTHS.high]] as const) {
+      const before = sun.shadow.map;
+      shining(quality, strengths, sun);
+      expect(gone).toEqual(before ? [before] : []);
+      // It is looked at again only where something has changed.
+      expect(kept.watched[0]).not.toEqual(seen);
+      seen = kept.watched[0];
+      gone.length = 0;
+      sun.shadow.map?.addEventListener("dispose", ({ target }) => void gone.push(target));
     }
   });
 

@@ -12,9 +12,9 @@ const length = (vector: readonly number[]) => Math.hypot(...vector);
 const saturate = (value: number) => clamp(value, 0, 1);
 const dot = (one: readonly number[], other: readonly number[]) => one.reduce((sum, part, i) => sum + part * other[i], 0);
 const fract = (x: number) => x - Math.floor(x);
-const { max, min, abs, sqrt, exp, sin, pow } = Math;
+const { max, min, abs, sign, sqrt, exp, sin, pow } = Math;
 const vec = (...parts: number[]) => parts;
-const KNOWN = { smoothstep, step, mix, length, dot, clamp, saturate, fract, max, min, abs, sqrt, exp, sin, pow, vec2: vec, vec3: vec };
+const KNOWN = { smoothstep, step, mix, length, dot, clamp, saturate, fract, max, min, abs, sign, sqrt, exp, sin, pow, vec2: vec, vec3: vec };
 
 /** What a name in a shader may stand for: a number, a vector as a list of numbers, or a vector by those of its parts that are asked for, such as `x` or `xy`. */
 export type ShaderValue = number | readonly number[] | Readonly<Record<string, number | readonly number[]>>;

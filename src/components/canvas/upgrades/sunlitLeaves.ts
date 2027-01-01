@@ -21,7 +21,7 @@ import type { Surface } from "../lib/surfaces";
 import { SHADOW_DEPTH } from "../world/sunShadow";
 import { CLUSTERS, NEEDLES } from "./leafPicture";
 import { after, cornerIsMade, isMade, withMarks } from "./marks";
-import { asks, FEW } from "./softEdges";
+import { asks, FEW, sunLook } from "./softEdges";
 
 /** What is thin, by what it is made of. */
 const LUMP: readonly Surface[] = ["crown", "needle"];
@@ -85,10 +85,11 @@ float sunBehind( sampler2DShadow shadowMap, vec3 at ) {
 	if ( rim > 0.5 || at.z < 0.0 || at.z > 1.0 ) return 1.0;${
     strength === 1
       ? `
-	return mix( 1.0, texture( shadowMap, at ), 1.0 - smoothstep( 0.45, 0.5, rim ) );`
+	return mix( 1.0, ${sunLook("at")}, 1.0 - smoothstep( 0.45, 0.5, rim ) );`
       : `
-	vec2 one = 1.0 / directionalLightShadows[ 0 ].shadowMapSize, aside = vec2( 0.0 ), down = vec2( 0.0 );
-	return mix( 1.0, ( ${asks(FEW, "at.z", "6.0")} ) * 0.2, 1.0 - smoothstep( 0.45, 0.5, rim ) );`
+	vec2 dots = 6.0 / directionalLightShadows[ 0 ].shadowMapSize;
+	vec3 right = vec3( dots.x, 0.0, 0.0 ), up = vec3( 0.0, dots.y, 0.0 );
+	return mix( 1.0, ( ${asks(FEW, "at", "right", "up")} ) * 0.2, 1.0 - smoothstep( 0.45, 0.5, rim ) );`
   }
 }
 #endif`;

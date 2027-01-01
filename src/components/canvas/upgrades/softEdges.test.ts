@@ -55,11 +55,7 @@ describe("the places round a spot at which the shade is asked for", () => {
 });
 
 describe("the question put to the picture of the shadows", () => {
-  it("is asked once for each place, so many dots away from the spot and as deep as is said", () => {
-    const text = asks([[0.5, -0.25], [-1, 0]], "at.z - 0.5", "radius");
-    expect(text.match(/texture\( shadowMap,/g)).toHaveLength(2);
-    expect(text).toBe(
-      "texture( shadowMap, vec3( at.xy + vec2( 0.500, -0.250 ) * ( one * radius ) + ( 0.500 * aside + -0.250 * down ), at.z - 0.5 ) ) + texture( shadowMap, vec3( at.xy + vec2( -1.000, 0.000 ) * ( one * radius ) + ( -1.000 * aside + 0.000 * down ), at.z - 0.5 ) )",
-    );
+  it("is asked once for each place, so far along the one way and the other from the spot as the place lies", () => {
+    expect(asks([[0.5, -0.25], [-1, 0]], "deep", "right", "up")).toBe("texture( shadowMap, deep + 0.500 * right + -0.250 * up ) + texture( shadowMap, deep + -1.000 * right + 0.000 * up )");
   });
 });

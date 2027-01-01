@@ -9,6 +9,7 @@ import { useQuality } from "../lib/useQuality";
 import { useUpgrades } from "../lib/useUpgrades";
 import { ShadeTops } from "../upgrades/shadeTops";
 import { SUN_DIRECTION } from "./Sky";
+import { sunPicture } from "./sunPicture";
 import { shadowDot, SUN_SHADOW } from "./sunShadow";
 
 // The shadow camera's own sideways and upward axes, used to move it in whole texels.
@@ -27,6 +28,7 @@ export function Lights({ shadows = true }: { shadows?: boolean }) {
   const { light } = useWorldLook();
   const sun = useRef<THREE.DirectionalLight>(null);
   const { softShadows } = useUpgrades();
+  const softer = softShadows > 0;
   const tops = useRef<ShadeTops | null>(null);
   const camera = useThree((state) => state.camera);
 
@@ -35,9 +37,9 @@ export function Lights({ shadows = true }: { shadows?: boolean }) {
     if (!light) return;
     const shadow = light.shadow;
     shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
-    // A new size needs a fresh shadow map.
+    // Another size or another kind needs a fresh shadow map. Where there is none, three makes one.
     shadow.map?.dispose();
-    shadow.map = null;
+    shadow.map = softer ? sunPicture(quality.shadowMapSize) : null;
     const frustum = shadow.camera;
     const { extent, bias, normalBias, radius, distance, near } = SUN_SHADOW;
     frustum.left = -extent;
@@ -50,7 +52,7 @@ export function Lights({ shadows = true }: { shadows?: boolean }) {
     shadow.bias = bias;
     shadow.normalBias = normalBias;
     shadow.radius = radius;
-  }, [quality.shadowMapSize]);
+  }, [quality.shadowMapSize, softer]);
 
   // On High the edge of a shade is softer the higher up the thing is that throws it.
   useEffect(() => {
