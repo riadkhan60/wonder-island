@@ -100,7 +100,10 @@ const runsOf = (count: number, share: number): number => (share > 0 ? Math.ceil(
 function wanted({ count, trees }: Grove, eye: THREE.Vector3, { planes }: THREE.Frustum, reach: Reach, take: (tree: number, first: number, runs: number) => void): void {
   for (let tree = 0; tree < count; tree++) {
     const at = tree * TREE;
-    const [x, y, z, radius] = [trees[at], trees[at + 1], trees[at + 2], trees[at + 3] + EDGE];
+    const x = trees[at];
+    const y = trees[at + 1];
+    const z = trees[at + 2];
+    const radius = trees[at + 3] + EDGE;
     const distance = Math.hypot(x - eye.x, y - eye.y, z - eye.z);
     if (distance >= reach.last) continue;
     let seen = true;
