@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { Shader } from "../lib/look";
 import { SURFACE_ROOM, SURFACES } from "../lib/surfaces";
-import { after, isMade, withMarks } from "./marks";
+import { after, cornerIsMade, isMade, withMarks } from "./marks";
 
 const shader = (): Shader => ({ uniforms: {}, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader }) as unknown as Shader;
 const times = (text: string, what: string) => text.split(what).length - 1;
@@ -52,5 +52,10 @@ describe("the question what something is made of", () => {
     const asked = isMade("bark", "wood");
     const holds = new Function("vMade", "abs", `return ${asked};`) as (made: number, abs: (x: number) => number) => boolean;
     SURFACES.forEach((name, number) => expect(holds(number, Math.abs), name).toBe(name === "bark" || name === "wood"));
+  });
+
+  it("can be asked about a corner as well, whatever else is written beside its surface", () => {
+    const holds = new Function("made", "abs", "mod", `return ${cornerIsMade("bark", "wood")};`) as (made: { x: number }, abs: (x: number) => number, mod: (a: number, b: number) => number) => boolean;
+    for (const beside of [0, 3, 40]) SURFACES.forEach((name, number) => expect(holds({ x: number + beside * SURFACE_ROOM }, Math.abs, (a, b) => a % b), name).toBe(name === "bark" || name === "wood"));
   });
 });
