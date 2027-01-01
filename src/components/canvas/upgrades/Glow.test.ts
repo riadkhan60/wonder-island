@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorldId } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
+import { hasWorked } from "../lib/background";
 import { ball, madeOf, part } from "../lib/geometry";
 import { propMaterial } from "../lib/materials";
 import { Glow } from "./Glow";
@@ -82,6 +83,8 @@ describe("the glow", () => {
     vi.advanceTimersByTime(5000);
     expect(search.mock.calls.length).toBeGreaterThanOrEqual(4);
     expect(search.mock.calls.length).toBeLessThanOrEqual(6);
+    // A device that is slow with that will be slow for ever, and is to have an easier picture: nothing is being got ready any more.
+    expect(hasWorked(4000)).toBe(false);
     down();
     expect(back).toHaveBeenCalledOnce();
     const before = search.mock.calls.length;

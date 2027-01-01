@@ -25,6 +25,7 @@ export function Halos({ strength, place }: { strength: number; place: WorldId | 
           const later = setTimeout(look, AGAIN);
           stop = () => clearTimeout(later);
         },
+        { upkeep: true },
       );
     };
     look();

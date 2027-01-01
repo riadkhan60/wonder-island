@@ -2,9 +2,12 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { World } from "@/game/world/types";
 import { finish } from "../lib/background";
+import { HOVERS } from "../lib/hovers";
 import { dress, type Kind } from "../lib/look";
 import { SURFACES, type Surface } from "../lib/surfaces";
 import { bareGround, standingHere } from "./bare";
+import { grassMaterial } from "./blades";
+import { leafMaterial } from "./leafCards";
 
 /** An island of nothing but ground, on which a test lays what it likes. */
 const island = (more: Partial<World> = {}): World =>
@@ -108,6 +111,11 @@ describe("where no grass grows", () => {
     expect(laid(low(), "scenery").at(0, 0)).toBe(true);
   });
 
+  it("is not even at a single corner of a plant that lies on the ground", () => {
+    const bare = laid(marked(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2).translate(0, 1.05, 0), "petal"), "scenery");
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]) expect(bare.at(x, z), `${x} ${z}`).toBe(false);
+  });
+
   it("is under a leaf that something was made of: a bed, a roof or a saucer for a drop of dew", () => {
     for (const surface of ["leaf", "petal", "crown", "moss"] as const) expect(laid(marked(box(1, 0.2, 1, 0, 1.1, 0), surface), "prop").at(0, 0), surface).toBe(true);
   });
@@ -181,6 +189,18 @@ describe("where no grass grows", () => {
     for (const work = bareGround(island(), scene); !work.next().done; ) steps++;
     expect(steps).toBeGreaterThan(20);
   });
+
+  it("is found out in short steps also where one thing has very many triangles, and none of them is in the way", () => {
+    const stepsFor = (triangles: number) => {
+      const meadow = marked(new THREE.PlaneGeometry(1, 1, triangles / 200, 100), "petal");
+      const scene = new THREE.Scene().add(new THREE.Mesh(meadow, of("scenery")));
+      let steps = 0;
+      for (const work = bareGround(island(), scene); !work.next().done; ) steps++;
+      return steps;
+    };
+    // The airfield has one of more than ninety thousand.
+    expect(stepsFor(90_000) - stepsFor(1000)).toBeGreaterThanOrEqual(20);
+  });
 });
 
 describe("what is built on an island", () => {
@@ -205,5 +225,28 @@ describe("what is built on an island", () => {
     expect(standingHere(scene)).toBe(two);
     scene.remove(stones);
     expect(standingHere(scene)).toBe(one);
+  });
+
+  it("is nothing that only hovers there for a while, like the sparkles of a star: they come and go all the time, and the grass would be sown anew with each of them", () => {
+    const scene = new THREE.Scene();
+    const sparkles = new THREE.InstancedMesh(box(0.1, 0.1, 0.1, 0, 1.1, 0), of("light"), 40);
+    sparkles.userData = HOVERS;
+    scene.add(new THREE.Mesh(box(1, 1, 1, 9, 0, 0), of("prop")), sparkles);
+    const here = standingHere(scene);
+    sparkles.visible = false;
+    expect(standingHere(scene)).toBe(here);
+    sparkles.visible = true;
+    expect(bareWith([sparkles]).at(0, 0)).toBe(false);
+  });
+
+  it("is neither the grass itself nor the leaves on the trees, which are there a little later than all else", () => {
+    const scene = new THREE.Scene().add(new THREE.Mesh(box(1, 1, 1, 9, 0, 0), of("prop")));
+    const here = standingHere(scene);
+    for (const material of [grassMaterial, leafMaterial]) {
+      const grown = new THREE.Mesh(box(1, 0.2, 1, 0, 1.1, 0), material);
+      scene.add(grown);
+      expect(standingHere(scene), material.name).toBe(here);
+      expect(bareWith([grown]).at(0, 0), material.name).toBe(false);
+    }
   });
 });

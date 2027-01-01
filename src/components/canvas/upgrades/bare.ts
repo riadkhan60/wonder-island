@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { MAT_RADIUS } from "@/game/logic/minigames";
 import { poolAt } from "@/game/world/pools";
 import type { Point2, World } from "@/game/world/types";
+import type { HOVERS } from "../lib/hovers";
 import { kindOf } from "../lib/look";
 import { SURFACES, SURFACE_ROOM, type Surface } from "../lib/surfaces";
 
@@ -21,9 +22,10 @@ const UNDER = 0.03;
 const REACHES = 0.2;
 /** The points of a thing that are looked at lie no further apart than this. */
 const APART = 0.16;
-/** So many of them are looked at in one step of the work, and so many cells are walked through. */
+/** So many of them are looked at in one step of the work, so many cells are walked through, and so many triangles sorted. */
 const AT_ONCE = 1500;
 const WALKED = 20_000;
+const SORTED = 4000;
 /** What stands in the ground and goes on up to here at the least, in metres, is a wall: a path has none, and a fence has gaps. */
 const WALL = 0.7;
 /** What walls shut in is the inside of something if so much of it has a roof, and a yard if not. */
@@ -41,6 +43,9 @@ const isPlant = SURFACES.map((surface) => (PLANTS as readonly string[]).includes
 
 /** Water that runs over the land: it has a material of its own, and grass keeps out of it as well. */
 const RUNNING = ["brook", "sky-pool", "falls"];
+
+/** What the new look itself lets grow there, by its materials, as soon as all else is there. */
+const OWN = ["grass", "leaves"];
 
 export interface Bare {
   /** True where a tuft would grow through something, or hide what is to be found. */
@@ -60,12 +65,13 @@ function* keptFree({ stars, hunt, job, mission, npcs, chimes, music, signpost, h
   if (drive) yield [drive.bay, ROOM.cart];
 }
 
-/** Whether a mesh is drawn just now, and is something that was built or laid down. */
+/** Whether a mesh is drawn just now, and is something that was built or laid down: nobody's body, and no sparkle that is there for a moment. */
 function isBuilt(thing: THREE.Object3D): thing is THREE.Mesh {
   const { material, geometry } = thing as THREE.Mesh;
   if (!(thing as THREE.Mesh).isMesh || Array.isArray(material) || !geometry.attributes.position) return false;
+  if ((thing.userData as Partial<typeof HOVERS>).hovers) return false;
   const kind = kindOf(material);
-  if (kind === undefined ? !RUNNING.includes(material.name) : kind === "ground" || kind === "body") return false;
+  if (kind === undefined ? !RUNNING.includes(material.name) : kind === "ground" || kind === "body" || OWN.includes(material.name)) return false;
   for (let over: THREE.Object3D | null = thing; over; over = over.parent) if (!over.visible) return false;
   return true;
 }
@@ -80,20 +86,26 @@ export function standingHere(scene: THREE.Object3D): number {
 }
 
 /** The corners of all triangles of a thing that the eye sees and that are not part of a plant. */
-function solidCorners({ geometry, material }: THREE.Mesh): Uint32Array {
+function* solidCorners({ geometry, material }: THREE.Mesh): Generator<void, Uint32Array> {
   const { index, drawRange, attributes } = geometry;
   const growing = kindOf(material as THREE.Material) === "scenery";
   const { position, made, traits } = attributes;
   const last = Math.min(drawRange.start + drawRange.count, index ? index.count : position.count);
-  const corners: number[] = [];
+  const corners = new Uint32Array(Math.max(0, last - drawRange.start));
+  let known = 0;
   for (let k = drawRange.start; k + 2 < last; k += 3) {
+    if ((k - drawRange.start) % (SORTED * 3) === SORTED * 3 - 3) yield;
     const [a, b, c] = index ? [index.getX(k), index.getX(k + 1), index.getX(k + 2)] : [k, k + 1, k + 2];
     const surface = made ? made.getX(a) % SURFACE_ROOM : 0;
     // What nobody has told of is a plant if it sways in the wind.
     const grows = growing && (surface > 0 ? isPlant[surface] : traits !== undefined && traits.getY(a) + traits.getY(b) + traits.getY(c) !== 0);
-    if (!grows) corners.push(a, b, c);
+    if (grows) continue;
+    corners[known] = a;
+    corners[known + 1] = b;
+    corners[known + 2] = c;
+    known += 3;
   }
-  return Uint32Array.from(corners);
+  return corners.subarray(0, known);
 }
 
 /** Looks over an island, as it is drawn just now, for the places where no grass may grow. */
@@ -149,7 +161,7 @@ export function* bareGround(world: World, scene: THREE.Object3D): Generator<void
   const [stands, copy] = [new THREE.Matrix4(), new THREE.Matrix4()];
   const [p, q, r] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   for (const thing of things) {
-    const corners = solidCorners(thing);
+    const corners = yield* solidCorners(thing);
     yield;
     if (corners.length === 0) continue;
     const { position } = thing.geometry.attributes;

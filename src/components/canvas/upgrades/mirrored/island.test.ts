@@ -57,7 +57,7 @@ beforeEach(async () => {
 });
 
 /** Work in the background, done at once. */
-const atOnce = (turn: () => boolean, done?: () => void) => {
+const atOnce: typeof inBackground = (turn, done) => {
   while (!turn());
   done?.();
   return () => undefined;
@@ -392,6 +392,16 @@ describe("the island in the water", () => {
     await goAbout(2);
     expect(begun).toBe(first + 1);
     island.dispose();
+  });
+
+  it("is being got ready till it is there for the first time, and after that only kept up: a device that is slow with that is slow", async () => {
+    const scene = new THREE.Scene().add(ground(), thing(-3, 0));
+    const background = vi.fn(atOnce);
+    const { goOn } = start(scene, 20_000, background);
+    await goOn(2);
+    scene.add(thing(-4, 6));
+    await goOn(2);
+    expect(background.mock.calls.map(([, , kind]) => (kind as { upkeep?: boolean } | undefined)?.upkeep)).toEqual([false, true]);
   });
 
   it("leaves it at the sky where the browser cannot make light copies, and does not try again and again", async () => {

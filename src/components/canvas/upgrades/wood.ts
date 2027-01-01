@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import { sceneryMaterial } from "../lib/materials";
+import { sendPart } from "../lib/sendPart";
 import { groveOf, listed, REACH, roomy, SHADE, thinner, type Grove, type Reach, type Stand } from "./grove";
 import { cardGeometry, cardsTexture, leafMaterial, leafShadeMaterial, leafUniforms, shadeUniforms, treesTexture } from "./leafCards";
 import { coatUniforms } from "./leafCoat";
@@ -60,10 +61,7 @@ class Drawn {
     const { count, changed } = listed(this.runs, this.grove, eye, sight, this.reach);
     this.cards = count * RUN;
     if (!changed) return;
-    const run = this.mesh.geometry.attributes.run as THREE.InstancedBufferAttribute;
-    run.clearUpdateRanges();
-    run.addUpdateRange(0, count * 2);
-    run.needsUpdate = true;
+    sendPart(this.mesh.geometry.attributes.run as THREE.InstancedBufferAttribute, 0, count * 2);
   }
 }
 

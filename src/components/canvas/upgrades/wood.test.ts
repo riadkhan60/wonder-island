@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { OnTheChip } from "@/test/chip";
 import { finish } from "../lib/background";
 import { at, ball, madeOf, paint } from "../lib/geometry";
 import { sceneryMaterial } from "../lib/materials";
@@ -104,16 +105,17 @@ describe("the leaves of all trees of an island", () => {
   it("are sent to the graphics card again only when the list is another", () => {
     const grown = wood(2, trees([0, 8], [0, 20]));
     const run = grown.meshes[0].geometry.attributes.run as THREE.InstancedBufferAttribute;
+    const listed = () => ((grown.meshes[0].geometry as THREE.InstancedBufferGeometry).instanceCount / RUN) * 2;
+    const chip = new OnTheChip(run);
     const eye = camera();
     grown.look(eye);
-    const sent = run.version;
+    expect(chip.draw()).toBe(listed());
     grown.look(eye);
-    expect(run.version).toBe(sent);
-    // Past the first tree, of which nothing is to be seen now.
+    expect(chip.draw()).toBe(0);
+    // Past the first tree, of which nothing is to be seen now: and no more of the list is sent than there is.
     grown.look(camera(0, 12));
-    expect(run.version).toBeGreaterThan(sent);
-    // And no more of it than there is.
-    expect(run.updateRanges).toEqual([{ start: 0, count: ((grown.meshes[0].geometry as THREE.InstancedBufferGeometry).instanceCount / RUN) * 2 }]);
+    expect(chip.draw()).toBe(listed());
+    expect(chip.numbers).toEqual(Array.from(run.array));
   });
 
   it("throw shadows only while the sun looks, and only where it looks", () => {

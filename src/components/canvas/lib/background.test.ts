@@ -89,6 +89,20 @@ describe("work done a step at a time", () => {
     expect(hasWorked(3000)).toBe(false);
   });
 
+  it("says nothing of upkeep, which goes on for as long as the game does: a device has to keep up with that as well", () => {
+    vi.useFakeTimers();
+    // Long after whatever the other tests have done.
+    vi.advanceTimersByTime(600_000);
+    let turns = 0;
+    inBackground(() => ++turns === 3, undefined, { upkeep: true });
+    vi.runAllTimers();
+    expect(turns).toBe(3);
+    expect(hasWorked(3000)).toBe(false);
+    inBackground(() => true);
+    vi.runAllTimers();
+    expect(hasWorked(3000)).toBe(true);
+  });
+
   it("stops a task the browser has already been given from doing anything", async () => {
     const tasks: (() => void)[] = [];
     vi.stubGlobal("scheduler", {

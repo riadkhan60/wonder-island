@@ -11,6 +11,7 @@ import * as THREE from "three";
 import { lerp, smoothstep } from "@/game/core/math";
 import { SUN } from "@/game/world/light";
 import { BLOB_SHADOW_LIFT, blobSize } from "../lib/materials";
+import { sendPart } from "../lib/sendPart";
 import type { WorldLook } from "../worlds/types";
 import { after } from "./marks";
 
@@ -92,7 +93,9 @@ export class SoftSpots {
   private readonly soft: THREE.BufferAttribute;
   private readonly laid: readonly Laid[];
   private count = 0;
-  private changed = false;
+  /** The first and the last spot that was laid anew for this picture. */
+  private first = Infinity;
+  private last = -1;
 
   constructor(
     shade: THREE.ColorRepresentation,
@@ -145,7 +148,8 @@ diffuseColor.a *= softly;`,
   /** Starts a picture, with nobody there yet. Whoever is laid in the same order as before and has not moved costs nothing. */
   begin(): void {
     this.count = 0;
-    this.changed = false;
+    this.first = Infinity;
+    this.last = -1;
   }
 
   /** Lays the spot of somebody at a place, turned as they are, and as big a share of its size as they have `grown` to yet. */
@@ -167,7 +171,8 @@ diffuseColor.a *= softly;`,
     was.z = z;
     was.yaw = yaw;
     was.grown = grown;
-    this.changed = true;
+    this.first = Math.min(this.first, i);
+    this.last = i;
     this.spread(i * CORNERS, was as Laid & { floorAt: FloorAt; size: SpotSize });
   }
 
@@ -223,9 +228,11 @@ diffuseColor.a *= softly;`,
   end(): void {
     this.mesh.visible = this.count > 0;
     this.mesh.geometry.setDrawRange(0, this.count * ROUND.length * 3);
-    if (!this.changed) return;
-    this.position.needsUpdate = true;
-    this.soft.needsUpdate = true;
+    if (this.last < 0) return;
+    const start = this.first * CORNERS * 3;
+    const numbers = (this.last + 1) * CORNERS * 3 - start;
+    sendPart(this.position, start, numbers);
+    sendPart(this.soft, start, numbers);
   }
 
   dispose(): void {

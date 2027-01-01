@@ -77,6 +77,7 @@ function Grown({ strength, most }: { strength: 1 | 2; most: number }) {
             }
             invalidate();
           },
+          { upkeep: grown.current !== null },
         );
         work.current = { stands, stop };
       }

@@ -8,6 +8,7 @@
  */
 import * as THREE from "three";
 import { clamp } from "@/game/core/math";
+import { sendPart } from "../lib/sendPart";
 import { chance, newPlace, type Turf } from "./turf";
 
 /** How long and wide a square is, in metres. */
@@ -236,6 +237,7 @@ export class Meadow {
     while (this.needed(this.thin) > this.most) this.thin = Math.max(0, this.thin - FINELY);
 
     const list = this.sown.array;
+    let same = Infinity;
     this.count = 0;
     for (let row = 0; row < away.length; row++) {
       if (away[row] < 0) continue;
@@ -245,15 +247,19 @@ export class Meadow {
         // One without any grass is left out.
         if (grassy[first + bunch + 1] === grassy[first + bunch]) continue;
         const at = this.count++ * 4;
+        const x = list[at];
+        const z = list[at + 1];
+        const from = list[at + 2];
+        const was = list[at + 3];
         list[at] = squares[row * 2] * SQUARE;
         list[at + 1] = squares[row * 2 + 1] * SQUARE;
         list[at + 2] = row * TUFTS + bunch * BUNCH;
         list[at + 3] = up;
+        if (at < same && (list[at] !== x || list[at + 1] !== z || list[at + 2] !== from || list[at + 3] !== was)) same = at;
       }
     }
-    this.sown.clearUpdateRanges();
-    this.sown.addUpdateRange(0, this.count * 4);
-    this.sown.needsUpdate = true;
+    // While nobody moves it is the same list in every picture.
+    if (same < Infinity) sendPart(this.sown, same, this.count * 4 - same);
   }
 
   dispose(): void {

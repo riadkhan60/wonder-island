@@ -26,7 +26,7 @@ export function finish<T>(work: Iterator<unknown, T, undefined>): T {
 
 /** When a turn was last taken, by `performance.now()`. */
 let lastTurn = -Infinity;
-/** Whether any such work has gone on within the last so many milliseconds: then the pictures may have been slower than the device makes them. */
+/** Whether anything has been got ready this way within the last so many milliseconds: then the pictures may have been slower than the device makes them. */
 export const hasWorked = (within: number): boolean => performance.now() - lastTurn < within;
 
 /** The browser's scheduler, where it has one. */
@@ -42,10 +42,14 @@ interface Scheduler {
  * `done`. Each turn should take a few milliseconds at most. Gives a way to
  * stop before then.
  *
+ * `upkeep` is what goes on for as long as the game does, like looking round
+ * every second for what has come or gone: `hasWorked` says nothing of it, as
+ * pictures that are slow with it will be slow for ever.
+ *
  * Not at the browser's background priority: that waits for the page to have
  * nothing else to do, which a page busy drawing every frame may never have.
  */
-export function inBackground(turn: () => boolean, done?: () => void): () => void {
+export function inBackground(turn: () => boolean, done?: () => void, { upkeep = false } = {}): () => void {
   const stopping = new AbortController();
   const { signal } = stopping;
   const scheduler = (globalThis as { scheduler?: Partial<Scheduler> }).scheduler;
@@ -59,7 +63,7 @@ export function inBackground(turn: () => boolean, done?: () => void): () => void
   };
   const take = () => {
     if (signal.aborted) return;
-    lastTurn = performance.now();
+    if (!upkeep) lastTurn = performance.now();
     if (turn()) done?.();
     else next();
   };

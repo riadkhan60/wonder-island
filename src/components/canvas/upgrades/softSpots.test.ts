@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { shadowFloor } from "@/game/logic/aloft";
 import { WORLD_IDS } from "@/game/world/types";
 import { getWorld } from "@/game/world/worlds";
+import { OnTheChip } from "@/test/chip";
 import { defined, given, resolved, worksOut } from "@/test/glsl";
 import { BLOB_SHADOW_LIFT, blobSize } from "../lib/materials";
 import { SUN_DIRECTION } from "../world/Sky";
@@ -255,6 +256,24 @@ describe("the soft spots of everybody", () => {
     // However slowly he goes, it goes with him.
     for (let i = 1; i <= 200; i++) picture({ x: 1.05 + i * 0.0004, y: 2.3, z: 3 }, 0.3, 0.5);
     expect(drawn(spots)[0][0].at.x).toBeCloseTo(1.13, 2);
+  });
+
+  it("hand on only the spots from the first that was laid anew to the last", () => {
+    const spots = new SoftSpots("#224466");
+    const lists = ["position", "soft"].map((name) => spots.mesh.geometry.getAttribute(name) as THREE.BufferAttribute);
+    const chips = lists.map((list) => new OnTheChip(list));
+    const sent: number[] = [];
+    for (let i = 0; i < 40; i++) {
+      spots.begin();
+      // Ten of them: the third walks all the time, the sixth now and then, and after the last picture but ten everybody stands.
+      for (let who = 0; who < 10; who++) spots.lay(hill, { x: who * 3 + (who === 2 ? Math.min(i, 30) * 0.1 : who === 5 ? Math.floor(Math.min(i, 30) / 10) : 0), y: 4, z: 2 }, 0, FEET);
+      spots.end();
+      sent.push(chips[0].draw());
+      expect(chips[1].draw(), `picture ${i}`).toBe(sent[i]);
+      chips.forEach(({ numbers }, k) => expect(numbers.slice(0, 270), `picture ${i}`).toEqual(Array.from(lists[k].array.slice(0, 270))));
+    }
+    // A spot has nine corners of three numbers each.
+    expect([0, 1, 9, 10, 20, 30, 31, 39].map((i) => sent[i] / 27)).toEqual([10, 1, 1, 4, 4, 4, 0, 0]);
   });
 
   it("look up to the sky, all eight triangles of each", () => {

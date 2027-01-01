@@ -18,7 +18,7 @@ const set = vi.hoisted(() => ({
   frame: null as null | ((state: { camera: THREE.Camera; scene: THREE.Scene }, delta: number) => void),
   cleanUps: [] as (() => void)[],
   game: { minigame: null as unknown, activity: null as unknown },
-  waiting: [] as { all: () => void; stopped: boolean }[],
+  waiting: [] as { all: () => void; stopped: boolean; upkeep: boolean }[],
   stands: 1,
   overs: 0,
   green: true,
@@ -51,8 +51,8 @@ vi.mock("../lib/background", () => ({
     while (!work.next().done);
     return true;
   },
-  inBackground: (turn: () => boolean, done: () => void) => {
-    const own = { all: () => void (turn() && done()), stopped: false };
+  inBackground: (turn: () => boolean, done: () => void, { upkeep = false } = {}) => {
+    const own = { all: () => void (turn() && done()), stopped: false, upkeep };
     set.waiting.push(own);
     return () => {
       own.stopped = true;
@@ -143,6 +143,12 @@ describe("the grass of an island", () => {
     expect(most[1]).toBeGreaterThan(5_000);
   });
 
+  it("is something that is being got ready till it is there for the first time", () => {
+    show(STRENGTHS.high);
+    picture();
+    expect(set.waiting.map(({ upkeep }) => upkeep)).toEqual([false]);
+  });
+
   it("is sown between the pictures once what lies on the ground is known, a little in each", () => {
     show(STRENGTHS.high);
     picture();
@@ -189,6 +195,8 @@ describe("the grass of an island", () => {
     set.stands = 2;
     for (let i = 0; i < 100; i++) picture();
     expect(set.waiting).toHaveLength(1);
+    // The grass is there by then: a device that is slow with this is slow, and not only getting ready.
+    expect(set.waiting[0].upkeep).toBe(true);
     work();
     expect([set.overs, meadows.length, meadows[0].anew]).toEqual([2, 1, 1]);
     for (let i = 0; i < 300; i++) picture();

@@ -266,6 +266,7 @@ export class IslandInWater {
           this.busy = false;
           this.ready = true;
         },
+        { upkeep: this.ready },
       );
     });
   }

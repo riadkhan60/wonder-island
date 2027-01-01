@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { OnTheChip } from "@/test/chip";
 import { BUNCH, BUNCHES, Meadow, REACH, ROWS, SOWINGS, SOWN, SQUARE, TUFTS, thickness } from "./meadow";
 import type { Place, Turf } from "./turf";
 
@@ -255,6 +256,32 @@ describe("the meadow round Milo", () => {
     expect(meadow.picture.image.data).toBe(data);
     expect(meadow.sown.array).toBe(array);
     expect(meadow.sown.meshPerAttribute).toBe(BUNCH);
+  });
+
+  it("hands on the list of what is drawn only from where it is another one than before: nothing at all while nobody moves", () => {
+    const meadow = new Meadow(lawn().turf, REACH[1], 400);
+    const chip = new OnTheChip(meadow.sown);
+    grown(meadow, milo(0, 0), camera([0, 6, -8], [0, 1, 0]));
+    for (let i = 0; i < 400; i++) meadow.look(camera([0, 6, -8], [0, 1, 0]), milo(0, 0), 1 / 60);
+    chip.draw();
+    let [sent, still, less] = [0, 0, 0];
+    for (let i = 0; i < 600; i++) {
+      // He walks for a while, turns round, and stands.
+      const [x, turn] = [Math.min(i, 200) * 0.05, Math.max(0, Math.min(i, 400) - 200) * 0.01];
+      while (meadow.sow(x, 0, 50));
+      meadow.look(camera([x - Math.sin(turn) * 8, 6, -Math.cos(turn) * 8], [x, 1, 0]), milo(x, 0), 1 / 60);
+      const now = chip.draw();
+      const drawn = meadow.count * 4;
+      expect(chip.numbers.slice(0, drawn), `picture ${i}`).toEqual(Array.from(meadow.sown.array.slice(0, drawn)));
+      expect(now).toBeLessThanOrEqual(drawn);
+      sent += now;
+      if (now > 0 && now < drawn) less++;
+      if (i >= 480) still += now;
+    }
+    expect(still).toBe(0);
+    expect(sent).toBeGreaterThan(0);
+    // Most of what is sent is not all of it.
+    expect(less).toBeGreaterThan(100);
   });
 
   it("is sown anew when something else lies on the ground", () => {

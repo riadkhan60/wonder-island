@@ -1,10 +1,11 @@
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { triangles } from "@/test/models";
 import { finish } from "../lib/background";
 import { at, ball, box, cone, cylinder, madeAt, madeOf, merge, paint, paintGradient } from "../lib/geometry";
 import { withSimpleShadow } from "../lib/shadows";
 import { SURFACES } from "../lib/surfaces";
+import { LANDMARK_PIECES } from "../worlds/castle/landmarks";
 import { withShade } from "../worlds/castle/shade";
 import { buildFrostTree } from "../worlds/snow/models";
 import { NEEDLES } from "./leafPicture";
@@ -246,6 +247,29 @@ describe("the work of finding places for leaves", () => {
       expect(read).toBeLessThan(2500);
     }
     expect(turns).toBeGreaterThan(60);
+  });
+
+  it("asks of each place only what is near it, also in a maze of hundreds of hedges full of flowers", () => {
+    const maze = LANDMARK_PIECES.maze();
+    const asked = [vi.spyOn(THREE.Box3.prototype, "containsPoint"), vi.spyOn(THREE.Vector3.prototype, "distanceToSquared")];
+    const most = [0, 0];
+    const all = [0, 0];
+    let leaves: Leaves | null = null;
+    for (const work = leavesOf(maze); !leaves; ) {
+      asked.forEach((spy) => spy.mockClear());
+      const step = work.next();
+      if (step.done) leaves = step.value;
+      asked.forEach(({ mock }, i) => {
+        most[i] = Math.max(most[i], mock.calls.length);
+        all[i] += mock.calls.length;
+      });
+    }
+    asked.forEach((spy) => spy.mockRestore());
+    const many = leaves.cards.length / CARD_NUMBERS;
+    expect(many).toBeGreaterThan(10_000);
+    for (const calls of most) expect(calls).toBeLessThan(8000);
+    // If each asked all there is, it would be 64,000 for every leaf.
+    for (const calls of all) expect(calls / many).toBeLessThan(600);
   });
 
   it("does not look at what stands far from every crown", () => {
