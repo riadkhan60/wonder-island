@@ -5,6 +5,7 @@ import { PATHS, PATH_HALF_WIDTH } from "@/game/world/garden/sites";
 import { pathsDistance } from "@/game/world/curves";
 import { terrainHeight } from "@/game/world/garden/terrain";
 import { bounds, corners, triangles } from "@/test/models";
+import { strokes } from "@/test/strokes";
 import { buildClover, buildFlowerHead, buildGrassClump, buildPavingStone, buildReed, buildRock, buildStem, buildTuft, SWAY } from "./models";
 import { layPaving, placeGrass, placeHead, placePaving, placeStem } from "./placing";
 
@@ -108,6 +109,10 @@ describe("the grass, the reeds and what lies between them", () => {
 
 describe("the paving stones", () => {
   const stones = layPaving();
+
+  it("are each a stone by itself: none is painted with the rows and joints of a wall", () => {
+    for (const { size } of stones.slice(0, 20)) expect(strokes(buildPavingStone(), [size, 1, size]).map(({ picture }) => picture)).not.toContain("stone");
+  });
 
   it("lie all along the paths, on dry land and never one on another", () => {
     expect(stones.length).toBeGreaterThan(200);

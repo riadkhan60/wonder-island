@@ -192,5 +192,6 @@ export function buildPavingStone(): THREE.BufferGeometry {
   for (let i = 0; i < sides; i++) points.push(...rows[2][i], ...rows[2][i + 1], 0, 0.065, 0);
   stone.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
   stone.computeVertexNormals();
-  return madeOf(paintGradient(stone, "#cfcfcf", "#ffffff", 1), "stone");
+  // What is called stone is a wall of many: one that lies by itself is a flat piece of rock.
+  return madeOf(paintGradient(stone, "#cfcfcf", "#ffffff", 1), "rock");
 }

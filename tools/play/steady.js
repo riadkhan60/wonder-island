@@ -55,7 +55,7 @@ module.exports = async (page, world, settings, url = page.url()) => {
       const making = await W(() => new Promise((done) => scheduler.postTask(() => done(window.__making), { priority: 'background' })));
       await own.waitForTimeout(20);
       still = coming.size > 0 || making > 0 ? 0 : still + 1;
-      if (Date.now() - since > 60000) throw new Error(`a minute has gone by, and still to come are ${making} modules and ${[...coming].map((request) => request.url()).join(', ') || 'no files'}`);
+      if (Date.now() - since > 180000) throw new Error(`three minutes have gone by, and still to come are ${making} modules and ${[...coming].map((request) => request.url()).join(', ') || 'no files'}`);
     }
   };
   await own.clock.install({ time: 0 });

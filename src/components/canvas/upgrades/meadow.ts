@@ -92,6 +92,7 @@ export class Meadow {
   private done = "";
   private readonly place = newPlace();
   private readonly eye = new THREE.Vector3();
+  private readonly feet = new THREE.Vector3();
   private readonly sight = new THREE.Frustum();
   private readonly box = new THREE.Box3();
 
@@ -189,51 +190,58 @@ export class Meadow {
     this.picture.needsUpdate = true;
   }
 
-  /** Finds out what is to be drawn: `milo` is where he is, x, y and z. */
+  /** How many bunches of a square stand, as far away as it is, if there is room for so much of the grass. */
+  private stand(row: number, thin: number): number {
+    return Math.min(BUNCHES, Math.ceil(thickness(this.away[row], this.reach) * thin * (1 + GROWS) * BUNCHES));
+  }
+
+  /** How many bunches would be drawn then, of all that is in sight. */
+  private needed(thin: number): number {
+    let all = 0;
+    for (let row = 0; row < this.away.length; row++) if (this.away[row] >= 0) all += this.grassy[row * (BUNCHES + 1) + this.stand(row, thin)];
+    return all;
+  }
+
+  /** Finds out what is to be drawn: `milo` is where he is, x, y and z. Done for every picture, and so it leaves as little behind in memory as it can. */
   look(camera: THREE.Camera, milo: { x: number; y: number; z: number }, delta: number): void {
-    const { eye, sight, box, away, levels, squares, grassy, reach } = this;
+    const { eye, feet, sight, box, away, levels, squares, grassy, reach } = this;
     this.now += delta;
     eye.setFromMatrixPosition(camera.matrixWorld);
+    feet.set(milo.x, milo.y, milo.z);
     sight.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    const [midX, midZ] = [Math.floor(milo.x / SQUARE), Math.floor(milo.z / SQUARE)];
+    const midX = Math.floor(milo.x / SQUARE);
+    const midZ = Math.floor(milo.z / SQUARE);
     const half = this.wide / 2;
-    /** How far a place is from the nearest of a square. */
-    const apart = ({ x, y, z }: { x: number; y: number; z: number }) =>
-      Math.hypot(Math.max(box.min.x - x, 0, x - box.max.x), Math.max(box.min.y - y, 0, y - box.max.y), Math.max(box.min.z - z, 0, z - box.max.z));
     for (let row = 0; row < away.length; row++) {
       away[row] = -1;
       if (this.age[row] === 0 || levels[row * 2] > levels[row * 2 + 1]) continue;
-      const [ix, iz] = [squares[row * 2], squares[row * 2 + 1]];
+      const ix = squares[row * 2];
+      const iz = squares[row * 2 + 1];
       if (ix < midX - half || ix >= midX + half || iz < midZ - half || iz >= midZ + half) continue;
       box.min.set(ix * SQUARE, levels[row * 2], iz * SQUARE);
       box.max.set((ix + 1) * SQUARE, levels[row * 2 + 1] + TALLEST, (iz + 1) * SQUARE);
-      const far = Math.max(apart(milo), apart(eye) - BEHIND);
+      const far = Math.max(box.distanceToPoint(feet), box.distanceToPoint(eye) - BEHIND);
       if (far < reach.last && sight.intersectsBox(box)) away[row] = far;
     }
 
-    /** How many bunches of a square stand so far away, if there is room for so much of the grass. */
-    const stand = (row: number, thin: number) => Math.min(BUNCHES, Math.ceil(thickness(away[row], reach) * thin * (1 + GROWS) * BUNCHES));
-    const needed = (thin: number) => {
-      let all = 0;
-      for (let row = 0; row < away.length; row++) if (away[row] >= 0) all += grassy[row * (BUNCHES + 1) + stand(row, thin)];
-      return all;
-    };
     // The most steps there is room for: more grass always needs more room.
-    let [fits, over] = [0, 1 / FINELY + 1];
+    let fits = 0;
+    let over = 1 / FINELY + 1;
     while (over - fits > 1) {
       const between = (fits + over) >> 1;
-      if (needed(between * FINELY) <= this.most * SPARE) fits = between;
+      if (this.needed(between * FINELY) <= this.most * SPARE) fits = between;
       else over = between;
     }
     this.thin += clamp(fits * FINELY - this.thin, -EASES.less * delta, EASES.more * delta);
-    while (needed(this.thin) > this.most) this.thin = Math.max(0, this.thin - FINELY);
+    while (this.needed(this.thin) > this.most) this.thin = Math.max(0, this.thin - FINELY);
 
     const list = this.sown.array;
     this.count = 0;
     for (let row = 0; row < away.length; row++) {
       if (away[row] < 0) continue;
-      const [first, up] = [row * (BUNCHES + 1), clamp((this.now - this.born[row]) / COMES_UP, 0, 1)];
-      for (let bunch = 0, many = stand(row, this.thin); bunch < many; bunch++) {
+      const first = row * (BUNCHES + 1);
+      const up = clamp((this.now - this.born[row]) / COMES_UP, 0, 1);
+      for (let bunch = 0, many = this.stand(row, this.thin); bunch < many; bunch++) {
         // One without any grass is left out.
         if (grassy[first + bunch + 1] === grassy[first + bunch]) continue;
         const at = this.count++ * 4;

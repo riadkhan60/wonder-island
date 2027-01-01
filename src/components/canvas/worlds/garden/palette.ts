@@ -149,8 +149,7 @@ export const PAINTS = ["#ffd23f", "#ee5a7c", "#2f62c9"] as const;
 /** What these colours stand for, for the new look (see `lib/surfaces.ts`). */
 surfaces({
   wood: [DOOR.wood, DOOR.woodLight, SILK.post, SILK.postTop, TWIG.wood, TWIG.light, PLAY.boardRim],
-  rock: [ROCKS.light, ROCKS.dark, ROCKS.foot],
-  stone: PAVING,
+  rock: [ROCKS.light, ROCKS.dark, ROCKS.foot, ...PAVING],
   plaster: [LEAFY.wall, POT.clay, POT.clayShade, POT.rim, POT.top],
   cloth: SILK.deck,
   metal: [CAN.body, CAN.shade],

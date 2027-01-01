@@ -104,7 +104,8 @@ function wanted({ count, trees }: Grove, eye: THREE.Vector3, { planes }: THREE.F
     const y = trees[at + 1];
     const z = trees[at + 2];
     const radius = trees[at + 3] + EDGE;
-    const distance = Math.hypot(x - eye.x, y - eye.y, z - eye.z);
+    // `Math.hypot` would leave its numbers behind in memory, for every tree of every picture.
+    const distance = Math.sqrt((x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2);
     if (distance >= reach.last) continue;
     let seen = true;
     for (let i = 0; i < 6 && seen; i++) {
