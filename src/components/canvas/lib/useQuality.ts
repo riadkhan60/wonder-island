@@ -26,8 +26,8 @@ export const isWatched = (setting: QualitySetting, canGoDown: boolean, flight: D
 const TOO_FEW = { usual: 38, working: 24 } as const;
 export const tooFewFrames = (working: boolean): number => (working ? TOO_FEW.working : TOO_FEW.usual);
 
-/** How many steps to take at once where there are only so many frames a second and `needed` would be enough. It takes seconds to find out that one step was not enough. */
-export const rungsDown = (frames: number, needed: number): number => (frames < needed / 2 ? 2 : 1);
+/** How many steps to take at once where there are only so many frames a second and `needed` would be enough. It takes seconds to find out that one step was not enough, and with the new look there are more of them. */
+export const rungsDown = (frames: number, needed: number, newLook: boolean): number => (newLook && frames < needed / 2 ? 2 : 1);
 
 /** Shaders and shadow maps are still being prepared for the first few seconds. */
 const WARM_UP_SECONDS = 6;

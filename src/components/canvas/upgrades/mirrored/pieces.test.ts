@@ -112,4 +112,33 @@ describe("what is in the picture", () => {
     expect(pieces.add(cube(), at(2, 1, -20), WHITE).id).toBe(one.id);
     expect(pieces.mesh.instanceCount).toBe(2);
   });
+
+  it("lets go of a shape once no copy has it any more, and moves the others together before it asks for more room", () => {
+    const pieces = start();
+    const corners = () => pieces.mesh.geometry.attributes.position as THREE.BufferAttribute;
+    const first = pieces.add(cube(), at(0, 1, -20), WHITE);
+    const room = corners().count;
+    const kept = cube(2);
+    const stays = pieces.add(kept, at(1, 1, -20), WHITE);
+    pieces.remove(first);
+    expect(pieces.letGo(first.shape)).toBe(true);
+    // All of them together would fill the room twice over.
+    for (let i = 0; i * 24 < room * 2; i++) {
+      const shape = cube();
+      const [one, two] = [pieces.add(shape, at(2, 1, -20), WHITE), pieces.add(shape, at(3, 1, -20), WHITE)];
+      pieces.remove(one);
+      expect(pieces.letGo(shape)).toBe(false);
+      pieces.remove(two);
+      expect(pieces.letGo(shape)).toBe(true);
+    }
+    expect(corners().count).toBe(room);
+    // Nobody minds to be asked twice, and what has stayed is what it was.
+    expect(pieces.letGo(first.shape)).toBe(true);
+    const { start: from, count } = pieces.mesh.getGeometryRangeAt(pieces.mesh.getGeometryIdAt(stays.id))!;
+    expect(count).toBe(36);
+    for (let i = 0; i < count; i++) {
+      const [is, was] = [pieces.mesh.geometry.index!.getX(from + i), kept.index!.getX(i)];
+      for (const part of ["getX", "getY", "getZ"] as const) expect(corners()[part](is)).toBe((kept.attributes.position as THREE.BufferAttribute)[part](was));
+    }
+  });
 });

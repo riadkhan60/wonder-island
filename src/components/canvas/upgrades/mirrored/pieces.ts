@@ -13,6 +13,7 @@ export interface Piece {
   readonly id: number;
   readonly triangles: number;
   readonly tint: THREE.Color;
+  readonly shape: THREE.BufferGeometry;
   /** The ball round its shape, and where that is in the water. */
   readonly round: THREE.Sphere;
   readonly image: THREE.Sphere;
@@ -34,7 +35,8 @@ const paint = new THREE.Vector4();
 export class Pieces {
   readonly mesh: THREE.BatchedMesh;
   private readonly all: Piece[] = [];
-  private readonly shapes = new Map<THREE.BufferGeometry, number>();
+  /** The shapes the mesh has, each with its number there and how many copies have it. */
+  private readonly shapes = new Map<THREE.BufferGeometry, { readonly id: number; copies: number }>();
   private corners = FIRST.corners as number;
   private indices = FIRST.indices as number;
 
@@ -55,19 +57,23 @@ export class Pieces {
   add(shape: THREE.BufferGeometry, place: THREE.Matrix4, tint: THREE.Color): Piece {
     const { mesh } = this;
     let known = this.shapes.get(shape);
-    if (known === undefined) {
+    if (!known) {
       const [corners, indices] = [shape.attributes.position.count, shape.index!.count];
-      if (mesh.unusedVertexCount < corners || mesh.unusedIndexCount < indices) {
+      const lacksRoom = () => mesh.unusedVertexCount < corners || mesh.unusedIndexCount < indices;
+      // What has been let go has left room between the others.
+      if (lacksRoom()) mesh.optimize();
+      if (lacksRoom()) {
         this.corners = Math.max(this.corners * 2, this.corners + corners);
         this.indices = Math.max(this.indices * 2, this.indices + indices);
         mesh.setGeometrySize(this.corners, this.indices);
       }
-      known = mesh.addGeometry(shape);
+      known = { id: mesh.addGeometry(shape), copies: 0 };
       this.shapes.set(shape, known);
       if (!shape.boundingSphere) shape.computeBoundingSphere();
     }
     if (mesh.instanceCount >= mesh.maxInstanceCount) mesh.setInstanceCount(mesh.maxInstanceCount * 2);
-    const piece: Piece = { id: mesh.addInstance(known), triangles: shape.index!.count / 3, tint: tint.clone(), round: shape.boundingSphere!, image: new THREE.Sphere(), wanted: false, there: 0, weight: 0 };
+    known.copies++;
+    const piece: Piece = { id: mesh.addInstance(known.id), triangles: shape.index!.count / 3, tint: tint.clone(), shape, round: shape.boundingSphere!, image: new THREE.Sphere(), wanted: false, there: 0, weight: 0 };
     mesh.setVisibleAt(piece.id, false);
     this.set(piece, 0);
     this.stand(piece, place);
@@ -90,7 +96,17 @@ export class Pieces {
 
   remove(piece: Piece): void {
     this.mesh.deleteInstance(piece.id);
+    this.shapes.get(piece.shape)!.copies--;
     this.all.splice(this.all.indexOf(piece), 1);
+  }
+
+  /** Lets go of a shape, unless a copy still has it. Gives whether it is gone. */
+  letGo(shape: THREE.BufferGeometry): boolean {
+    const known = this.shapes.get(shape);
+    if (known && known.copies > 0) return false;
+    if (known) this.mesh.deleteGeometry(known.id);
+    this.shapes.delete(shape);
+    return true;
   }
 
   /** Puts what weighs most first. */

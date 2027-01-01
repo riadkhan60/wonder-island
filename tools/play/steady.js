@@ -114,7 +114,10 @@ module.exports = async (page, world, settings, url = page.url()) => {
       }
       return value;
     };
-    return JSON.stringify({ runtime, camera: camera(), phase, activity, celebrations, toasts, nearbyNpc, nearBalloon, nearbyJob, dialog, progress: progress.getState().progress }, plain, 1);
+    // A note goes by a clock that starts a frame later now and then. So what counts is which notes there have been, not for how long.
+    const notes = (window.__NOTES__ ??= {});
+    for (const { id, icon, text } of toasts) notes[id] = `${icon} ${text}`;
+    return JSON.stringify({ runtime, camera: camera(), phase, activity, celebrations, notes, nearbyNpc, nearBalloon, nearbyJob, dialog, progress: progress.getState().progress }, plain, 1);
   });
   await go(800);
   await chance();

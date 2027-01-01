@@ -97,7 +97,7 @@ function AutoQuality() {
       bounds={() => [tooFewFrames(hasWorked(WATCHED_MS)), 60]}
       onDecline={({ averages }) => {
         const frames = averages.reduce((sum, each) => sum + each, 0) / averages.length;
-        if (slowFramesCount(runtime.time, useGameStore.getState().activity?.game ?? null)) usePictureStore.getState().stepDown(rungsDown(frames, tooFewFrames(hasWorked(WATCHED_MS))));
+        if (slowFramesCount(runtime.time, useGameStore.getState().activity?.game ?? null)) usePictureStore.getState().stepDown(rungsDown(frames, tooFewFrames(hasWorked(WATCHED_MS)), useSettingsStore.getState().graphics.newLook));
       }}
     />
   );

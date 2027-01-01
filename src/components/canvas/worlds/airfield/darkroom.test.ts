@@ -6,6 +6,7 @@ import { AIRFIELD_SKY } from "@/game/logic/airfieldSite";
 import { getWorld } from "@/game/world/worlds";
 import { HOVERS } from "../../lib/hovers";
 import { sharedUniforms } from "../../lib/materials";
+import { islandUniforms } from "../../upgrades/mirrored/uniforms";
 import { SUN_DIRECTION } from "../../world/Sky";
 import { overhead, PHOTOGRAPH, takePhotograph, toTake } from "./darkroom";
 
@@ -135,6 +136,28 @@ describe("a photograph", () => {
       expect(new THREE.Vector3().setFromMatrixPosition(sun.target.matrixWorld).toArray()).toEqual([1, 2, 3]);
       expect(now()).toEqual(before);
     }
+  });
+});
+
+// The water reads the island upside down from a picture made for the eye of the child, where another camera finds other places: half the sea would be green and half blue.
+describe("the sea on a photograph", () => {
+  it("has no mirrored island in it, which is there again afterwards, even if it goes wrong", () => {
+    const kept = islandUniforms.uIslandShows.value;
+    for (const [shows, breaks] of [[1, false], [0.4, true], [0, false]] as const) {
+      const { scene } = newScene();
+      let seen = NaN;
+      const { gl } = newRenderer(1280, 720, 1, () => {
+        seen = islandUniforms.uIslandShows.value;
+        if (breaks) throw new Error("no more film");
+      });
+      islandUniforms.uIslandShows.value = shows;
+      const take = () => takePhotograph(gl, scene, thing, newPaper().paper);
+      if (breaks) expect(take).toThrow("no more film");
+      else take();
+      expect(seen).toBe(0);
+      expect(islandUniforms.uIslandShows.value).toBe(shows);
+    }
+    islandUniforms.uIslandShows.value = kept;
   });
 });
 

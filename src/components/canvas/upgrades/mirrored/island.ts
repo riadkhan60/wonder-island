@@ -57,13 +57,22 @@ interface Part {
   chosen: boolean;
 }
 
+/** What a mesh becomes in the water: a shape for each of its parts. */
+interface Light {
+  readonly name: string;
+  readonly shapes: readonly THREE.BufferGeometry[];
+}
+const NOTHING: Light = { name: "", shapes: [] };
+
 /** A mesh of the scene, as far as the picture in the water knows it. */
 interface Source {
   readonly mesh: THREE.Mesh;
   /** What its light copies were made of, and of how many copies of it. */
   shape: THREE.BufferGeometry;
   copies: number;
+  /** The light copies it has in the picture, and the shapes these can have, with the name they are kept under. */
   parts: Part[];
+  light: Light;
   /** Whether its light copies are still to be made. */
   waiting: boolean;
   /** Whether nothing is left of it in a light copy, as of a garland of crumbs: then there is nothing to make of it, however often it comes by. */
@@ -118,7 +127,7 @@ export class IslandInWater {
   private readonly waters: THREE.Box3[];
   private readonly sources = new Map<THREE.Mesh, Source>();
   /** The light copies made so far, by the shape and the colour they are of. */
-  private readonly shapes = new Map<string, THREE.BufferGeometry[]>();
+  private readonly shapes = new Map<string, Light>();
   private readonly land: { piece: Piece; fills: number }[] = [];
   private ground: THREE.Mesh | null = null;
   private fills: Filler = () => 0;
@@ -194,8 +203,8 @@ export class IslandInWater {
     scene.traverseVisible(this.find);
     this.sources.forEach((source, mesh) => {
       if (source.found === this.looks || isIn(scene, mesh)) return;
-      for (const { piece } of source.parts) this.pieces.remove(piece);
       this.sources.delete(mesh);
+      this.takeOut(source.parts, source.light);
       this.stirred = true;
     });
     if (this.stirred || this.goers.length > 0) this.weigh();
@@ -212,7 +221,7 @@ export class IslandInWater {
     if (!source) {
       if (isLand(mesh)) this.ground = mesh;
       if (!canBeSeen(mesh)) return;
-      source = { mesh, shape: mesh.geometry, copies: 0, parts: [], waiting: true, nothing: false, stood: mesh.matrixWorld.clone(), version: versionOf(mesh), moves: false, shown: true, found: 0 };
+      source = { mesh, shape: mesh.geometry, copies: 0, parts: [], light: NOTHING, waiting: true, nothing: false, stood: mesh.matrixWorld.clone(), version: versionOf(mesh), moves: false, shown: true, found: 0 };
       this.sources.set(mesh, source);
     }
     source.found = this.looks;
@@ -284,7 +293,7 @@ export class IslandInWater {
         yield;
       }
     }
-    for (const source of [...this.sources.values()]) if (source.waiting) yield* this.copy(source);
+    for (const source of [...this.sources.values()]) if (source.waiting && this.isHere(source)) yield* this.copy(source);
     yield* this.choose(first);
   }
 
@@ -302,39 +311,55 @@ export class IslandInWater {
       }
     }
     if (source.moves && !this.fillsAnything(source)) near.length = 0;
-    const light = near.length > 0 ? yield* this.lightOf(mesh) : [];
-    source.nothing = near.length > 0 && light.length === 0;
+    const light = near.length > 0 ? yield* this.lightOf(mesh) : NOTHING;
+    source.nothing = near.length > 0 && light.shapes.length === 0;
 
     // The new ones take the place of the old ones, and are there as far as those were.
-    const old = source.parts;
+    const { parts: old, light: before } = source;
     const parts: Part[] = [];
     for (const copy of near) {
       tintOf(mesh, copy, tint);
-      const before = old.find((part) => part.copy === copy);
+      const was = old.find((part) => part.copy === copy);
       standOf(mesh, copy, stand);
       const stands = stand.clone();
-      for (const shape of light) {
+      for (const shape of light.shapes) {
         if (!shape.boundingBox) shape.computeBoundingBox();
         if (!source.moves && this.fillsOf(source, copy, shape.boundingBox!) === 0) continue;
         const piece = this.pieces.add(shape, stands, tint);
-        this.pieces.set(piece, before?.piece.there ?? 0);
-        parts.push({ piece, copy, box: shape.boundingBox!, stood: piece.image.center.clone(), chosen: before?.chosen ?? false });
+        this.pieces.set(piece, was?.piece.there ?? 0);
+        parts.push({ piece, copy, box: shape.boundingBox!, stood: piece.image.center.clone(), chosen: was?.chosen ?? false });
       }
       if (parts.length % 40 === 39) yield;
     }
-    for (const { piece } of old) this.pieces.remove(piece);
     source.parts = parts;
+    source.light = light;
+    this.takeOut(old, before);
+    // It may have gone while they were being made.
+    if (!this.isHere(source)) this.takeOut(parts, light);
     this.stirred = true;
     yield;
   }
 
-  private *lightOf(mesh: THREE.Mesh): Generator<void, THREE.BufferGeometry[]> {
+  /** Whether a mesh is still one of those in the scene. */
+  private isHere(source: Source): boolean {
+    return this.sources.get(source.mesh) === source;
+  }
+
+  /** Takes light copies out of the picture, and lets go of their shapes where nothing else has them: every game has things of its own, and a child may stay on an island for an hour. */
+  private takeOut(parts: readonly Part[], { name, shapes }: Light): void {
+    for (const { piece } of parts) this.pieces.remove(piece);
+    let free = true;
+    for (const shape of shapes) if (!this.pieces.letGo(shape)) free = false;
+    if (free) this.shapes.delete(name);
+  }
+
+  private *lightOf(mesh: THREE.Mesh): Generator<void, Light> {
     const material = mesh.material as THREE.MeshBasicMaterial;
     const paint = { color: material.color, shines: material.isMeshBasicMaterial === true };
     const name = `${mesh.geometry.uuid} ${paint.color.getHexString()} ${paint.shines}`;
     const known = this.shapes.get(name);
     if (known) return known;
-    const made = yield* lightShapes(mesh.geometry, paint);
+    const made: Light = { name, shapes: yield* lightShapes(mesh.geometry, paint) };
     this.shapes.set(name, made);
     return made;
   }

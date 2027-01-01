@@ -12,6 +12,7 @@ import { PHOTO_THINGS, photoField, type PhotoFlightState, type PhotoThing, type 
 import type { Point2 } from "@/game/world/types";
 import type { HOVERS } from "../../lib/hovers";
 import { sharedUniforms } from "../../lib/materials";
+import { islandUniforms } from "../../upgrades/mirrored/uniforms";
 import { SUN_DIRECTION } from "../../world/Sky";
 
 export const PHOTOGRAPH = {
@@ -65,6 +66,7 @@ export function develop(gl: Renderer, scene: THREE.Scene, seen: THREE.Camera, wi
   gl.getScissor(cut);
   const cuts = gl.getScissorTest();
   const window = sharedUniforms.uFocusRadius.value;
+  const mirrored = islandUniforms.uIslandShows.value;
   const hovering: THREE.Object3D[] = [];
   scene.traverseVisible((object) => {
     if ((object.userData as Partial<typeof HOVERS>).hovers) hovering.push(object);
@@ -82,6 +84,8 @@ export function develop(gl: Renderer, scene: THREE.Scene, seen: THREE.Camera, wi
     for (const object of hovering) object.visible = false;
     // Nothing melts away here so that Milo can be seen.
     sharedUniforms.uFocusRadius.value = 0;
+    // And what the sea mirrors belongs to where the child looks from.
+    islandUniforms.uIslandShows.value = 0;
     gl.setViewport(0, 0, across, up);
     gl.setScissor(0, 0, across, up);
     gl.setScissorTest(true);
@@ -90,6 +94,7 @@ export function develop(gl: Renderer, scene: THREE.Scene, seen: THREE.Camera, wi
   } finally {
     for (const object of hovering) object.visible = true;
     sharedUniforms.uFocusRadius.value = window;
+    islandUniforms.uIslandShows.value = mirrored;
     gl.setViewport(view);
     gl.setScissor(cut);
     gl.setScissorTest(cuts);

@@ -76,18 +76,23 @@ function start(scene: THREE.Scene, room = 20_000, background: typeof afterArriva
     }
   };
   const batch = () => (drawn[drawn.length - 1] as THREE.Scene).children[0] as THREE.BatchedMesh;
+  /** The numbers of all copies there are in the mesh: between them are those of copies that have been taken out. */
+  const copies = () => {
+    const all = (batch() as unknown as { _instanceInfo: { active: boolean }[] })._instanceInfo;
+    return all.flatMap(({ active }, i) => (active ? [i] : []));
+  };
   /** Where all that is drawn just now stands, by its foot: x and z. */
   const shown = () => {
     const [mesh, at, places] = [batch(), new THREE.Matrix4(), [] as string[]];
-    for (let i = 0; i < mesh.instanceCount; i++) if (mesh.getVisibleAt(i)) places.push(`${Math.round(mesh.getMatrixAt(i, at).elements[12])} ${Math.round(at.elements[14])}`);
+    for (const i of copies()) if (mesh.getVisibleAt(i)) places.push(`${Math.round(mesh.getMatrixAt(i, at).elements[12])} ${Math.round(at.elements[14])}`);
     return places;
   };
   const triangles = () => {
     let sum = 0;
-    for (let i = 0; i < batch().instanceCount; i++) if (batch().getVisibleAt(i)) sum += batch().getGeometryRangeAt(batch().getGeometryIdAt(i))!.count / 3;
+    for (const i of copies()) if (batch().getVisibleAt(i)) sum += batch().getGeometryRangeAt(batch().getGeometryIdAt(i))!.count / 3;
     return sum;
   };
-  return { island, drawn, goOn, batch, shown, triangles };
+  return { island, drawn, goOn, batch, copies, shown, triangles };
 }
 
 describe("the island in the water", () => {
@@ -219,6 +224,70 @@ describe("the island in the water", () => {
     scene.remove(gate);
     await goOn(2);
     expect(shown()).not.toContain("-2 8");
+  });
+
+  it("keeps no light copy of what is gone: a child may play on one island for an hour, and every game brings shapes of its own", async () => {
+    const scene = new THREE.Scene().add(ground(), thing(-3, 0));
+    const { goOn, shown, batch } = start(scene);
+    await goOn(2);
+    /** How many shapes the mesh in the water holds. */
+    const shapes = () => (batch() as unknown as { _geometryInfo: { active: boolean }[] })._geometryInfo.filter(({ active }) => active).length;
+    const before = shapes();
+    for (let round = 0; round < 4; round++) {
+      const shape = box(2, 3 + round);
+      const [gate, other] = [thing(-2, 8, shape), thing(-2, -8, shape)];
+      scene.add(gate, other);
+      await goOn(2);
+      expect(shown()).toEqual(expect.arrayContaining(["-2 8", "-2 -8"]));
+      const both = shapes();
+      expect(both).toBeGreaterThan(before);
+      // As long as one of the two is there they both have it.
+      scene.remove(gate);
+      await goOn(2);
+      expect(shown()).toContain("-2 -8");
+      expect(shapes()).toBe(both);
+      // What gets another shape has no use for the one it had.
+      other.geometry = box(2, 2);
+      await goOn(2);
+      expect(shown()).toContain("-2 -8");
+      expect(shapes()).toBe(both);
+      scene.remove(other);
+      await goOn(2);
+      expect(shapes()).toBe(before);
+    }
+    expect(shown()).toContain("-3 0");
+  });
+
+  it("leaves nothing behind of what is gone again before its light copies were made", async () => {
+    const scene = new THREE.Scene().add(ground(), thing(-3, 0));
+    const turns: (() => boolean)[] = [];
+    let waits = false;
+    const { goOn, shown, copies } = start(scene, 20_000, (turn, done) => {
+      if (!waits) return atOnce(turn, done);
+      turns.push(() => {
+        if (!turn()) return false;
+        done?.();
+        return true;
+      });
+      return () => undefined;
+    });
+    await goOn(2);
+    const before = copies().length;
+    waits = true;
+    const many = Array.from({ length: 12 }, (_, i) => thing(-2, i * 3 - 16, box(2, 2 + i / 10)));
+    scene.add(...many);
+    await goOn(1);
+    expect(turns).toHaveLength(1);
+    // They go while the first of them are being made.
+    vi.mocked(performance.now).mockImplementation(() => (clock += 50));
+    turns[0]();
+    vi.mocked(performance.now).mockImplementation(() => clock);
+    scene.remove(...many);
+    await goOn(1);
+    while (!turns[0]());
+    await goOn(2);
+    expect(copies()).toHaveLength(before);
+    expect(shown()).toContain("-3 0");
   });
 
   it("has every copy near the shore of what stands about in many copies, in its own colour", async () => {

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -92,11 +93,17 @@ describe("the frame rate", () => {
   });
 
   it("takes two steps down at once where it is only half of what it should be, so that nobody waits through all of them", () => {
-    expect(rungsDown(37, 38)).toBe(1);
-    expect(rungsDown(24, 38)).toBe(1);
-    expect(rungsDown(18, 38)).toBe(2);
-    expect(rungsDown(5, 38)).toBe(2);
-    expect(rungsDown(23, 24)).toBe(1);
+    expect(rungsDown(37, 38, true)).toBe(1);
+    expect(rungsDown(24, 38, true)).toBe(1);
+    expect(rungsDown(18, 38, true)).toBe(2);
+    expect(rungsDown(5, 38, true)).toBe(2);
+    expect(rungsDown(23, 24, true)).toBe(1);
+  });
+
+  it("goes down one by one without the new look, as it always has, so that no level of pictures is passed by untried", () => {
+    for (const frames of [37, 18, 5, 1]) expect(rungsDown(frames, 38, false)).toBe(1);
+    // And it is told which of the two looks it is.
+    expect(readFileSync("src/components/canvas/Scene.tsx", "utf8")).toMatch(/stepDown\(rungsDown\(frames, tooFewFrames\(hasWorked\(WATCHED_MS\)\), useSettingsStore\.getState\(\)\.graphics\.newLook\)\)/);
   });
 });
 
