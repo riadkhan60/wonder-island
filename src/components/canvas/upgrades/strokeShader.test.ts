@@ -53,9 +53,10 @@ describe("the strokes on what is built", () => {
     }
   });
 
-  it("are read once and their large soft clouds once on Medium; on High rock is painted too, from three sides, and strokes catch the light", () => {
+  it("are read once for every dot on Medium; on High large soft clouds lie over them, rock is painted too, from three sides, and strokes catch the light", () => {
     const [medium, high] = [looksOf(sceneryMaterial, 1), looksOf(sceneryMaterial, 2)];
-    expect(readings(medium.fragmentShader)).toBe(2);
+    expect(readings(medium.fragmentShader)).toBe(1);
+    expect(medium.fragmentShader).toContain("float wash = 0.0;");
     expect(medium.fragmentShader).not.toContain(isMade("rock"));
     expect(medium.fragmentShader).not.toContain("strokeHeight");
     expect(readings(high.fragmentShader)).toBe(6);

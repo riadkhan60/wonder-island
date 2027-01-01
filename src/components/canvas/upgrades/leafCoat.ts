@@ -75,13 +75,15 @@ export function coatCrowns(shader: Shader): void {
   // The cards have leaves and their light already, and there are no crowns among the grass.
   if (shader.fragmentShader.includes("vec3 deepened(") || shader.uniforms.uMeadow) return;
   withMarks(shader);
-  after(shader, "vertexShader", "#include <common>", "varying vec3 vCoatAt;\nvarying vec3 vCoatWay;\nvarying float vCovered;\nuniform vec3 uLeafReach;");
+  after(shader, "vertexShader", "#include <common>", "varying vec3 vCoatAt;\nflat varying float vCoatSide;\nvarying float vCovered;\nuniform vec3 uLeafReach;");
   after(
     shader,
     "vertexShader",
     "#include <fog_vertex>",
     /* glsl */ `vCoatAt = position;
-    vCoatWay = normal;
+    // The leaves lie on a crown from the one side that it looks to most, and that is the same for all of a triangle: among so many leaves nobody finds where one side ends and the next begins.
+    vec3 looks = abs( normal );
+    vCoatSide = looks.y >= max( looks.x, looks.z ) ? 1.0 : looks.x > looks.z ? 0.0 : 2.0;
     // How much of the crown the cards cover here. Few cards are larger ones: they cover more than their number says.
     float away = length( mvPosition.xyz );
     vCovered = sqrt( uLeafReach.z * min( 1.0, pow( uLeafReach.x / max( away, 0.1 ), ${real(FALL)} ) ) ) * ( 1.0 - smoothstep( uLeafReach.y - ${real(LAST)}, uLeafReach.y, away ) );
@@ -90,7 +92,7 @@ export function coatCrowns(shader: Shader): void {
       vCoatAt = position * length( instanceMatrix[ 0 ].xyz ) + instanceMatrix[ 3 ].xyz * 0.37;
     #endif`,
   );
-  after(shader, "fragmentShader", "#include <common>", `varying vec3 vCoatAt;\nvarying vec3 vCoatWay;\nvarying float vCovered;\nuniform sampler2D uLeafCoat;${LEAF_LIGHT_PARTS}`);
+  after(shader, "fragmentShader", "#include <common>", `varying vec3 vCoatAt;\nflat varying float vCoatSide;\nvarying float vCovered;\nuniform sampler2D uLeafCoat;${LEAF_LIGHT_PARTS}`);
   after(
     shader,
     "fragmentShader",
@@ -98,13 +100,10 @@ export function coatCrowns(shader: Shader): void {
     /* glsl */ `bool needles = ${isMade("needle")};
     bool leafy = needles || ${isMade("crown")};
     if ( leafy ) {
-      vec3 share = vCoatWay * vCoatWay;
-      share *= share;
-      share /= share.x + share.y + share.z;
       // Needles hang down long and narrow.
       vec3 spot = vCoatAt * ( needles ? vec3( 1.9, 0.75, 1.9 ) : vec3( 1.0 ) ) / ${real(COAT_TILE)};
-      float tone = texture2D( uLeafCoat, spot.zy + 0.37 ).r * share.x + texture2D( uLeafCoat, spot.xz ).r * share.y + texture2D( uLeafCoat, spot.xy + 0.71 ).r * share.z;
-      tone *= ${real(255 / TONE)} * mix( 1.0, ${real(DEPTH)}, vCovered );
+      vec2 side = vCoatSide < 0.5 ? spot.zy + 0.37 : vCoatSide < 1.5 ? spot.xz : spot.xy + 0.71;
+      float tone = texture2D( uLeafCoat, side ).r * ${real(255 / TONE)} * mix( 1.0, ${real(DEPTH)}, vCovered );
       tone = softened( tone, diffuseColor.rgb );
       diffuseColor.rgb = deepened( diffuseColor.rgb, ${real(DEEPER)} * clamp( 1.0 - tone, 0.0, 1.0 ) ) * tone;
     }`,

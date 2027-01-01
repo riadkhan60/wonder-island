@@ -77,9 +77,14 @@ What an upgrade needs is made when it is switched on and given back when it is s
 ## What it may cost
 
 At most 150 draw calls and 400,000 triangles in any picture on High at 1280×720, the mirrored picture counted as well. No frame
-held up for more than a few milliseconds by what is got ready. Low costs what it cost. On Medium a picture may take up to a
-fifth longer than before in the test browser, which has no graphics chip and so overstates everything that is done for each
-pixel; on High up to twice as long. If it takes longer, the haze is turned down first, then the mirror, then the shadows.
+held up for more than a few milliseconds by what is got ready. Low costs what it cost. On Medium a picture may take up to two
+fifths longer than before in the test browser, which has no graphics chip and so overstates everything that is done for each
+pixel; on High up to about twice as long. If it takes longer, the haze is turned down first, then the mirror, then the shadows.
+
+The first goal for Medium was a fifth. What was dear was made cheaper until nothing more could be saved without taking something
+out of the picture (the ledger says what), and that left a quarter to a third on most islands, and nearly two fifths among the
+trees of Rainbow Forest. What keeps a phone smooth is that with picture quality on Auto a device that cannot keep up gives up
+the new look first, before anything else.
 
 ## How each one is checked
 

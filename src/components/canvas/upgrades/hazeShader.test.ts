@@ -66,16 +66,21 @@ describe("the haze in the shaders", () => {
 });
 
 /** Works out one line after the other as the shader does, for something `away` metres off along the ground and so high up, seen from so high up. */
-function seen(numbers: AirNumbers, eye: number, high: number, away: number, race = 0, { lit = 0, left = 1 } = {}) {
+function seen(numbers: AirNumbers, eye: number, high: number, away: number, race = 0, { lit = 0, left = 1, strength = 2 as 1 | 2 } = {}) {
   layHaze(true);
-  tellAir(numbers, 1);
+  tellAir(numbers, strength);
   reachBetween(numbers, race);
   const text = THREE.ShaderChunk.fog_fragment;
   const { x, y, z, w } = airUniforms.uAir.value;
   const vFromEye = Object.assign([away, high - eye, 0], { x: away, y: high - eye, z: 0 });
   const known: Record<string, unknown> = { uAir: { x, y, z, w }, uAirCool: { w: airUniforms.uAirCool.value.w }, cameraPosition: { x: 0, y: eye, z: 0 }, vFromEye, lit, left };
-  const line = (name: string) => (known[name] = worksOut(given(text, name), ...Object.keys(known))(...(Object.values(known) as number[])));
-  return Object.fromEntries(["far", "low", "high", "apart", "mean", "way", "grown", "veil"].map((name) => [name, line(name)])) as Record<"far" | "low" | "high" | "apart" | "mean" | "way" | "grown" | "veil", number>;
+  // What the full version works out anew, it says once more without the "float".
+  const said = (name: string) => (strength === 2 && new RegExp(`(?<!float )\\b${name} = ([^;]+);`).exec(text)?.[1]) || given(text, name);
+  const line = (name: string) => (known[name] = worksOut(said(name), ...Object.keys(known))(...(Object.values(known) as number[])));
+  const all = Object.fromEntries(["far", "over", "high", "low", "thick", "apart", "mean", "way", "grown", "veil"].map((name) => [name, line(name)])) as Record<"far" | "low" | "high" | "apart" | "mean" | "way" | "grown" | "veil", number>;
+  // Nearer than where the haze begins the shader leaves all this out.
+  const asked = worksOut(/float groundHaze = 0\.0;\s*\{\s*float far = [^;]+;\s*(?:\/\/[^\n]*\s*)*if \( ([^{]+) \) \{/.exec(text)![1], "far", "uAir")(all.far, known.uAir as number);
+  return asked ? all : { ...all, veil: 0 };
 }
 
 /** How thick the haze is on the way from the eye to the thing, taken all together, the long way round: in ten thousand steps, with so much of it at every height. */
@@ -102,6 +107,59 @@ describe("how much haze there is before a thing", () => {
         }
       }
     }
+  });
+
+  it("is all but the same in the light version, which takes the whole way from the eye on: what it starts with is then the same all over the picture", () => {
+    let most = 0;
+    for (const eye of [4, 6.9, 12, 30]) {
+      for (const high of [1.5, 3.5, 5, 6.9, 20]) {
+        for (const away of [12, 20, 39, 80, 200]) {
+          const [light, full] = ([1, 2] as const).map((strength) => seen(NUMBERS, eye, high, away, 0, { strength }).veil);
+          most = Math.max(most, Math.abs(light - full));
+          // None before it begins, and never more than where it is thickest.
+          if (away === 12) expect(light).toBe(Math.hypot(12, high - eye) < 14 ? 0 : light);
+          expect(light).toBeLessThanOrEqual(1 - Math.exp(-0.16 * growth((Math.hypot(away, high - eye) - 14) / 25)) + 1e-9);
+        }
+      }
+    }
+    expect(most).toBeLessThan(0.05);
+    layHaze(true);
+    const text = THREE.ShaderChunk.fog_fragment;
+    expect(given(text, "low")).not.toContain("vFromEye");
+    // The same words for both: which of the two it is, is asked while the picture is drawn.
+    const exact = worksOut(/if \( ([^)]+) \) \{\s*(?:\/\/[^\n]*\s*)*low = /.exec(text)![1], "uAirWarm");
+    for (const strength of [1, 2] as const) {
+      tellAir(NUMBERS, strength);
+      expect(exact({ w: airUniforms.uAirWarm.value.w }), String(strength)).toBe(strength === 2);
+    }
+  });
+
+  it("keeps its own names to itself: water and glass have shaders of their own, with names of their own in them", () => {
+    layHaze(true);
+    let depth = 0;
+    const named = THREE.ShaderChunk.fog_fragment.split("\n").flatMap((line) => {
+      const here = depth === 0 ? [...line.matchAll(/\b(?:float|vec[234]|bool|int) (\w+) =/g)].map(([, name]) => name) : [];
+      depth += line.split("{").length - line.split("}").length;
+      return here;
+    });
+    expect(new Set(named)).toEqual(new Set(["groundHaze", "fogFactor"]));
+  });
+
+  it("tells the light that spills over and the soft spots how much of a thing it hides, once nothing more is taken from it", () => {
+    layHaze(true);
+    const text = THREE.ShaderChunk.fog_fragment;
+    expect(text).toMatch(/\bgroundHaze = veil;/);
+    expect(text.lastIndexOf("veil *= ")).toBeLessThan(text.indexOf("groundHaze = veil;"));
+  });
+
+  it("is not worked out at all nearer than where it begins, which is a good part of every picture", () => {
+    layHaze(true);
+    const text = THREE.ShaderChunk.fog_fragment;
+    const inside = text.slice(text.indexOf("if ( far > uAir.x ) {"), text.indexOf("groundHaze = veil;"));
+    expect(inside.length).toBeGreaterThan(0);
+    // All that is dear: the three times e is raised to something, and the two colours that are mixed.
+    expect(inside.split("exp(").length - 1).toBe(text.split("exp(").length - 1);
+    expect(inside).toContain("gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * mix( uAirCool.xyz, uAirWarm.xyz, lit ), veil );");
   });
 
   it("is nothing nearer than where it begins, and more the further off and the lower down a thing is", () => {
@@ -241,11 +299,11 @@ describe("what a child looks for", () => {
 });
 
 describe("the grain that keeps the haze from showing bands", () => {
-  it("is less than one step of a color either way, stands still, and leaves alone what is not veiled", () => {
+  it("is less than one step of a color either way, stands still, leaves alone what is not veiled, and is only in the full version", () => {
     layHaze(true);
     const text = THREE.ShaderChunk.fog_fragment;
     expect(GRAIN).not.toMatch(/uTime|uAirFar/);
     const last = left(text, ["USE_FOG", "FOG_EXP2"]).at(-1)!;
-    expect(last).toBe(`gl_FragColor.rgb += ( ${GRAIN} - 0.5 ) / 255.0 * min( ( groundHaze + fogFactor ) * 50.0, 1.0 );`);
+    expect(last).toBe(`if ( uAirWarm.w > 0.0 ) gl_FragColor.rgb += ( ${GRAIN} - 0.5 ) / 255.0 * min( ( groundHaze + fogFactor ) * 50.0, 1.0 );`);
   });
 });

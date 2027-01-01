@@ -64,40 +64,49 @@ export const WISPS = "0.5 + 0.25 * ( sin( at.x * 0.2 + 1.6 * sin( at.y * 0.09 ) 
 /** Another number from 0 to 1 for every dot of the screen, always the same. */
 export const GRAIN = "fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) )";
 
-const HAZE = /* glsl */ `float groundHaze;
+const HAZE = /* glsl */ `float groundHaze = 0.0;
 		{
 			float far = length( vFromEye );
-			// How high up the haze begins on the way of the eye, and how high up the thing is: over where it starts to thin out, and in the measure in which it does.
-			float low = ( cameraPosition.y - uAir.w + vFromEye.y * min( uAir.x / far, 1.0 ) ) * uAir.z;
-			float high = ( cameraPosition.y - uAir.w + vFromEye.y ) * uAir.z;
-			float apart = high - low;
-			// How thick it is between the two, taken all together.
-			float mean = abs( apart ) < 0.001 ? exp( - low ) : ( exp( - low ) - exp( - high ) ) / apart;
-			// Towards the sun its light hangs in the air as well, over the mist and up to the tops of the trees.
-			float lit = 0.0;
-			float left = 1.0;
-			if ( uAirWarm.w > 0.0 ) {
-				float sunward = max( dot( vFromEye.xz, ${SUNWARD} ) / far, 0.0 );
-				lit = sunward * sunward * uAirWarm.w;
-				vec2 at = cameraPosition.xz + vFromEye.xz + uAirFar.z * ${WIND};
-				float clear = ${WISPS};
-				// There is more haze than there are clearings; and far off, where one sees through many of both, it is even.
-				left = 1.0 - uAirFar.w * smoothstep( 0.4, 0.8, clear ) * ( 1.0 - smoothstep( 50.0, 130.0, far ) );
+			// Nearer than where it begins there is none, and that is a good part of every picture.
+			if ( far > uAir.x ) {
+				// How high up the eye and the thing are: over where the haze starts to thin out, and in the measure in which it does.
+				float over = ( cameraPosition.y - uAir.w ) * uAir.z;
+				float high = over + vFromEye.y * uAir.z;
+				// The light version goes all the way from the eye, and how thick the haze is there is the same for the whole picture.
+				float low = over;
+				float thick = exp( - over );
+				// Towards the sun its light hangs in the air as well, over the mist and up to the tops of the trees.
+				float lit = 0.0;
+				float left = 1.0;
+				if ( uAirWarm.w > 0.0 ) {
+					// The full one starts where the haze begins on the way of the eye.
+					low = over + vFromEye.y * uAir.z * uAir.x / far;
+					thick = exp( - low );
+					float sunward = max( dot( vFromEye.xz, ${SUNWARD} ) / far, 0.0 );
+					lit = sunward * sunward * uAirWarm.w;
+					vec2 at = cameraPosition.xz + vFromEye.xz + uAirFar.z * ${WIND};
+					float clear = ${WISPS};
+					// There is more haze than there are clearings; and far off, where one sees through many of both, it is even.
+					left = 1.0 - uAirFar.w * smoothstep( 0.4, 0.8, clear ) * ( 1.0 - smoothstep( 50.0, 130.0, far ) );
+				}
+				// How thick it is between the two, taken all together.
+				float apart = high - low;
+				float mean = abs( apart ) < 0.001 ? thick : ( thick - exp( - high ) ) / apart;
+				// It is there soon after it begins, and grows on behind what one looks for, as growth() in airs.ts says.
+				float way = ( far - uAir.x ) / uAirCool.w;
+				float grown = 1.0 - exp( - 3.0 * way ) + max( way - 1.0, 0.0 );
+				float veil = left * ( 1.0 - exp( - uAir.y * grown * min( mean + 0.6 * lit, 1.0 ) ) );
+				#ifdef IN_SIGHT
+					veil *= IN_SIGHT;
+				#endif
+				gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * mix( uAirCool.xyz, uAirWarm.xyz, lit ), veil );
+				groundHaze = veil;
 			}
-			// It is there soon after it begins, and grows on behind what one looks for, as growth() in airs.ts says.
-			float way = max( far - uAir.x, 0.0 ) / uAirCool.w;
-			float grown = 1.0 - exp( - 3.0 * way ) + max( way - 1.0, 0.0 );
-			float veil = left * ( 1.0 - exp( - uAir.y * grown * min( mean + 0.6 * lit, 1.0 ) ) );
-			#ifdef IN_SIGHT
-				veil *= IN_SIGHT;
-			#endif
-			gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * mix( uAirCool.xyz, uAirWarm.xyz, lit ), veil );
-			groundHaze = veil;
 		}
 		float fogFactor = smoothstep( uAirFar.x, uAirFar.y, vFogDepth );`;
 
-/** Colours that change over half the screen by less than one step of 255 would show as bands: a grain as fine as the dots takes them away. */
-const FINE = /* glsl */ `gl_FragColor.rgb += ( ${GRAIN} - 0.5 ) / 255.0 * min( ( groundHaze + fogFactor ) * 50.0, 1.0 );`;
+/** Colours that change over half the screen by less than one step of 255 would show as bands: a grain as fine as the dots takes them away. The light version has none: there is little haze in it, and nearly all of it lies over the strokes of the grass. */
+const FINE = /* glsl */ `if ( uAirWarm.w > 0.0 ) gl_FragColor.rgb += ( ${GRAIN} - 0.5 ) / 255.0 * min( ( groundHaze + fogFactor ) * 50.0, 1.0 );`;
 
 type Piece = "fog_pars_vertex" | "fog_vertex" | "fog_pars_fragment" | "fog_fragment";
 

@@ -64,7 +64,7 @@ describe("the crowns of trees", () => {
       expect(fragmentShader).toContain(`bool leafy = needles || ${isMade("crown")};`);
       expect(fragmentShader).toContain(`bool needles = ${isMade("needle")};`);
       // Every line that changes anything asks that first.
-      expect(fragmentShader).toContain("if ( leafy ) {\n      vec3 share");
+      expect(fragmentShader).toContain("if ( leafy ) {\n      // Needles");
       expect(fragmentShader).toContain(`if ( leafy ) ${LEAF_LIGHT}`);
     }
     for (const material of [solidMaterial, roadMaterial]) expect(shaderOf(material).fragmentShader).not.toContain("uLeafCoat");
@@ -80,6 +80,35 @@ describe("the crowns of trees", () => {
     const { vertexShader } = shaderOf(sceneryMaterial);
     expect(vertexShader).toContain("vCoatAt = position * length( instanceMatrix[ 0 ].xyz ) + instanceMatrix[ 3 ].xyz * 0.37;");
     expect(vertexShader.indexOf("vCoatAt = position * length")).toBeGreaterThan(vertexShader.indexOf("#ifdef USE_INSTANCING"));
+  });
+});
+
+describe("the leaves painted on a crown", () => {
+  const { vertexShader, fragmentShader } = (() => {
+    takeLook({ ...NO_UPGRADES, alphaFoliage: 1 });
+    const shader = shaderOf(sceneryMaterial);
+    takeLook(NO_UPGRADES);
+    return shader;
+  })();
+
+  it("are read once for every dot, however a crown is turned: a phone has better things to do than to read them three times", () => {
+    for (const strength of [1, 2] as const) {
+      takeLook({ ...NO_UPGRADES, alphaFoliage: strength });
+      expect(shaderOf(sceneryMaterial).fragmentShader.split("texture2D( uLeafCoat").length - 1).toBe(1);
+    }
+  });
+
+  it("lie on the side that a piece of it looks to most, the same one all over the piece", () => {
+    for (const text of [vertexShader, fragmentShader]) expect(text).toContain("flat varying float vCoatSide;");
+    const side = worksOut(/vCoatSide = ([^;]+);/.exec(vertexShader)![1], "looks");
+    const laid = worksOut(given(fragmentShader, "side"), "vCoatSide", "spot");
+    const on = (x: number, y: number, z: number) => laid(side({ x: Math.abs(x), y: Math.abs(y), z: Math.abs(z) }), { zy: 10, xz: 20, xy: 30 });
+    const [alongX, alongY, alongZ] = [on(1, 0, 0), on(0, 1, 0), on(0, 0, 1)].map(Math.floor);
+    expect([alongX, alongY, alongZ]).toEqual([10, 20, 30]);
+    for (const [x, y, z] of [[0.8, 0.5, -0.3], [-0.7, 0.6, 0.38], [0.3, -0.9, 0.3], [0.5, 0.6, 0.62], [0.58, 0.577, 0.57], [0.1, 0.1, -0.99]]) {
+      const most = [x, y, z].map(Math.abs).indexOf(Math.max(...[x, y, z].map(Math.abs)));
+      expect(Math.floor(on(x, y, z)), `${x} ${y} ${z}`).toBe([10, 20, 30][most]);
+    }
   });
 });
 

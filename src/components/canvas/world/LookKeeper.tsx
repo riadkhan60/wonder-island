@@ -2,6 +2,7 @@
 
 import { useThree } from "@react-three/fiber";
 import { useLayoutEffect } from "react";
+import { takeFirstCorner } from "../lib/firstCorner";
 import { takeLook } from "../lib/look";
 import { useUpgrades } from "../lib/useUpgrades";
 
@@ -13,7 +14,9 @@ import { useUpgrades } from "../lib/useUpgrades";
  */
 export function LookKeeper() {
   const strengths = useUpgrades();
+  const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
+  useLayoutEffect(() => takeFirstCorner(gl), [gl]);
   useLayoutEffect(() => {
     if (takeLook(strengths)) invalidate();
   }, [strengths, invalidate]);

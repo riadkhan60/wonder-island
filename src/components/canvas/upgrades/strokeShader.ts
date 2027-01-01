@@ -52,9 +52,9 @@ const FROM_THREE_SIDES: readonly { made: string; picture: PictureName; firm: num
 const TINTED = /* glsl */ `float strokeTone = ( ( stroke + wash * ${real(WASH)} ) * ${real(DEEP)} + vStroke.z * ${real(OWN)} ) * vStroke.y * uStrokesOut;
       diffuseColor.rgb *= 1.0 + strokeTone * vec3( ${real(RED)}, ${real(GREEN)}, ${real(BLUE)} );`;
 
-/** Reads the pictures where the thing they are painted on says. */
-const LAID = /* glsl */ `float stroke = texture( uStrokes, vec3( vStrokeAt, vStroke.x ) ).r - 0.5;
-      float wash = texture( uStrokes, vec3( vStrokeAt / ${real(LARGER)} + vStroke.z * 3.7, 0.0 ) ).r - 0.5;`;
+/** Reads the pictures where the thing they are painted on says. Large soft clouds lie over the strokes, but not on Medium, where reading them costs as much as the strokes themselves. */
+const laid = (clouds: boolean) => /* glsl */ `float stroke = texture( uStrokes, vec3( vStrokeAt, vStroke.x ) ).r - 0.5;
+      float wash = ${clouds ? `texture( uStrokes, vec3( vStrokeAt / ${real(LARGER)} + vStroke.z * 3.7, 0.0 ) ).r - 0.5` : "0.0"};`;
 
 function paintThem(shader: Shader, strength: 1 | 2): void {
   const { vertexShader } = shader;
@@ -88,7 +88,7 @@ function paintThem(shader: Shader, strength: 1 | 2): void {
     "fragmentShader",
     "#include <color_fragment>",
     `${thorough ? "float strokeHeight = 0.0;\n    " : ""}if ( uStrokesOut > 0.0 && vStroke.y > 0.0 ) {
-      ${LAID}
+      ${laid(thorough)}
       ${TINTED}${thorough ? "\n      strokeHeight = stroke * vStroke.y;" : ""}
     }${thorough ? fromThreeSides(leafy) : ""}`,
   );

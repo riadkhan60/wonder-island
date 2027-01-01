@@ -4,6 +4,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Page } from "@/game/storybook/pages";
+import { takeFirstCorner } from "../lib/firstCorner";
 import { lookOf } from "./looks";
 import { ownPaints } from "./paints";
 import { PopUp } from "./popUp";
@@ -89,7 +90,10 @@ export function Stage({ onLost, ...picture }: StageProps) {
       resize={{ offsetSize: true, scroll: false }}
       gl={{ antialias: true, alpha: true, stencil: false, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping }}
       camera={{ fov: (CAMERA_ANGLE * 180) / Math.PI, near: 1, far: 60 }}
-      onCreated={({ gl }) => gl.domElement.addEventListener("webglcontextlost", onLost, { once: true })}
+      onCreated={({ gl }) => {
+        takeFirstCorner(gl);
+        gl.domElement.addEventListener("webglcontextlost", onLost, { once: true });
+      }}
     >
       <Picture {...picture} />
     </Canvas>
