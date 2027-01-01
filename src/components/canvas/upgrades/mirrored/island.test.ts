@@ -2,7 +2,9 @@
 import * as THREE from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildHeightGrid } from "@/game/world/heights";
-import { paint } from "../../lib/geometry";
+import type { inBackground } from "../../lib/background";
+import { merge, paint } from "../../lib/geometry";
+import { shadeNearOnly } from "../../lib/nearShade";
 import { simplifierReady } from "../../lib/simplify";
 import { FOREST_LOOK } from "../../worlds/forest/look";
 import { IslandInWater } from "./island";
@@ -61,8 +63,8 @@ const atOnce = (turn: () => boolean, done?: () => void) => {
   return () => undefined;
 };
 
-function start(scene: THREE.Scene, room = 20_000) {
-  const island = new IslandInWater(grid, 0, FOREST_LOOK.light, room, atOnce);
+function start(scene: THREE.Scene, room = 20_000, background: typeof inBackground = atOnce) {
+  const island = new IslandInWater(grid, 0, FOREST_LOOK.light, room, background);
   const { gl, drawn } = renderer();
   /** The game goes on for so many seconds, ten pictures in each. */
   const goOn = async (seconds: number) => {
@@ -226,6 +228,53 @@ describe("the island in the water", () => {
     expect(colors).toContain("0 0.5 0");
   });
 
+  it("has each of a crowd in its own colour still when they are drawn in another order, as they are while Milo walks, and does not take that for walking about", async () => {
+    const trees = new THREE.InstancedMesh(box(1.5, 5, "#ffffff"), painted, 40);
+    for (let i = 0; i < 40; i++) {
+      trees.setMatrixAt(i, new THREE.Matrix4().makeTranslation(-3 - (i % 4) * 2, 1, i * 2 - 40));
+      trees.setColorAt(i, new THREE.Color(0, i / 40, 0));
+    }
+    shadeNearOnly(trees);
+    /** The sun looks at one stretch of the row, which puts those who stand there first. */
+    const sunOver = (z: number) => {
+      const sun = new THREE.OrthographicCamera(-9, 9, 9, -9, 1, 60);
+      sun.position.set(-5, 30, z);
+      sun.lookAt(-5, 0, z);
+      sun.updateMatrixWorld(true);
+      const told = [null, trees, sun, sun, trees.geometry, painted, null] as unknown as Parameters<THREE.Object3D["onBeforeShadow"]>;
+      const before = trees.instanceMatrix.array.slice();
+      trees.onBeforeShadow(...told);
+      trees.onAfterShadow(...told);
+      expect(trees.instanceMatrix.array).not.toEqual(before);
+    };
+    sunOver(0);
+    const scene = new THREE.Scene().add(ground(), trees);
+    const { goOn, shown, batch } = start(scene, 700);
+    /** The colour of whatever is drawn, by where it stands. */
+    const colours = () => {
+      const [at, tint, seen] = [new THREE.Matrix4(), new THREE.Vector4(), new Map<string, number>()];
+      for (let i = 0; i < batch().instanceCount; i++) {
+        if (!batch().getVisibleAt(i)) continue;
+        const { elements } = batch().getMatrixAt(i, at);
+        seen.set(`${Math.round(elements[12])} ${Math.round(elements[14])}`, (batch().getColorAt(i, tint) as THREE.Vector4).y);
+      }
+      return seen;
+    };
+    await goOn(2);
+    const first = shown().sort();
+    expect(first.length).toBeGreaterThan(10);
+
+    for (const z of [30, -30]) {
+      sunOver(z);
+      await goOn(1.5);
+      expect(shown().sort()).toEqual(first);
+      for (let i = 0; i < 40; i++) {
+        const seen = colours().get(`${-3 - (i % 4) * 2} ${i * 2 - 40}`);
+        if (seen !== undefined) expect(seen, `tree ${i}`).toBeCloseTo(i / 40, 2);
+      }
+    }
+  });
+
   it("never draws more than there is room for, and Milo is in it all the same", async () => {
     const milo = thing(-2, 0, box(1, 1.7), body);
     const crowd = Array.from({ length: 60 }, (_, i) => thing(-3 - (i % 5), i - 30, box(1.5, 3 + (i % 7))));
@@ -314,6 +363,35 @@ describe("the island in the water", () => {
     }
     await goOn(1);
     expect(shown().sort()).toEqual(["-3 0", ...shown().filter((place) => place === "0 0")].sort());
+  });
+
+  it("makes the light copies of what goes about once, even if nothing is left of it in them, and not anew twice a second for as long as it does", async () => {
+    // A garland of crumbs: each of them is far smaller than what a light copy may leave out.
+    const crumbs = merge(Array.from({ length: 24 }, (_, i) => paint(new THREE.BoxGeometry(0.02, 0.02, 0.02).translate(Math.sin(i) * 1.5, 1 + Math.cos(i * 2), Math.cos(i) * 1.5), "#cc8844")));
+    const garland = thing(-3, 0, crumbs);
+    const scene = new THREE.Scene().add(ground(), thing(-5, 4), garland);
+    let begun = 0;
+    const { island, goOn } = start(scene, 20_000, (turn, done) => {
+      begun++;
+      return atOnce(turn, done);
+    });
+    const goAbout = async (seconds: number) => {
+      for (let i = 0; i < seconds * 10; i++) {
+        garland.position.x = -3 + Math.sin(i / 3);
+        await goOn(0.1);
+      }
+    };
+    await goAbout(3);
+    const first = begun;
+    expect(first).toBeGreaterThan(0);
+    await goAbout(10);
+    expect(begun).toBe(first);
+
+    // With another shape it is another thing.
+    garland.geometry = box(2, 3);
+    await goAbout(2);
+    expect(begun).toBe(first + 1);
+    island.dispose();
   });
 
   it("leaves it at the sky where the browser cannot make light copies, and does not try again and again", async () => {

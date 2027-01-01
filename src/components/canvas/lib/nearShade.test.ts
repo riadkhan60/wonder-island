@@ -5,7 +5,7 @@ import { createRng, randRange } from "@/game/core/rng";
 import { SUN } from "@/game/world/light";
 import { SUN_SHADOW } from "../world/sunShadow";
 import { ball, part } from "./geometry";
-import { mostShaded, shadeNearOnly, shadeNearParts } from "./nearShade";
+import { asPut, mostShaded, shadeNearOnly, shadeNearParts } from "./nearShade";
 import { CHEAP_SHADOW, withSimpleShadow } from "./shadows";
 
 /** A row of balls along x, ten metres from one to the next, each in a grey of its own; of which only the first few may be drawn. */
@@ -74,6 +74,23 @@ describe("shadows of a crowd of things that stand still", () => {
       expect(whereabouts(all)).toEqual(Array.from({ length: 12 }, (_, i) => i * 10));
       for (const { x: at, grey } of all) expect(grey).toBeCloseTo(at / 10 / 12, 5);
     }
+  });
+
+  it("leave it to be asked where each of them was put, and in which colour, whatever order they are drawn in now", () => {
+    const mesh = row(12);
+    const before = asPut(mesh)!;
+    for (const x of [50, 110, 0]) {
+      shadows(mesh, sunOver(x));
+      expect(asPut(mesh)).toBe(before);
+      for (let i = 0; i < 12; i++) {
+        expect(before.places[i * 16 + 12]).toBe(i * 10);
+        expect(before.colours![i * 3]).toBeCloseTo(i / 12, 5);
+      }
+    }
+    // Put anew they are another crowd; and who keeps to one order has nothing to tell.
+    shadeNearOnly(mesh);
+    expect(asPut(mesh)).not.toBe(before);
+    expect(asPut(new THREE.InstancedMesh(mesh.geometry, mesh.material, 3))).toBeUndefined();
   });
 
   it("send nothing new to the graphics card while Milo stays among the same things", () => {

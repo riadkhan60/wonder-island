@@ -37,11 +37,27 @@ function elsewhere(before: THREE.Matrix4, now: THREE.Matrix4): boolean {
   return moved > MOVED * MOVED;
 }
 
+/** Where each of a crowd stands for good, as the sixteen numbers of a matrix, and the three of its colour. */
+export interface AsPut {
+  readonly places: ArrayLike<number>;
+  readonly colours?: ArrayLike<number>;
+}
+
+const crowds = new WeakMap<THREE.Object3D, AsPut>();
+
+/**
+ * A crowd that is drawn in another order as Milo walks, in the order in which
+ * they were put there: for whoever wants to know one of them again. Of all
+ * others it says nothing, as they keep to their order.
+ */
+export const asPut = (mesh: THREE.Object3D): AsPut | undefined => crowds.get(mesh);
+
 /** From now on, only those of a crowd that stand near the patch of real shadows are drawn for it, each cut down to what throws its shadow. They must be in their places already, and stay there. */
 export function shadeNearOnly(mesh: THREE.InstancedMesh, cut?: Cut): void {
   const all = mesh.count;
   const matrices = mesh.instanceMatrix.array.slice();
   const colours = mesh.instanceColor?.array.slice();
+  crowds.set(mesh, { places: matrices, colours });
   if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
   const rounds = Array.from({ length: all }, (_, i) => {
     const round = mesh.geometry.boundingSphere!.clone().applyMatrix4(seen.fromArray(matrices, i * 16));

@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { smoothstep } from "@/game/core/math";
 import type { HeightGrid } from "@/game/world/heights";
 import { inBackground, workFor } from "../../lib/background";
+import { asPut } from "../../lib/nearShade";
 import { simplifierReady } from "../../lib/simplify";
 import type { WorldLook } from "../../worlds/types";
 import { chosenOf } from "./choice";
@@ -64,6 +65,8 @@ interface Source {
   parts: Part[];
   /** Whether its light copies are still to be made. */
   waiting: boolean;
+  /** Whether nothing is left of it in a light copy, as of a garland of crumbs: then there is nothing to make of it, however often it comes by. */
+  nothing: boolean;
   /** Where it stood when it was last looked at. */
   readonly stood: THREE.Matrix4;
   version: number;
@@ -76,11 +79,17 @@ interface Source {
 const copiesOf = (mesh: THREE.Mesh): number => ((mesh as THREE.InstancedMesh).isInstancedMesh ? (mesh as THREE.InstancedMesh).count : 1);
 const versionOf = (mesh: THREE.Mesh): number => ((mesh as THREE.InstancedMesh).isInstancedMesh ? (mesh as THREE.InstancedMesh).instanceMatrix.version : 0);
 
-/** Where one of the copies of a mesh stands in the world. */
+/** Where one of the copies of a mesh stands in the world. Which of a crowd it is does not change when they are drawn in another order. */
 function standOf(mesh: THREE.Mesh, copy: number, stand: THREE.Matrix4): THREE.Matrix4 {
   if (!(mesh as THREE.InstancedMesh).isInstancedMesh) return stand.copy(mesh.matrixWorld);
-  (mesh as THREE.InstancedMesh).getMatrixAt(copy, stand);
+  stand.fromArray(asPut(mesh)?.places ?? (mesh as THREE.InstancedMesh).instanceMatrix.array, copy * 16);
   return stand.premultiply(mesh.matrixWorld);
+}
+
+/** The colour of its own that one of the copies of a mesh has, or white. */
+function tintOf(mesh: THREE.Mesh, copy: number, tint: THREE.Color): THREE.Color {
+  const colours = asPut(mesh)?.colours ?? (mesh as THREE.InstancedMesh).instanceColor?.array;
+  return colours ? tint.setRGB(colours[copy * 3], colours[copy * 3 + 1], colours[copy * 3 + 2]) : tint.set(0xffffff);
 }
 
 /** Whether a mesh is drawn, as far as its own switch and those of all it hangs on say so. */
@@ -202,13 +211,13 @@ export class IslandInWater {
     if (!source) {
       if (isLand(mesh)) this.ground = mesh;
       if (!canBeSeen(mesh)) return;
-      source = { mesh, shape: mesh.geometry, copies: 0, parts: [], waiting: true, stood: mesh.matrixWorld.clone(), version: versionOf(mesh), moves: false, shown: true, found: 0 };
+      source = { mesh, shape: mesh.geometry, copies: 0, parts: [], waiting: true, nothing: false, stood: mesh.matrixWorld.clone(), version: versionOf(mesh), moves: false, shown: true, found: 0 };
       this.sources.set(mesh, source);
     }
     source.found = this.looks;
     if (source.shape !== mesh.geometry || copiesOf(mesh) > source.copies) source.waiting = true;
     // What was too far from the water when it was found may have come to it since.
-    if (source.parts.length === 0 && this.hasMoved(source)) {
+    if (source.parts.length === 0 && !source.nothing && this.hasMoved(source)) {
       source.moves = true;
       if (this.fillsAnything(source)) source.waiting = true;
     }
@@ -292,14 +301,13 @@ export class IslandInWater {
     }
     if (source.moves && !this.fillsAnything(source)) near.length = 0;
     const light = near.length > 0 ? yield* this.lightOf(mesh) : [];
+    source.nothing = near.length > 0 && light.length === 0;
 
     // The new ones take the place of the old ones, and are there as far as those were.
     const old = source.parts;
     const parts: Part[] = [];
     for (const copy of near) {
-      tint.set(0xffffff);
-      const { instanceColor } = mesh as THREE.InstancedMesh;
-      if (instanceColor) tint.fromBufferAttribute(instanceColor, copy);
+      tintOf(mesh, copy, tint);
       const before = old.find((part) => part.copy === copy);
       standOf(mesh, copy, stand);
       const stands = stand.clone();
