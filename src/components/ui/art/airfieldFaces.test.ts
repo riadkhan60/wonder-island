@@ -34,7 +34,7 @@ describe("the portraits of Skylark Airfield", () => {
       rufus: [rhino.skin, rhino.face, rhino.horn, rhino.earInside, rhino.vest, rhino.band],
     };
     for (const [who, colours] of Object.entries(worn)) {
-      for (const colour of colours) expect(drawn(who as Flyer), `${who} ${colour}`).toContain(colour);
+      for (const colour of colours) expect(drawn(who as Flyer).toLowerCase(), `${who} ${colour}`).toContain(colour.toLowerCase());
     }
   });
 

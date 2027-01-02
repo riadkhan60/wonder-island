@@ -33,8 +33,9 @@ describe("the portraits of Lantern Fair", () => {
       // Red-brown, with a cream breast, a small gold beak, and a red bow with a star on it.
       nina: [nightingale.feather, nightingale.breast, nightingale.beak, nightingale.ribbon, nightingale.star],
     };
+    // In small letters, for a model may have a colour in capitals, which says that it is made of nothing in particular.
     for (const [who, colours] of Object.entries(worn)) {
-      for (const colour of colours) expect(drawn(who as Fair), `${who} ${colour}`).toContain(colour);
+      for (const colour of colours) expect(drawn(who as Fair).toLowerCase(), `${who} ${colour}`).toContain(colour.toLowerCase());
     }
   });
 

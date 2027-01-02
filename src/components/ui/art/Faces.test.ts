@@ -75,7 +75,7 @@ describe("the portraits", () => {
     };
     for (const [who, colours] of Object.entries(worn)) {
       const picture = drawn(face(who as FaceId));
-      for (const colour of colours) expect(picture, `${who} ${colour}`).toContain(colour);
+      for (const colour of colours) expect(picture.toLowerCase(), `${who} ${colour}`).toContain(colour.toLowerCase());
     }
   });
 });

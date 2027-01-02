@@ -2448,8 +2448,8 @@ The target is a mid-range Android phone.
   storybook is about 75 kB and the new look about 80 kB) and the physics engine (about 830 kB). The
   tune of another world, 110 to 245 kB, follows when Milo first flies there, and so do the three of
   the last chapter, 260 to 365 kB each.
-- The plain-files build is about 16.6 MB on disk, 16.3 MB of it the one script, which also holds the
-  sounds. Where the host compresses text it travels as about 8.7 MB.
+- The plain-files build is about 16.8 MB on disk, 16.5 MB of it the one script, which also holds the
+  sounds. Where the host compresses text it travels as about 8.8 MB.
 
 ## The new look
 
@@ -2738,7 +2738,7 @@ Milo is and all that the game counts, to the last digit. What was checked is lis
 
 ## Testing
 
-- `pnpm test` runs 20,168 unit tests in 755 files. Most of them cover the rules in `src/game`:
+- `pnpm test` runs 21,081 unit tests in 839 files. Most of them cover the rules in `src/game`:
   movement (how much higher Milo jumps where a world pulls less, and how he swims under the sea: a
   paddle up for as long as jump is held, never above the water's ceiling, and a slow sink when it is
   let go), the ground of all nineteen worlds and where everything stands on it, the hidden gems, the
