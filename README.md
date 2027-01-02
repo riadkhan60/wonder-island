@@ -3405,17 +3405,19 @@ Milo is and all that the game counts, to the last digit. What was checked is lis
   game as it was before the new look and as it is with it: on foot in Rainbow Forest, in a kart at
   the Canyon Cup and swimming in Sparkle Reef. On Medium and High every number of the play is the
   same to the last digit, and so it is where the graphics are taken away in the middle and given
-  back; on Low every dot of the pictures is the same as well. `look-switches.js` presses every
-  switch off and on again on each of the nineteen islands, and looks whether the renderer then holds
-  a shape or a picture more than before: not one. `look-seen.js` hides one friend, star, gem or sign
-  at a time and measures how plainly each stands out, in both looks, in 76 pictures of all nineteen
-  islands on High. Taken together friends and gems keep 98 parts of a hundred of that, signs 95, and
-  stars stand out a little more than before; what loses more than a tenth is small and far off in
-  the haze, and can still be seen. `both-looks.js` takes the same picture in both looks, and
-  `look-cost.js` measures how long each of them takes to draw. With the new look switched off, one
-  picture of every island on High was compared with the game as it was before, drawing step by
-  drawing step: the same number of steps (three fewer on Breezy Peaks), the same shapes and the same
-  shaders.
+  back; on Low every dot of the pictures is the same as well. On High the same was done for ten
+  seconds of nine games with something to steer or to ride: the Ring Race, the Hover Cup, Digger
+  Dig, the Loop Line Race, the Harbor Regatta, the Castle Gallop, Build the Coaster, the Snowy Sled
+  Race and Flying with Skye. `look-switches.js` presses every switch off and on again on each of the
+  nineteen islands, and looks whether the renderer then holds a shape or a picture more than before:
+  not one. `look-seen.js` hides one friend, star, gem or sign at a time and measures how plainly
+  each stands out, in both looks, in 76 pictures of all nineteen islands on High. Taken together
+  friends and gems keep 98 parts of a hundred of that, signs 95, and stars stand out a little more
+  than before; what loses more than a tenth is small and far off in the haze, and can still be seen.
+  `both-looks.js` takes the same picture in both looks, and `look-cost.js` measures how long each of
+  them takes to draw. With the new look switched off, one picture of every island on High was
+  compared with the game as it was before, drawing step by drawing step: the same number of steps
+  (three fewer on Breezy Peaks), the same shapes and the same shaders.
 - The plain-files build of the nineteen worlds was tried in a strict frame of another page, where it
   may load nothing but its own files (`plain-build.js` with `frame-host.js`): every world has its
   place on the balloon's card, and Milo flies to each of the four newest, walks about, starts its

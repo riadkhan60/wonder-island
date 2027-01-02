@@ -305,6 +305,8 @@ Putting together: Ruling: the check of the play compares which notes came up on 
 Putting together: Ruling: after each key the check of the play waits for the browser's own next frame — a card that a key has closed tells the game so only in such a frame, and once in eight times on a busy machine it came later in one of the two plays than in the other, which looked like a difference — if wrong, a false alarm now and then.
 Putting together: checked: one picture of each of the nineteen islands on High, with the new look switched off, drawing step by drawing step against the finished polish: the same number of steps (three fewer on Breezy Peaks, where the gates of the pens are drawn two at a time), the same shapes, and the same shaders to the letter but for a name in the one of the waterfall's foam. What shines writes its light in the same way and leaves alone how solid the picture itself is, which nobody sees.
 Putting together: checked: once more with the smoother mirror on High, against the finished polish: ten seconds on foot, in a kart and swimming, every number the same to the last digit. The last chapter from the sea to the photograph and a visit to Friendship Field, played on High with the new look: nothing wrong, and at most 143 draw calls and 352,348 triangles (the first seconds of the party), 49 and 168,349 over the sea, 57 and 202,424 in the field.
+Putting together: checked: nine games with something to steer or to ride, ten seconds of each with the same presses in the finished polish and here, on High: the Ring Race with the plane, the Hover Cup, Digger Dig, the Loop Line Race, the Harbor Regatta, the Castle Gallop, Build the Coaster, the Snowy Sled Race and Flying with Skye. Every number the same to the last digit. The check can play any game now (`PLAY=game WORLD=city GAME=hovering`).
+Putting together: checked: a phone that shows thirty pictures a second on Auto, in the middle of the Canyon Cup and of the Ring Race: the first step down within five seconds, the second within ten, the race goes on, the kart and the plane keep moving, and the page says nothing.
 
 ## Small things that stay as they are
 
@@ -325,6 +327,3 @@ Known, looked at and left, each with what it costs:
 
 - Real phones and tablets, Safari, Firefox, and how the shaders come out in Metal and Direct3D. What is known of those was read up, and the shaders keep to it.
 - Windows larger than 1600 x 900, and a tablet held either way.
-- Auto giving up the new look in the middle of a game; it was tried while Milo stands and walks.
-- The plane, the digger and the hover car in the comparison of the play, which has Milo on foot, swimming and in a kart.
-- Talks with Sylvie, Hector and Leo in the new look. The other friends of the newer islands were looked at.

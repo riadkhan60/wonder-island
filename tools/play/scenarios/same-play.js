@@ -5,6 +5,8 @@
 //   PLAY=foot node tools/play/play.js tools/play/scenarios/same-play.js 320 180 '?debug'
 //
 //   PLAY    foot (Rainbow Forest), race (a kart in the Canyon Cup) or swim (Sparkle Reef); foot unless said
+//           or game: any game of any island, as it stands for somebody who presses whatever there is to press
+//   WORLD, GAME  for that: the island and its game by their ids, such as WORLD=city GAME=hovering
 //   LEVEL   the quality of the picture: high unless said
 //   A, B    the two looks as JSON of the graphics setting, instead of the old and the new one
 //   URL_B   another copy of the game for the second of the two, to compare two builds
@@ -36,6 +38,16 @@ const PLAYS = {
   swim: {
     world: 'reef',
     keys: [[['ArrowUp'], 900], [['ArrowUp', 'Space'], 1500], [['ArrowUp', 'ArrowRight'], 700], [['ArrowUp', 'ShiftLeft'], 1200], [[], 500]],
+  },
+  game: {
+    world: process.env.WORLD,
+    begin: async (one) => {
+      const begun = await one.W((id) => { const { game, world } = window.__WONDER__; game.getState().startMinigame(id); const { minigame, activity } = game.getState(); return minigame || activity ? true : world.puzzles.join(', '); }, process.env.GAME);
+      if (begun !== true) throw new Error(`${process.env.WORLD} has no game ${process.env.GAME}: ${begun}`);
+      // Until the lights are green, where there are any, and the rule has been said.
+      await one.go(5600);
+    },
+    keys: [[['ArrowUp'], 2200], [['ArrowUp', 'ArrowLeft'], 500], [['ArrowUp', 'Space'], 700], [['ArrowUp', 'ArrowRight'], 600], [['Space'], 300], [['ArrowRight'], 250], [['Enter'], 250], [['ArrowDown'], 500], [['ArrowLeft', 'KeyE'], 300]],
   },
 };
 
@@ -81,6 +93,7 @@ const compared = (a, b) => {
 module.exports = async (page, h) => {
   const name = process.env.PLAY || 'foot';
   const play = PLAYS[name];
+  if (!play?.world) throw new Error(`PLAY is one of ${Object.keys(PLAYS).join(', ')}, and a game needs its WORLD and GAME`);
   const quality = process.env.LEVEL || 'high';
   const looks = [process.env.A ? JSON.parse(process.env.A) : OLD, process.env.B ? JSON.parse(process.env.B) : NEW];
   const url = page.url();
@@ -99,7 +112,7 @@ module.exports = async (page, h) => {
       left -= ms;
       all.push(await one.kept());
     }
-    const shot = path.join(__dirname, '..', 'shots', `same-play-${name}-${'ab'[side]}.png`);
+    const shot = path.join(__dirname, '..', 'shots', `same-play-${process.env.GAME && name === 'game' ? `${play.world}-${process.env.GAME}` : name}-${'ab'[side]}.png`);
     // The last frame is on the screen a moment after it was drawn.
     if (process.env.SHOTS) await one.page.waitForTimeout(150);
     // Without the buttons and signs over it: the browser moves those by its own clock, which nobody can stop.
@@ -112,7 +125,7 @@ module.exports = async (page, h) => {
   const digits = (text) => text.match(/\d+/g)?.length ?? 0;
   const { differ, first, more } = compared(a.all, b.all);
   const last = JSON.parse(a.all[a.all.length - 1]).runtime;
-  h.log(`${name}, ${quality}: ${a.all.length} moments, ${a.all.reduce((sum, text) => sum + digits(text), 0)} numbers; Milo walked ${last.player.distance.toFixed(2)} m, ends at ${[last.player.x, last.player.y, last.player.z].map((v) => v.toFixed(3)).join(', ')}`);
+  h.log(`${name === 'game' ? `${play.world} ${process.env.GAME}` : name}, ${quality}: ${a.all.length} moments, ${a.all.reduce((sum, text) => sum + digits(text), 0)} numbers; Milo walked ${last.player.distance.toFixed(2)} m, ends at ${[last.player.x, last.player.y, last.player.z].map((v) => v.toFixed(3)).join(', ')}`);
   h.log(first ? `DIFFERENT PLAY in ${differ} places, first: ${first}` : 'SAME PLAY: every number of it, to the last digit');
   if (more.size) h.log(`the second one notes down more: ${[...more].map(([what, times]) => `${what} (${times} times)`).join(', ')}`);
   for (const [side, { wrong }] of [a, b].entries()) if (wrong.length) h.log(`errors on the page, look ${'ab'[side]}: ${wrong.slice(0, 5).join(' / ')}`);
