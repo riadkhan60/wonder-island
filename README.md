@@ -2548,7 +2548,8 @@ background takes about a fifth longer. Once they are ready it makes no differenc
 
 What an upgrade needs is made when it is switched on, or after a landing, beside the game and three
 or four milliseconds at a time, so leaves, grass and brush strokes come out one after another in the
-first seconds on an island.
+first seconds on an island. Where the processor has nothing to draw itself, all of it was there four
+to six seconds after a landing, on the computer this was made on.
 
 What is where in `src`:
 

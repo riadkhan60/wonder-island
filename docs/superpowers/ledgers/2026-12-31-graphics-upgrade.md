@@ -307,6 +307,8 @@ Putting together: checked: one picture of each of the nineteen islands on High, 
 Putting together: checked: once more with the smoother mirror on High, against the finished polish: ten seconds on foot, in a kart and swimming, every number the same to the last digit. The last chapter from the sea to the photograph and a visit to Friendship Field, played on High with the new look: nothing wrong, and at most 143 draw calls and 352,348 triangles (the first seconds of the party), 49 and 168,349 over the sea, 57 and 202,424 in the field.
 Putting together: checked: nine games with something to steer or to ride, ten seconds of each with the same presses in the finished polish and here, on High: the Ring Race with the plane, the Hover Cup, Digger Dig, the Loop Line Race, the Harbor Regatta, the Castle Gallop, Build the Coaster, the Snowy Sled Race and Flying with Skye. Every number the same to the last digit. The check can play any game now (`PLAY=game WORLD=city GAME=hovering`).
 Putting together: checked: a phone that shows thirty pictures a second on Auto, in the middle of the Canyon Cup and of the Ring Race: the first step down within five seconds, the second within ten, the race goes on, the kart and the plane keep moving, and the page says nothing.
+Putting together: checked: how soon the new look is there, with nothing really drawn (so as if a graphics chip did it) and a steady sixty or thirty pictures a second, after landings in Rainbow Forest, at Storybook Castle and in Puffin Harbour: leaves and grass within half a second to three seconds, the last stroke of the brush after four to six. In the test browser, whose processor draws every picture, it takes up to a minute on High in a window of 1280 x 720.
+Putting together: checked: the plain files in a strict frame, played on all the newer islands and, with the new look on High and on Medium, looked at in Rainbow Forest: leaves, grass, strokes, soft shadows and glow are there, and the page says nothing.
 
 ## Small things that stay as they are
 
@@ -326,4 +328,3 @@ Known, looked at and left, each with what it costs:
 ## What nobody has looked at
 
 - Real phones and tablets, Safari, Firefox, and how the shaders come out in Metal and Direct3D. What is known of those was read up, and the shaders keep to it.
-- Windows larger than 1600 x 900, and a tablet held either way.
