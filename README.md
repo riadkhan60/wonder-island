@@ -2537,10 +2537,11 @@ processor does all the work, and that makes too much of whatever is done for eve
 very same picture with the new look on took 17 % longer on Medium in Turbo Canyon, 36 % in Maple
 Meadow and Puffin Harbour, 44 % at Storybook Castle and 45 % among the trees of Rainbow Forest. Nine
 to fourteen of those per cent are that browser's own: it reads the shadow picture of the new look,
-which is half as large in memory, more slowly than the old one. On High it took between 71 % longer,
-at the castle, and 137 % longer, by the pond of Builder's Town. To get a picture ready takes the
-game itself about a millisecond more on Medium and two on High, on the computer this was made on.
-None of this was measured on a real phone.
+which is half as large in memory, more slowly than the old one. On High it took about two thirds
+longer on the grid in Turbo Canyon and at Storybook Castle, twice as long in Puffin Harbour and
+Maple Meadow, and up to two and a half times as long among the trees of Rainbow Forest and by the
+pond of Builder's Town. To get a picture ready takes the game itself about a millisecond more on
+Medium and two on High, on the computer this was made on. None of this was measured on a real phone.
 
 If the Canyon Cup is started in the very moment Milo lands in the canyon, the friends take about
 three seconds longer to come to the grid than without the new look: to get them ready in the
